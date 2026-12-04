@@ -5,7 +5,8 @@ O recurso `Sample` é fictício.
 A prosa segue a ASD-STE100 em português.
 Cada seção entra quando o usuário a confirma.
 
-Copie as seções, os diagramas e a prosa.
+Copie as seções e a prosa.
+Escolha os diagramas pelo propósito do plano.
 Troque o recurso pelos fatos confirmados.
 Grave o plano em `docs/plains/<nome>.md`.
 
