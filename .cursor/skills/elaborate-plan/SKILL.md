@@ -80,7 +80,9 @@ Separe prosa e nome técnico. Não use o nome técnico como verbo.
 
 O texto confirmado segue o molde de [examples.md](examples.md). O molde mostra abertura, modelo, regras, casos de uso, fluxos e etapas. O recurso desse molde é fictício.
 
-Cada caso confirmado ganha uma seção. Inclua diagrama de caso de uso ou fluxo só se o usuário confirmar essa parte. O fluxo segue a ordem real do código quando o caso altera código existente. Se essa ordem ainda não foi confirmada, pergunte.
+Cada caso confirmado ganha uma seção. A skill escolhe os diagramas de cada plano. O critério é o propósito daquele plano. Ela inclui um diagrama quando ele mostra uma relação que o texto ainda não mostra. Ela troca ou omite o diagrama que só repete o texto. Não pergunte qual diagrama desenhar.
+
+O fluxo segue a ordem real do código quando o caso altera código existente. Se essa ordem ainda não foi confirmada, pergunte.
 
 Quando o plano tiver etapas, escreva no início da seção `Plano`:
 
