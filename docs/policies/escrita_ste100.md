@@ -78,9 +78,9 @@ Mantenha o diagrama Mermaid quando ele for o mapa do fluxo.
 | Texto legal do serviço | termo de uso | `Term`, `/terms` |
 | Código temporário de conta | checker | `Checker` |
 | Login ativo no Redis | sessão | `Session`, `sessionId` |
-| Entrada | `signin` | `POST /tokens/signin` |
-| Saída | `signout` | `POST /tokens/signout` |
-| Renovação do par | `refresh` | `POST /tokens/refresh` |
+| Entrada | `sessions` | `POST /tokens/sessions` |
+| Saída | `signout` | `POST /tokens/sessions/signout` |
+| Renovação do par | `refresh` | `POST /tokens/sessions/refresh` |
 | Campo de dupla etapa | segundo fator | `twoFactor` |
 | Valor conferido do checker | código | `code` |
 | Endereço do perfil | e-mail | `email` |
@@ -88,7 +88,7 @@ Mantenha o diagrama Mermaid quando ele for o mapa do fluxo.
 
 Não chame o perfil de usuário nem de conta.
 Não chame a nota de recado.
-Não chame o `signin` de login.
+Não chame o `sessions` de login.
 
 ## Limite desta norma
 

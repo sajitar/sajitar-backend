@@ -40,10 +40,10 @@ public interface CheckerJpaRepository extends JpaRepository<CheckerJpaEntity, UU
 
     @Query(nativeQuery = true, value = """
             select id from checker
-            where type = CAST(:signIn AS checker_type) and id < :cutoffId
+            where type = CAST(:sessions AS checker_type) and id < :cutoffId
             """)
     List<UUID> findSignInCreatedBefore(
-            final @Param("signIn") String signIn,
+            final @Param("sessions") String sessions,
             final @Param("cutoffId") UUID cutoffId);
 
 }

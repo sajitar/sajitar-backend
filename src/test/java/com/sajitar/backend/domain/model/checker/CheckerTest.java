@@ -112,7 +112,7 @@ class CheckerTest {
         final var verify = new Checker(id, PROFILE_ID, Checker.Type.VERIFY_EMAIL, "123456", null);
         final var password = new Checker(id, PROFILE_ID, Checker.Type.CHANGE_PASSWORD, "123456", "x");
         final var deletion = new Checker(id, PROFILE_ID, Checker.Type.DELETE_PROFILE, "123456", null);
-        final var signIn = new Checker(id, PROFILE_ID, Checker.Type.SIGN_IN, "123456", null);
+        final var signIn = new Checker(id, PROFILE_ID, Checker.Type.SESSIONS, "123456", null);
 
         assertThat(emailNull.requiredPayload()).isTrue();
         assertThat(emailPresent.requiredPayload()).isFalse();

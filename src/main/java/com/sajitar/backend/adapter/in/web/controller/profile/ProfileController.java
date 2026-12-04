@@ -8,10 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sajitar.backend.adapter.in.web.contract.profile.ChangeEmailRequest;
-import com.sajitar.backend.adapter.in.web.contract.profile.ChangeOwnPasswordRequest;
-import com.sajitar.backend.adapter.in.web.contract.profile.ConfirmChangeEmailRequest;
-import com.sajitar.backend.adapter.in.web.contract.profile.ConfirmPasswordRecoveryRequest;
 import com.sajitar.backend.adapter.in.web.contract.profile.CreateProfileRequest;
+import com.sajitar.backend.adapter.in.web.contract.profile.EmailChangeConfirmRequest;
+import com.sajitar.backend.adapter.in.web.contract.profile.PasswordChangeRequest;
+import com.sajitar.backend.adapter.in.web.contract.profile.PasswordRecoveryConfirmRequest;
 import com.sajitar.backend.adapter.in.web.contract.profile.DeleteProfileRequest;
 import com.sajitar.backend.adapter.in.web.contract.profile.PatchProfileRequest;
 import com.sajitar.backend.adapter.in.web.contract.profile.ProfileApi;
@@ -89,9 +89,9 @@ public class ProfileController implements ProfileApi {
     }
 
     @Override
-    public ResponseEntity<Void> postPassword(
+    public ResponseEntity<Void> postPasswordChange(
             final Session session,
-            final ChangeOwnPasswordRequest request,
+            final PasswordChangeRequest request,
             final HttpServletRequest http) {
         changeOwnPassword.execute(request.toCommand(session.profileId(), origins.address(http)));
         return ResponseEntity.noContent().build();
@@ -106,23 +106,23 @@ public class ProfileController implements ProfileApi {
     }
 
     @Override
-    public ResponseEntity<Void> postPasswordConfirm(
-            final ConfirmPasswordRecoveryRequest request,
+    public ResponseEntity<Void> postPasswordRecoveryConfirm(
+            final PasswordRecoveryConfirmRequest request,
             final HttpServletRequest http) {
         confirmPasswordRecovery.execute(request.toCommand(origins.address(http)));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> postEmailRecovery(final Session session, final HttpServletRequest http) {
+    public ResponseEntity<Void> postEmailChangeCurrent(final Session session, final HttpServletRequest http) {
         requestChangeEmail.execute(new RequestChangeEmailCommand(session.profileId(), origins.address(http)));
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> postEmailConfirm(
+    public ResponseEntity<Void> postEmailChangeConfirm(
             final Session session,
-            final ConfirmChangeEmailRequest request,
+            final EmailChangeConfirmRequest request,
             final HttpServletRequest http) {
         confirmChangeEmail.execute(request.toCommand(session.profileId(), origins.address(http)));
         return ResponseEntity.noContent().build();

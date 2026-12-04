@@ -22,7 +22,7 @@ public record ProfileDetailsResponse(
         LocalDate birthday,
         @Schema(description = "Endereço de e-mail", example = "maria@example.com")
         String email,
-        @Schema(description = "Quando true, o signin por e-mail e senha exige o código de SIGN_IN. MASTER não aceita false.", example = "false")
+        @Schema(description = "Quando true, o sessions por e-mail e senha exige o código de SESSIONS. MASTER não aceita false.", example = "false")
         boolean twoFactor,
         @Schema(description = "Id do termo aceito. Omitido quando o perfil ainda não aceitou um termo.", example = "019c6000-a111-7000-8000-aaaaaaaaaaaa")
         @JsonInclude(JsonInclude.Include.NON_NULL)

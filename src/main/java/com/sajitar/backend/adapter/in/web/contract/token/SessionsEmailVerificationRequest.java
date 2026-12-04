@@ -7,9 +7,9 @@ import com.sajitar.backend.domain.validation.profile.Password;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(name = "VerificationRequest", description = "Credenciais para reenviar o código de VERIFY_EMAIL.")
+@Schema(name = "SessionsEmailVerificationRequest", description = "Credenciais para reenviar o código de VERIFY_EMAIL.")
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record VerificationRequest(
+public record SessionsEmailVerificationRequest(
         @Schema(description = "Endereço de e-mail do perfil", example = "alice@example.com")
         @Email String email,
         @Schema(description = "Senha em texto plano", example = "senhaSegura1")

@@ -539,10 +539,10 @@ class UpdateProfileUseCaseTest {
     }
 
     @Test
-    @DisplayName("Desligar twoFactor em quem não é MASTER apaga o SIGN_IN")
+    @DisplayName("Desligar twoFactor em quem não é MASTER apaga o SESSIONS")
     void disablingTwoFactorDeletesSignInChecker() {
         final var existing = ProfileUseCaseFixture.persistedProfile().withTwoFactor(true);
-        final var checker = Checker.create(existing.id(), Checker.Type.SIGN_IN);
+        final var checker = Checker.create(existing.id(), Checker.Type.SESSIONS);
         final var command = new UpdateProfileCommand(
                 existing.id(),
                 existing.type(),
@@ -552,7 +552,7 @@ class UpdateProfileUseCaseTest {
                 false);
         when(profiles.findById(command.id())).thenReturn(Optional.of(existing));
         when(profiles.save(any(Profile.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(checkers.findByProfileIdAndType(existing.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(checker));
+        when(checkers.findByProfileIdAndType(existing.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
 
         useCase.execute(command, existing.id());
 
@@ -580,15 +580,15 @@ class UpdateProfileUseCaseTest {
     }
 
     @Test
-    @DisplayName("Rebaixar MASTER com twoFactor false apaga o SIGN_IN")
+    @DisplayName("Rebaixar MASTER com twoFactor false apaga o SESSIONS")
     void demotingMasterWithTwoFactorFalseDeletesSignInChecker() {
         final var existing = ProfileUseCaseFixture.persistedMaster(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"));
-        final var checker = Checker.create(existing.id(), Checker.Type.SIGN_IN);
+        final var checker = Checker.create(existing.id(), Checker.Type.SESSIONS);
         final var command = crossingCommand(existing, Profile.Type.WRITER, false);
         when(profiles.findById(command.id())).thenReturn(Optional.of(existing));
         allowCallerPassword(existing);
         when(profiles.save(any(Profile.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(checkers.findByProfileIdAndType(existing.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(checker));
+        when(checkers.findByProfileIdAndType(existing.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
 
         useCase.execute(command, existing.id());
 

@@ -12,8 +12,8 @@ import org.springframework.context.i18n.LocaleContextHolder;
 
 import com.sajitar.backend.configuration.LocaleConfiguration;
 
-@DisplayName("SignInMail")
-class SignInMailTest {
+@DisplayName("SessionsMail")
+class SessionsMailTest {
 
     @AfterEach
     void resetLocale() {
@@ -24,7 +24,7 @@ class SignInMailTest {
     @DisplayName("Compõe HTML com assunto datado e código só no corpo")
     void composesHtmlWithTimestampedSubject() {
         final var sentAt = Instant.parse("2026-09-20T21:28:03Z");
-        final var message = SignInMail.compose(
+        final var message = SessionsMail.compose(
                 new LocaleConfiguration().messageSource(),
                 sentAt,
                 "user@example.com",
@@ -37,7 +37,7 @@ class SignInMailTest {
         assertThat(message.body()).contains("<!DOCTYPE html");
         assertThat(message.body()).contains("<title>Your Sajitar code · 2026-09-20 21:28:03 UTC</title>");
         assertThat(message.body()).contains("123&nbsp;456");
-        assertThat(message.body()).contains("Your sign-in code is 123456.");
+        assertThat(message.body()).contains("Your access code is 123456.");
         assertThat(message.body()).contains(
                 "You have 30 minutes from the first request; after that the code expires and you must start again.");
     }
@@ -46,7 +46,7 @@ class SignInMailTest {
     @DisplayName("Copy do e-mail respeita o locale atual")
     void followsCurrentLocale() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("pt"));
-        final var message = SignInMail.compose(
+        final var message = SessionsMail.compose(
                 new LocaleConfiguration().messageSource(),
                 Instant.parse("2026-09-20T21:28:03Z"),
                 "user@example.com",

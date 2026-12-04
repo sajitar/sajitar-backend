@@ -26,7 +26,7 @@ A query `lang` não cai para inglês na escolha da linha.
 ## Autenticação
 
 Toda rota, exceto `GET /terms/current`, exige `Authorization: Bearer` com access token.
-O access nasce em [`POST /tokens/signin`](tokens.md).
+O access nasce em [`POST /tokens/sessions`](tokens.md).
 Um Bearer ausente responde 401 `{token}`.
 Um Bearer inválido responde 401 `{token}`.
 Essas rotas exigem o perfil cujo `type` inclui `MASTER`.

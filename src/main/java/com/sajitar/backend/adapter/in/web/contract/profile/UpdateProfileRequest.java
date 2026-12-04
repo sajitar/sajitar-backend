@@ -31,7 +31,7 @@ public record UpdateProfileRequest(
         @Description String description,
         @Schema(description = "Data de nascimento (idade mínima configurável no servidor)", example = "1988-01-10")
         @Birthday LocalDate birthday,
-        @Schema(description = "Quando true, o signin por e-mail e senha exige o código de SIGN_IN. MASTER não aceita false.", example = "false")
+        @Schema(description = "Quando true, o sessions por e-mail e senha exige o código de SESSIONS. MASTER não aceita false.", example = "false")
         @TwoFactor Boolean twoFactor,
         @Schema(
                 description = "Senha do caller em texto plano, exigida quando o type cruza MASTER. Não altera o hash persistido.",

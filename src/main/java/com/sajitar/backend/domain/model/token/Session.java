@@ -17,7 +17,7 @@ public record Session(UUID id, UUID profileId, UUID accessId, UUID refreshId) {
 
     /**
      * Instante do login, lido dos 48 bits de tempo do UUIDv7 da sessão. O id nasce
-     * no signin e não muda na rotação, então ele também é o relógio do teto
+     * no sessions e não muda na rotação, então ele também é o relógio do teto
      * absoluto.
      */
     public Instant bornAt() {

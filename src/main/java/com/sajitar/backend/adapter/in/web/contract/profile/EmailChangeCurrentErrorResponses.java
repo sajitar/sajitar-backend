@@ -1,4 +1,4 @@
-package com.sajitar.backend.adapter.in.web.contract.token;
+package com.sajitar.backend.adapter.in.web.contract.profile;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -18,19 +18,20 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @Retention(RetentionPolicy.RUNTIME)
 @ApiResponses({
         @ApiResponse(
-                responseCode = "400",
-                description = "Corpo inválido (validação de domínio)",
+                responseCode = "401",
+                description = "Bearer ausente ou inválido, ou checker CHANGE_EMAIL vencido",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
-                responseCode = "401",
-                description = "E-mail inexistente ou senha incorreta",
+                responseCode = "403",
+                description = "E-mail ainda não verificado (checker VERIFY_EMAIL)",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Perfil da sessão não encontrado"),
         @ApiResponse(
                 responseCode = "429",
-                description = "Limite de tentativas por endereço ou e-mail; Retry-After indica a espera",
+                description = "Limite de tentativas; Retry-After indica a espera",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(responseCode = "503", description = "Store de sessões ou serviço de correio indisponível")
+        @ApiResponse(responseCode = "503", description = "Serviço de correio indisponível")
 })
-public @interface AuthenticationErrorResponses {
+public @interface EmailChangeCurrentErrorResponses {
 
 }

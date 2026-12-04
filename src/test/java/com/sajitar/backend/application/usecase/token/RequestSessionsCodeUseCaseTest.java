@@ -24,7 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.i18n.LocaleContextHolder;
 
-import com.sajitar.backend.application.command.token.RequestSignInCodeCommand;
+import com.sajitar.backend.application.command.token.RequestSessionsCodeCommand;
 import com.sajitar.backend.configuration.LocaleConfiguration;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
@@ -43,8 +43,8 @@ import com.sajitar.backend.domain.port.token.AttemptLimiter;
 import jakarta.validation.ConstraintViolationException;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("RequestSignInCodeUseCase")
-class RequestSignInCodeUseCaseTest {
+@DisplayName("RequestSessionsCodeUseCase")
+class RequestSessionsCodeUseCaseTest {
 
     @Mock
     private ProfileRepository profiles;
@@ -61,11 +61,11 @@ class RequestSignInCodeUseCaseTest {
     @Mock
     private AttemptLimiter attempts;
 
-    private RequestSignInCodeUseCase useCase;
+    private RequestSessionsCodeUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new RequestSignInCodeUseCase(
+        useCase = new RequestSessionsCodeUseCase(
                 profiles,
                 checkers,
                 passwordHasher,
@@ -88,14 +88,14 @@ class RequestSignInCodeUseCaseTest {
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
         credentialsAccepted(profile);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.empty());
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.empty());
         when(checkers.save(any(Checker.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         useCase.execute(command());
 
         final var saved = ArgumentCaptor.forClass(Checker.class);
         verify(checkers).save(saved.capture());
-        assertThat(saved.getValue().type()).isEqualTo(Checker.Type.SIGN_IN);
+        assertThat(saved.getValue().type()).isEqualTo(Checker.Type.SESSIONS);
         assertThat(saved.getValue().profileId()).isEqualTo(profile.id());
         assertThat(saved.getValue().code()).matches("^[0-9]{6}$");
         final var mail = ArgumentCaptor.forClass(MailMessage.class);
@@ -115,7 +115,7 @@ class RequestSignInCodeUseCaseTest {
         final var checker = TokenUseCaseFixture.signInChecker();
         credentialsAccepted(profile);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(checker));
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
         when(checkers.save(any(Checker.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         useCase.execute(command());
@@ -128,18 +128,18 @@ class RequestSignInCodeUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN vencido não gira nem envia")
+    @DisplayName("SESSIONS vencido não gira nem envia")
     void expiredCheckerIsSilent() {
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
         final var expired = new Checker(
                 Checker.uuidV7At(TokenUseCaseFixture.NOW.minus(Duration.ofMinutes(31))),
                 profile.id(),
-                Checker.Type.SIGN_IN,
+                Checker.Type.SESSIONS,
                 "123456",
                 null);
         credentialsAccepted(profile);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(expired));
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(expired));
 
         assertThatCode(() -> useCase.execute(command())).doesNotThrowAnyException();
 
@@ -207,7 +207,7 @@ class RequestSignInCodeUseCaseTest {
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
         credentialsAccepted(profile);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.empty());
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.empty());
         when(checkers.save(any(Checker.class))).thenAnswer(invocation -> invocation.getArgument(0));
         doThrow(new MailUnavailableException()).when(mailer).send(any(MailMessage.class));
 
@@ -237,7 +237,7 @@ class RequestSignInCodeUseCaseTest {
     @DisplayName("E-mail inválido barra antes de consultar o repositório")
     void validatesEmailBeforePorts(final String email) {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new RequestSignInCodeCommand(email, TokenUseCaseFixture.PASSWORD, TokenUseCaseFixture.ADDRESS)));
+                () -> useCase.execute(new RequestSessionsCodeCommand(email, TokenUseCaseFixture.PASSWORD, TokenUseCaseFixture.ADDRESS)));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findByEmail(any());
@@ -249,7 +249,7 @@ class RequestSignInCodeUseCaseTest {
     @DisplayName("Senha curta barra antes de consultar o repositório")
     void validatesPasswordBeforePorts() {
         final var thrown = catchThrowable(() -> useCase.execute(
-                new RequestSignInCodeCommand(TokenUseCaseFixture.EMAIL, "1234567", TokenUseCaseFixture.ADDRESS)));
+                new RequestSessionsCodeCommand(TokenUseCaseFixture.EMAIL, "1234567", TokenUseCaseFixture.ADDRESS)));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findByEmail(any());
@@ -262,8 +262,8 @@ class RequestSignInCodeUseCaseTest {
         when(passwordHasher.matches(TokenUseCaseFixture.PASSWORD, profile.password())).thenReturn(true);
     }
 
-    private static RequestSignInCodeCommand command() {
-        return new RequestSignInCodeCommand(
+    private static RequestSessionsCodeCommand command() {
+        return new RequestSessionsCodeCommand(
                 TokenUseCaseFixture.EMAIL,
                 TokenUseCaseFixture.PASSWORD,
                 TokenUseCaseFixture.ADDRESS);

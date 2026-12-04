@@ -47,10 +47,12 @@ class RequestFilterConfiguration {
     SecurityFilterChain publicFilterChain(final HttpSecurity http) throws Exception {
         return http
                 .securityMatchers(matchers -> matchers
-                        .requestMatchers(POST, Routes.PROFILE + "/password/recovery",
-                                Routes.PROFILE + "/password/confirm")
-                        .requestMatchers(POST, Routes.TOKEN + "/signin", Routes.TOKEN + "/refresh",
-                                Routes.TOKEN + "/verification", Routes.TOKEN + "/authentication")
+                        .requestMatchers(POST, Routes.PROFILE + "/password/recovery/confirm",
+                                Routes.PROFILE + "/password/recovery")
+                        .requestMatchers(POST, Routes.TOKEN + "/sessions/email/verification",
+                                Routes.TOKEN + "/sessions/two-factor",
+                                Routes.TOKEN + "/sessions/refresh",
+                                Routes.TOKEN + "/sessions")
                         .requestMatchers(GET, Routes.TERM + "/current")
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .requestMatchers("/actuator", "/actuator/**"))

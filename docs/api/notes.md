@@ -19,7 +19,7 @@ A API escolhe o idioma só pela query `lang`.
 ## Autenticação
 
 Toda rota exige `Authorization: Bearer` com access token.
-O access nasce em [`POST /tokens/signin`](tokens.md).
+O access nasce em [`POST /tokens/sessions`](tokens.md).
 Um Bearer ausente responde 401 `{token}`.
 Um Bearer inválido responde 401 `{token}`.
 

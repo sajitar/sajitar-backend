@@ -19,7 +19,7 @@ Estas rotas são públicas.
 
 - `POST /profiles`
 - `POST /profiles/password/recovery`
-- `POST /profiles/password/confirm`
+- `POST /profiles/password/recovery/confirm`
 
 As outras rotas exigem access vigente no Redis.
 Um Bearer ausente ou inválido responde 401 `{token}`.
@@ -65,11 +65,11 @@ PUT e PATCH não aplicam essas omissões.
 | Método | Caminho | Sucesso |
 | --- | --- | --- |
 | POST | `/profiles` | 200 e o resumo |
-| POST | `/profiles/password` | 204 sem corpo |
+| POST | `/profiles/password/change` | 204 sem corpo |
 | POST | `/profiles/password/recovery` | 204 sem corpo |
-| POST | `/profiles/password/confirm` | 204 sem corpo |
-| POST | `/profiles/email/recovery` | 204 sem corpo |
-| POST | `/profiles/email/confirm` | 204 sem corpo |
+| POST | `/profiles/password/recovery/confirm` | 204 sem corpo |
+| POST | `/profiles/email/change/current` | 204 sem corpo |
+| POST | `/profiles/email/change/confirm` | 204 sem corpo |
 | POST | `/profiles/email/change` | 204 sem corpo |
 | POST | `/profiles/deletion` | 204 sem corpo |
 | GET | `/profiles/{id}` | 200 e o resumo |
@@ -87,17 +87,17 @@ O corpo não envia o `id`.
 Caller anônimo, Bearer inválido ou caller que não é `MASTER` ignora o `type` do corpo.
 Caller `MASTER` grava o `type` enviado.
 A API ignora `twoFactor` extra.
-`WRITER` e `READER` nascem com `twoFactor` falso e sem `SIGN_IN`.
+`WRITER` e `READER` nascem com `twoFactor` falso e sem `SESSIONS`.
 `MASTER` nasce com `twoFactor` verdadeiro.
 A API cria o checker `VERIFY_EMAIL`.
 A API envia o código de seis dígitos ao e-mail.
 Falha de correio responde 503 sem corpo.
 E-mail já registrado responde 409 `{email}`.
 
-Enquanto `VERIFY_EMAIL` existir, o `signin` e o `refresh` seguem o contrato de [`/tokens`](tokens.md).
-O reenvio do código é `POST /tokens/verification`.
+Enquanto `VERIFY_EMAIL` existir, o `sessions` e o `refresh` seguem o contrato de [`/tokens`](tokens.md).
+O reenvio do código é `POST /tokens/sessions/email/verification`.
 
-### POST `/profiles/password`
+### POST `/profiles/password/change`
 
 A rota troca a senha do perfil do Bearer.
 O corpo traz `currentPassword` e `newPassword`.
@@ -128,7 +128,7 @@ O limite responde 429 `{credentials}` com `Retry-After`.
 Falha de correio responde 503 sem corpo.
 A rota trata `Authorization` como ausente.
 
-### POST `/profiles/password/confirm`
+### POST `/profiles/password/recovery/confirm`
 
 A rota é pública.
 O corpo traz `email`, `code` e `newPassword`.
@@ -149,7 +149,7 @@ O job apaga `CHANGE_PASSWORD` cujo UUIDv7 passou do prazo.
 O job não apaga o perfil.
 O job não encerra as sessões.
 
-### POST `/profiles/email/recovery`
+### POST `/profiles/email/change/current`
 
 A rota exige Bearer.
 O corpo é vazio.
@@ -163,7 +163,7 @@ O prazo é `sajitar.profile.change-email-max-age-minutes`.
 O limite responde 429 `{credentials}` com `Retry-After`.
 Falha de correio responde 503 sem corpo.
 
-### POST `/profiles/email/confirm`
+### POST `/profiles/email/change/confirm`
 
 A rota exige Bearer.
 O corpo traz `code` e `newEmail`.
@@ -242,7 +242,7 @@ O job não encerra as sessões.
 O `id` fica só na URL.
 `type` e `twoFactor` são obrigatórios.
 `email` extra é ignorado.
-O e-mail muda só por `POST /profiles/email/recovery`.
+O e-mail muda só por `POST /profiles/email/change/current`.
 
 `name`, `description` e `birthday` só o próprio perfil grava.
 Caller alheio, inclusive `MASTER`, responde 403 `{id}`.
@@ -251,7 +251,7 @@ Caller alheio, inclusive `MASTER`, responde 403 `{id}`.
 Caller `MASTER` grava `twoFactor` de alvo `WRITER` ou `READER`.
 `twoFactor` de outro `MASTER` responde 403 `{id}`.
 Estado `MASTER` com `twoFactor` falso responde 400 `{twoFactor}`.
-Gravar `twoFactor` falso apaga o `SIGN_IN`, se existir.
+Gravar `twoFactor` falso apaga o `SESSIONS`, se existir.
 
 Só caller `MASTER` troca o `type` para outro valor.
 Outro caller responde 403 `{type}`.

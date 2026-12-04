@@ -180,7 +180,7 @@ public class PatchProfileUseCase {
         if (saved.requiresTwoFactor()) {
             return;
         }
-        checkers.findByProfileIdAndType(saved.id(), Checker.Type.SIGN_IN)
+        checkers.findByProfileIdAndType(saved.id(), Checker.Type.SESSIONS)
                 .ifPresent(checker -> checkers.deleteById(checker.id()));
     }
 
