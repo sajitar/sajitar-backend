@@ -18,20 +18,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @Retention(RetentionPolicy.RUNTIME)
 @ApiResponses({
         @ApiResponse(
-                responseCode = "401",
-                description = "Bearer ausente ou inválido, ou checker CHANGE_EMAIL vencido",
+                responseCode = "400",
+                description = "E-mail, código ou senha nova mal formados",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
-                responseCode = "403",
-                description = "E-mail ainda não verificado (checker VERIFY_EMAIL)",
+                responseCode = "401",
+                description = "E-mail inexistente, checker ausente ou vencido, ou código que não confere",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(responseCode = "404", description = "Perfil da sessão não encontrado"),
         @ApiResponse(
                 responseCode = "429",
-                description = "Limite de tentativas; Retry-After indica a espera",
+                description = "Limite de tentativas por endereço ou e-mail; Retry-After indica a espera",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(responseCode = "503", description = "Serviço de correio indisponível")
+        @ApiResponse(responseCode = "503", description = "Store de sessões indisponível")
 })
-public @interface RequestChangeEmailErrorResponses {
+public @interface PasswordRecoveryConfirmErrorResponses {
 
 }

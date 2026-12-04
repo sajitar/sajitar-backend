@@ -29,18 +29,18 @@ A API não autentica sem consultar o store.
 
 | Método | Caminho | Auth | Sucesso |
 | --- | --- | --- | --- |
-| POST | `/tokens/signin` | público | 200 e o access |
-| POST | `/tokens/verification` | público | 204 sem corpo |
-| POST | `/tokens/authentication` | público | 204 sem corpo |
-| POST | `/tokens/refresh` | público | 200 e o par novo |
-| GET | `/tokens` | Bearer access | 200 e as sessões |
-| POST | `/tokens/signout` | Bearer access | 204 sem corpo |
+| POST | `/tokens/sessions` | público | 200 e o access |
+| POST | `/tokens/sessions/email/verification` | público | 204 sem corpo |
+| POST | `/tokens/sessions/two-factor` | público | 204 sem corpo |
+| POST | `/tokens/sessions/refresh` | público | 200 e o par novo |
+| GET | `/tokens/sessions` | Bearer access | 200 e as sessões |
+| POST | `/tokens/sessions/signout` | Bearer access | 204 sem corpo |
 
 As quatro rotas POST públicas tratam a chamada como anônima.
 Um header `Authorization` inválido mantém o mesmo resultado.
-`GET /tokens` e `POST /tokens/signout` exigem access vigente no Redis.
+`GET /tokens/sessions` e `POST /tokens/sessions/signout` exigem access vigente no Redis.
 
-### POST `/tokens/signin`
+### POST `/tokens/sessions`
 
 O corpo traz e-mail e senha.
 `"refresh": true` também emite `refreshToken`, `refreshId` e `refreshExpiresIn`.
@@ -48,11 +48,11 @@ Sem refresh, o JSON omite esses três campos.
 O access devolve `token`, `type`, `expiresIn`, `id` e `sessionId`.
 `type` vale `Bearer`.
 
-Cada `signin` cria uma sessão.
+Cada `sessions` cria uma sessão.
 O `sessionId` é um UUIDv7.
 Os 48 bits de tempo desse id são o instante do login.
 O teto `max-sessions-per-profile` encerra a sessão mais antiga.
-O `signin` segue e responde 200.
+O `sessions` segue e responde 200.
 
 Um perfil com checker `VERIFY_EMAIL` exige `code` no corpo.
 
@@ -65,17 +65,17 @@ Um perfil com checker `VERIFY_EMAIL` exige `code` no corpo.
 
 O código divergente permanece o vigente.
 
-Sem `VERIFY_EMAIL`, o segundo fator exige o código de `SIGN_IN`.
+Sem `VERIFY_EMAIL`, o segundo fator exige o código de `SESSIONS`.
 
-| `code` de `SIGN_IN` | Resposta |
+| `code` de `SESSIONS` | Resposta |
 | --- | --- |
 | Ausente | 403 `{email}` |
 | Mal formado | 400 `{code}` |
 | Divergente, ausente ou vencido | 401 `{code}` |
 | Igual ao vigente e dentro do prazo | 200, e a API apaga o checker |
 
-O 401 de `SIGN_IN` não gira o código.
-O prazo é `sajitar.profile.sign-in-max-age-minutes`.
+O 401 de `SESSIONS` não gira o código.
+O prazo é `sajitar.profile.sessions-max-age-minutes`.
 E-mail desconhecido ou senha errada responde 401 `{credentials}`.
 
 O corpo pode trazer `termId` como texto.
@@ -94,7 +94,7 @@ Texto mal formado é ignorado quando o vínculo já é o vigente, quando o perfi
 Sem termo vigente, a emissão grava `termId` nulo para quem não é `MASTER`.
 Uma falha de `termId` desfaz o consumo do checker.
 
-### POST `/tokens/verification`
+### POST `/tokens/sessions/email/verification`
 
 O corpo traz e-mail e senha.
 Senha conferida e checker `VERIFY_EMAIL` presente geram um código novo.
@@ -104,14 +104,14 @@ O código fica só no corpo do e-mail.
 Sem o checker, a rota responde 204 e não envia e-mail.
 E-mail desconhecido ou senha errada responde 401 `{credentials}`.
 
-### POST `/tokens/authentication`
+### POST `/tokens/sessions/two-factor`
 
 O corpo traz e-mail e senha.
-A rota cria ou gira `SIGN_IN` quando as três condições abaixo são verdadeiras.
+A rota cria ou gira `SESSIONS` quando as três condições abaixo são verdadeiras.
 
 1. O perfil exige segundo fator.
 2. O perfil não tem `VERIFY_EMAIL`.
-3. O checker `SIGN_IN`, se existir, ainda está no prazo.
+3. O checker `SESSIONS`, se existir, ainda está no prazo.
 
 O giro mantém o id UUIDv7.
 O prazo não reabre.
@@ -122,17 +122,17 @@ A rota responde 204 sem e-mail nestes casos.
 
 - O perfil tem `VERIFY_EMAIL`.
 - O segundo fator não é obrigatório.
-- O checker `SIGN_IN` passou de `sajitar.profile.sign-in-max-age-minutes`.
+- O checker `SESSIONS` passou de `sajitar.profile.sessions-max-age-minutes`.
 
 E-mail desconhecido ou senha errada responde 401 `{credentials}`.
 
 O job interno corre a cada 5 minutos.
 O fuso é `sajitar.profile.unverified-purge-zone`.
-O job apaga `SIGN_IN` cujo UUIDv7 passou do prazo.
+O job apaga `SESSIONS` cujo UUIDv7 passou do prazo.
 O job não apaga o perfil.
 O job não encerra as sessões.
 
-### POST `/tokens/refresh`
+### POST `/tokens/sessions/refresh`
 
 O corpo traz `refreshToken`.
 O corpo pode trazer `termId` como texto.
@@ -154,12 +154,12 @@ O teto é `bornAt` mais `session-max-seconds`.
 
 `VERIFY_EMAIL` no perfil responde 403 `{email}`.
 A checagem de `termId` vem depois dessa recusa e antes da rotação.
-Ela usa a mesma tabela do `signin` para quem não é `MASTER`.
+Ela usa a mesma tabela do `sessions` para quem não é `MASTER`.
 A gravação de `termId` ocorre depois da rotação bem-sucedida.
-`SIGN_IN` no perfil não bloqueia o refresh.
+`SESSIONS` no perfil não bloqueia o refresh.
 Refresh inválido, órfão, expirado ou de perfil ausente responde 401 `{refreshToken}`.
 
-### GET `/tokens`
+### GET `/tokens/sessions`
 
 A rota lista as sessões ativas do perfil do Bearer.
 A ordem vai da mais antiga para a mais recente.
@@ -178,7 +178,7 @@ A rotação não muda o `id`.
 `device` vale `desktop`, `mobile`, `tablet` ou `unknown`.
 Sem header, com valor vazio, `Unknown` ou `Hacker`, a API omite `client`.
 
-### POST `/tokens/signout`
+### POST `/tokens/sessions/signout`
 
 O corpo traz `ids` e, quando exigida, `password`.
 A rota encerra sessões do próprio perfil.
@@ -206,15 +206,15 @@ O 404 não distingue os três casos.
 | Status | Quando |
 | --- | --- |
 | 400 | Corpo mal formado, `refreshToken` em branco ou `code` mal formado |
-| 401 `{credentials}` | E-mail ou senha inválidos no `signin`, na verificação e na autenticação |
+| 401 `{credentials}` | E-mail ou senha inválidos no `sessions`, na verificação e na autenticação |
 | 401 `{code}` | Código divergente, ausente ou vencido |
 | 401 `{refreshToken}` | Refresh inválido, órfão, expirado ou reutilizado fora da graça |
-| 403 `{email}` | `VERIFY_EMAIL` com `code` ausente no `signin`, ou ainda presente no refresh |
-| 403 `{email}` | Segundo fator com `code` ausente no `signin` |
+| 403 `{email}` | `VERIFY_EMAIL` com `code` ausente no `sessions`, ou ainda presente no refresh |
+| 403 `{email}` | Segundo fator com `code` ausente no `sessions` |
 | 429 | Limite de tentativas. A resposta traz `Retry-After` |
 | 503 | Redis indisponível, ou correio indisponível na verificação e na autenticação |
 
-O 429 do `signin`, da verificação, da autenticação e do `signout` com senha usa `{credentials}`.
+O 429 do `sessions`, da verificação, da autenticação e do `signout` com senha usa `{credentials}`.
 O 429 do refresh usa `{refreshToken}`.
 
 ## Encerramento vindo de `/profiles`
@@ -222,8 +222,8 @@ O 429 do refresh usa `{refreshToken}`.
 Estes fluxos chamam `wipe` antes da escrita no perfil.
 Redis fora do ar responde 503 e o perfil permanece intacto.
 
-- `POST /profiles/password` com `signoutAllSessions` verdadeiro.
-- `POST /profiles/password/confirm`.
+- `POST /profiles/password/change` com `signoutAllSessions` verdadeiro.
+- `POST /profiles/password/recovery/confirm`.
 - `POST /profiles/email/change`.
 - `DELETE /profiles/{id}` depois do código conferido.
 
@@ -242,7 +242,7 @@ Os valores abaixo valem em todos os perfis Spring.
 | --- | --- | --- |
 | `expiration-seconds` | Validade do access | 3600 |
 | `refresh-expiration-seconds` | Inatividade do refresh | 604800 |
-| `session-max-seconds` | Teto absoluto desde o `signin` | 2592000 |
+| `session-max-seconds` | Teto absoluto desde o `sessions` | 2592000 |
 | `max-sessions-per-profile` | Sessões ativas por perfil | 10 |
 | `refresh-grace-seconds` | Janela de retry do refresh consumido | 15 |
 | `issuer` | Claim `iss` | `sajitar-backend` |
@@ -251,20 +251,20 @@ Os valores abaixo valem em todos os perfis Spring.
 ## Propriedades `sajitar.security.attempt`
 
 O limite conta cada requisição da janela.
-O `signin` conta por endereço e por e-mail.
+O `sessions` conta por endereço e por e-mail.
 O e-mail entra na conta mesmo quando o perfil não existe.
 O refresh conta por endereço.
 O `signout` com senha conta por endereço.
 
 O escopo `CREDENTIALS` é compartilhado por estas rotas.
 
-- `POST /tokens/signin`
-- `POST /tokens/verification`
-- `POST /tokens/authentication`
-- `POST /tokens/signout` quando a senha é exigida
-- `POST /profiles/password`
-- `POST /profiles/password/recovery` e `POST /profiles/password/confirm`
-- `POST /profiles/email/recovery`, `/confirm` e `/change`
+- `POST /tokens/sessions`
+- `POST /tokens/sessions/email/verification`
+- `POST /tokens/sessions/two-factor`
+- `POST /tokens/sessions/signout` quando a senha é exigida
+- `POST /profiles/password/change`
+- `POST /profiles/password/recovery` e `POST /profiles/password/recovery/confirm`
+- `POST /profiles/email/change/current`, `/change/confirm` e `/change`
 - `POST /profiles/deletion` e `DELETE /profiles/{id}`
 - PUT e PATCH de perfil que cruzam `MASTER`
 

@@ -9,10 +9,10 @@ import com.sajitar.backend.domain.validation.profile.Password;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(
-        name = "ConfirmPasswordRecoveryRequest",
+        name = "PasswordRecoveryConfirmRequest",
         description = "Confirma o código de CHANGE_PASSWORD e grava a senha nova.")
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record ConfirmPasswordRecoveryRequest(
+public record PasswordRecoveryConfirmRequest(
         @Schema(description = "Endereço de e-mail do perfil", example = "alice@example.com")
         @Email String email,
         @Schema(description = "Código de seis dígitos enviado ao e-mail", example = "123456")

@@ -21,7 +21,7 @@ class ProfilePurgePropertiesTest {
         assertThat(properties.changePasswordMaxAgeMinutes()).isEqualTo(30);
         assertThat(properties.changeEmailMaxAgeMinutes()).isEqualTo(30);
         assertThat(properties.deleteProfileMaxAgeMinutes()).isEqualTo(30);
-        assertThat(properties.signInMaxAgeMinutes()).isEqualTo(30);
+        assertThat(properties.sessionsMaxAgeMinutes()).isEqualTo(30);
         assertThat(properties.unverifiedPurgeZone()).isEqualTo("America/Sao_Paulo");
     }
 
@@ -67,12 +67,12 @@ class ProfilePurgePropertiesTest {
 
     @ParameterizedTest
     @ValueSource(ints = { 0, -1 })
-    @DisplayName("Rejeita prazo de SIGN_IN não positivo")
+    @DisplayName("Rejeita prazo de SESSIONS não positivo")
     void rejectsNonPositiveSignInMaxAgeMinutes(final int minutes) {
         final var thrown = catchThrowable(() -> new ProfilePurgeProperties(30, 30, 30, 30, minutes, "UTC"));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("sign-in-max-age-minutes");
+                .hasMessageContaining("sessions-max-age-minutes");
     }
 
     @ParameterizedTest

@@ -24,7 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.sajitar.backend.application.command.token.SignInTokenCommand;
+import com.sajitar.backend.application.command.token.SessionsTokenCommand;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.InvalidCheckerVerificationException;
@@ -50,8 +50,8 @@ import com.sajitar.backend.domain.validation.profile.Birthday;
 import jakarta.validation.ConstraintViolationException;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SignInTokenUseCase")
-class SignInTokenUseCaseTest {
+@DisplayName("SessionsTokenUseCase")
+class SessionsTokenUseCaseTest {
 
     @Mock
     private ProfileRepository profiles;
@@ -74,7 +74,7 @@ class SignInTokenUseCaseTest {
     @Mock
     private AttemptLimiter attempts;
 
-    private SignInTokenUseCase useCase;
+    private SessionsTokenUseCase useCase;
 
     @BeforeAll
     static void configureValidation() {
@@ -84,7 +84,7 @@ class SignInTokenUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        useCase = new SignInTokenUseCase(
+        useCase = new SessionsTokenUseCase(
                 profiles,
                 terms,
                 checkers,
@@ -355,7 +355,7 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("MASTER sem código de SIGN_IN não abre sessão")
+    @DisplayName("MASTER sem código de SESSIONS não abre sessão")
     void refusesMasterWithoutSignInCode() {
         final var command = command(false);
         final var profile = TokenUseCaseFixture.persistedProfile().withType(Profile.Type.MASTER).withTwoFactor(true);
@@ -389,7 +389,7 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN com código mal formado: 400 e não exclui")
+    @DisplayName("SESSIONS com código mal formado: 400 e não exclui")
     void refusesMalformedSignInCode() {
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, "12a45");
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
@@ -405,14 +405,14 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN ausente com código bem formado: 401")
+    @DisplayName("SESSIONS ausente com código bem formado: 401")
     void refusesWhenSignInCheckerIsMissing() {
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, "654321");
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
         when(profiles.findByEmail(command.email())).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.empty());
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.empty());
 
         final var thrown = catchThrowable(() -> useCase.execute(command));
 
@@ -422,7 +422,7 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN com código divergente: 401 e não grava")
+    @DisplayName("SESSIONS com código divergente: 401 e não grava")
     void refusesWrongSignInCode() {
         final var checker = TokenUseCaseFixture.signInChecker();
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, "000000");
@@ -430,7 +430,7 @@ class SignInTokenUseCaseTest {
         when(profiles.findByEmail(command.email())).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(checker));
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
 
         final var thrown = catchThrowable(() -> useCase.execute(command));
 
@@ -441,7 +441,7 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN com código correto exclui o checker e abre sessão")
+    @DisplayName("SESSIONS com código correto exclui o checker e abre sessão")
     void consumesSignInAndOpensSessionWhenCodeMatches() {
         final var checker = TokenUseCaseFixture.signInChecker();
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, checker.code());
@@ -450,7 +450,7 @@ class SignInTokenUseCaseTest {
         when(profiles.findByEmail(command.email())).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(checker));
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
         when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
 
         final var issued = useCase.execute(command);
@@ -461,18 +461,18 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("SIGN_IN vencido com código correto: 401 e não exclui")
+    @DisplayName("SESSIONS vencido com código correto: 401 e não exclui")
     void expiredSignInDoesNotOpenSession() {
         final var expired = new Checker(
                 Checker.uuidV7At(TokenUseCaseFixture.NOW.minus(Duration.ofMinutes(31))),
                 TokenUseCaseFixture.PROFILE_ID,
-                Checker.Type.SIGN_IN,
+                Checker.Type.SESSIONS,
                 "654321",
                 null);
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, expired.code());
         final var profile = TokenUseCaseFixture.persistedProfile().withTwoFactor(true);
         credentialsAccepted(profile);
-        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN)).thenReturn(Optional.of(expired));
+        when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(expired));
 
         final var thrown = catchThrowable(() -> useCase.execute(command));
 
@@ -482,7 +482,7 @@ class SignInTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("MASTER com VERIFY_EMAIL usa o código de verificação e não pede SIGN_IN")
+    @DisplayName("MASTER com VERIFY_EMAIL usa o código de verificação e não pede SESSIONS")
     void masterWithVerifyEmailDoesNotRequireSignIn() {
         final var checker = TokenUseCaseFixture.verifyEmailChecker();
         final var command = command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, checker.code());
@@ -497,7 +497,7 @@ class SignInTokenUseCaseTest {
 
         assertThat(issued.access()).isEqualTo(access);
         verify(checkers).deleteById(checker.id());
-        verify(checkers, never()).findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN);
+        verify(checkers, never()).findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS);
         verify(sessions).open(any(), any(), any(), any());
     }
 
@@ -652,19 +652,19 @@ class SignInTokenUseCaseTest {
         return captor.getValue();
     }
 
-    private static SignInTokenCommand command(final boolean refresh) {
+    private static SessionsTokenCommand command(final boolean refresh) {
         return command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, refresh, null, null);
     }
 
-    private static SignInTokenCommand command(final boolean refresh, final String termId) {
+    private static SessionsTokenCommand command(final boolean refresh, final String termId) {
         return command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, refresh, null, termId);
     }
 
-    private static SignInTokenCommand command(final String email, final String password, final boolean refresh) {
+    private static SessionsTokenCommand command(final String email, final String password, final boolean refresh) {
         return command(email, password, refresh, null, null);
     }
 
-    private static SignInTokenCommand command(
+    private static SessionsTokenCommand command(
             final String email,
             final String password,
             final boolean refresh,
@@ -672,13 +672,13 @@ class SignInTokenUseCaseTest {
         return command(email, password, refresh, code, null);
     }
 
-    private static SignInTokenCommand command(
+    private static SessionsTokenCommand command(
             final String email,
             final String password,
             final boolean refresh,
             final String code,
             final String termId) {
-        return new SignInTokenCommand(
+        return new SessionsTokenCommand(
                 email,
                 password,
                 refresh,

@@ -107,7 +107,7 @@ class TokenControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /tokens/signin")
+	@DisplayName("POST /tokens/sessions")
 	class SignIn {
 
 		@Test
@@ -131,7 +131,7 @@ class TokenControllerIntegrationTest {
 
 		@Test
 		@DisplayName("200 com o par completo quando o corpo pede refresh")
-		void returnsPairWhenRefreshRequested() throws Exception {
+		void returnsPairWhenSessionsRefreshRequested() throws Exception {
 			createProfileReadyForSignIn();
 
 			final MvcResult result = signIn(EMAIL, PASSWORD, true)
@@ -200,7 +200,7 @@ class TokenControllerIntegrationTest {
 		})
 		@DisplayName("401 traduz credenciais inválidas conforme lang")
 		void unauthorizedCredentialsFollowsLang(final String lang, final String expected) throws Exception {
-			final MvcResult result = mockMvc.perform(post(Routes.TOKEN + "/signin")
+			final MvcResult result = mockMvc.perform(post(Routes.TOKEN + "/sessions")
 					.param("lang", lang)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(signInBody(ALICE_EMAIL, "senhaErrada1", false))
@@ -264,7 +264,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("403 quando twoFactor está ligado e o código de SIGN_IN falta")
+		@DisplayName("403 quando twoFactor está ligado e o código de SESSIONS falta")
 		void returns403WhenTwoFactorCodeIsMissing() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -277,7 +277,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("403 quando o tipo é MASTER e o código de SIGN_IN falta")
+		@DisplayName("403 quando o tipo é MASTER e o código de SESSIONS falta")
 		void returns403WhenMasterCodeIsMissing() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			promoteToMaster(profileId);
@@ -290,7 +290,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("400 quando o código de SIGN_IN está mal formado")
+		@DisplayName("400 quando o código de SESSIONS está mal formado")
 		void returns400WhenSignInCodeIsMalformed() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -304,7 +304,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("401 quando o checker SIGN_IN não existe")
+		@DisplayName("401 quando o checker SESSIONS não existe")
 		void returns401WhenSignInCheckerIsMissing() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -317,7 +317,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("401 quando o código de SIGN_IN diverge")
+		@DisplayName("401 quando o código de SESSIONS diverge")
 		void returns401WhenSignInCodeIsWrong() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -328,13 +328,13 @@ class TokenControllerIntegrationTest {
 					.andReturn();
 
 			assertSingleProperty(result, "code", "verification code");
-			final var remaining = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var remaining = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow();
 			assertThat(remaining.getCode()).isNotEqualTo("000000");
 		}
 
 		@Test
-		@DisplayName("401 quando o SIGN_IN tem mais de 30 minutos")
+		@DisplayName("401 quando o SESSIONS tem mais de 30 minutos")
 		void returns401WhenSignInCheckerIsExpired() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -345,13 +345,13 @@ class TokenControllerIntegrationTest {
 					.andReturn();
 
 			assertSingleProperty(result, "code", "verification code");
-			final var remaining = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var remaining = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow();
 			assertThat(remaining.getCode()).isEqualTo("123456");
 		}
 
 		@Test
-		@DisplayName("200 quando senha e código de SIGN_IN conferem")
+		@DisplayName("200 quando senha e código de SESSIONS conferem")
 		void returns200WhenSignInCodeMatches() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -359,7 +359,7 @@ class TokenControllerIntegrationTest {
 
 			signIn(EMAIL, PASSWORD, true, null, code).andExpect(status().isOk());
 
-			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)).isEmpty();
+			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)).isEmpty();
 		}
 
 		@ParameterizedTest(name = "{0}")
@@ -368,7 +368,7 @@ class TokenControllerIntegrationTest {
 		void ignoresAuthorizationHeader(final String authorization) throws Exception {
 			createProfileReadyForSignIn();
 
-			mockMvc.perform(post(Routes.TOKEN + "/signin")
+			mockMvc.perform(post(Routes.TOKEN + "/sessions")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(signInBody(EMAIL, PASSWORD, false))
@@ -446,7 +446,7 @@ class TokenControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /tokens/verification")
+	@DisplayName("POST /tokens/sessions/email/verification")
 	class Verification {
 
 		@Test
@@ -540,7 +540,7 @@ class TokenControllerIntegrationTest {
 		void ignoresAuthorizationHeader(final String authorization) throws Exception {
 			createProfile();
 
-			mockMvc.perform(post(Routes.TOKEN + "/verification")
+			mockMvc.perform(post(Routes.TOKEN + "/sessions/email/verification")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(verificationBody(EMAIL, PASSWORD))
@@ -551,11 +551,11 @@ class TokenControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /tokens/authentication")
+	@DisplayName("POST /tokens/sessions/two-factor")
 	class Authentication {
 
 		@Test
-		@DisplayName("204 cria o SIGN_IN e envia o e-mail quando o segundo fator é obrigatório")
+		@DisplayName("204 cria o SESSIONS e envia o e-mail quando o segundo fator é obrigatório")
 		void returns204CreatesCheckerAndSendsMail() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -566,7 +566,7 @@ class TokenControllerIntegrationTest {
 			requestAuthentication(EMAIL, PASSWORD).andExpect(status().isNoContent());
 
 			checkerRepository.flush();
-			final var checker = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var checker = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow();
 			assertThat(checker.getCode()).matches("^[0-9]{6}$");
 			if (recordingMailer != null) {
@@ -579,7 +579,7 @@ class TokenControllerIntegrationTest {
 						"You have 30 minutes from the first request; after that the code expires and you must start again.");
 			}
 			signIn(EMAIL, PASSWORD, false, null, checker.getCode()).andExpect(status().isOk());
-			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)).isEmpty();
+			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)).isEmpty();
 		}
 
 		@Test
@@ -588,13 +588,13 @@ class TokenControllerIntegrationTest {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
 			requestAuthentication(EMAIL, PASSWORD).andExpect(status().isNoContent());
-			final var first = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var first = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow()
 					.getCode();
 
 			requestAuthentication(EMAIL, PASSWORD).andExpect(status().isNoContent());
 
-			final var second = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var second = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow();
 			assertThat(second.getCode()).isNotEqualTo(first);
 			signIn(EMAIL, PASSWORD, false, null, first).andExpect(status().isUnauthorized());
@@ -602,7 +602,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("204 sem e-mail quando o SIGN_IN tem mais de 30 minutos")
+		@DisplayName("204 sem e-mail quando o SESSIONS tem mais de 30 minutos")
 		void returns204WhenSignInCheckerIsExpired() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
@@ -616,7 +616,7 @@ class TokenControllerIntegrationTest {
 			if (recordingMailer != null) {
 				assertThat(recordingMailer.sent()).isEmpty();
 			}
-			final var checker = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+			final var checker = checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
 					.orElseThrow();
 			assertThat(checker.getCode()).isEqualTo("123456");
 		}
@@ -647,7 +647,7 @@ class TokenControllerIntegrationTest {
 
 			requestAuthentication(EMAIL, PASSWORD).andExpect(status().isNoContent());
 
-			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)).isEmpty();
+			assertThat(checkerRepository.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)).isEmpty();
 			if (recordingMailer != null) {
 				assertThat(recordingMailer.sent()).isEmpty();
 			}
@@ -682,7 +682,7 @@ class TokenControllerIntegrationTest {
 			final var profileId = createProfileReadyForSignIn();
 			enableTwoFactor(profileId);
 
-			mockMvc.perform(post(Routes.TOKEN + "/authentication")
+			mockMvc.perform(post(Routes.TOKEN + "/sessions/two-factor")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(verificationBody(EMAIL, PASSWORD))
@@ -693,7 +693,7 @@ class TokenControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /tokens/refresh")
+	@DisplayName("POST /tokens/sessions/refresh")
 	class Refresh {
 
 		@Test
@@ -858,7 +858,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("403 quando o perfil ganhou checker VERIFY_EMAIL depois do signin")
+		@DisplayName("403 quando o perfil ganhou checker VERIFY_EMAIL depois do sessions")
 		void returns403WhenVerifyEmailCheckerExists() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			final JsonNode signedIn = signInWithRefresh();
@@ -872,7 +872,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("200 mesmo com checker SIGN_IN presente")
+		@DisplayName("200 mesmo com checker SESSIONS presente")
 		void returns200WhenSignInCheckerExists() throws Exception {
 			final var profileId = createProfileReadyForSignIn();
 			final JsonNode signedIn = signInWithRefresh();
@@ -888,7 +888,7 @@ class TokenControllerIntegrationTest {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signInWithRefresh();
 
-			mockMvc.perform(post(Routes.TOKEN + "/refresh")
+			mockMvc.perform(post(Routes.TOKEN + "/sessions/refresh")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(refreshBody(signedIn.get("refreshToken").asText()))
@@ -949,7 +949,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("200 inclui client quando o signin mandou User-Agent")
+		@DisplayName("200 inclui client quando o sessions mandou User-Agent")
 		void includesParsedClientWhenUserAgentIsPresent() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = objectMapper.readTree(responseBodyUtf8(
@@ -967,7 +967,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("200 omite client quando o signin não mandou User-Agent")
+		@DisplayName("200 omite client quando o sessions não mandou User-Agent")
 		void omitsClientWhenUserAgentIsAbsent() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(false);
@@ -1000,7 +1000,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("200 inclui client do Postman quando o signin mandou PostmanRuntime")
+		@DisplayName("200 inclui client do Postman quando o sessions mandou PostmanRuntime")
 		void includesPostmanClientWhenUserAgentIsPostmanRuntime() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = objectMapper.readTree(responseBodyUtf8(
@@ -1017,7 +1017,7 @@ class TokenControllerIntegrationTest {
 		@Test
 		@DisplayName("401 sem Bearer")
 		void returns401WithoutBearer() throws Exception {
-			final MvcResult result = mockMvc.perform(get(Routes.TOKEN).accept(MediaType.APPLICATION_JSON))
+			final MvcResult result = mockMvc.perform(get(Routes.TOKEN + "/sessions").accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isUnauthorized())
 					.andReturn();
 
@@ -1038,7 +1038,7 @@ class TokenControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /tokens/signout")
+	@DisplayName("POST /tokens/sessions/signout")
 	class SignOut {
 
 		@Test
@@ -1145,7 +1145,7 @@ class TokenControllerIntegrationTest {
 		@Test
 		@DisplayName("401 sem Bearer")
 		void returns401WithoutBearer() throws Exception {
-			final MvcResult result = mockMvc.perform(post(Routes.TOKEN + "/signout")
+			final MvcResult result = mockMvc.perform(post(Routes.TOKEN + "/sessions/signout")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(signOutBody(null, UUID.randomUUID().toString()))
 					.accept(MediaType.APPLICATION_JSON))
@@ -1162,7 +1162,7 @@ class TokenControllerIntegrationTest {
 	class Throttle {
 
 		@Test
-		@DisplayName("429 no signin depois do teto, com Retry-After, mesmo para e-mail inexistente")
+		@DisplayName("429 no sessions depois do teto, com Retry-After, mesmo para e-mail inexistente")
 		void signInReturns429WhenLimitIsExceeded() throws Exception {
 			MvcResult last = null;
 			for (int i = 0; i < 6; i++) {
@@ -1188,7 +1188,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("429 no pedido de SIGN_IN depois do teto, com Retry-After, mesmo para e-mail inexistente")
+		@DisplayName("429 no pedido de SESSIONS depois do teto, com Retry-After, mesmo para e-mail inexistente")
 		void authenticationReturns429WhenLimitIsExceeded() throws Exception {
 			MvcResult last = null;
 			for (int i = 0; i < 6; i++) {
@@ -1214,7 +1214,7 @@ class TokenControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("429 no signout com senha reaproveita o contador já estourado do signin")
+		@DisplayName("429 no signout com senha reaproveita o contador já estourado do sessions")
 		void signOutReturns429WhenSignInAlreadyExceededTheLimit() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode other = signedIn(false);
@@ -1287,7 +1287,7 @@ class TokenControllerIntegrationTest {
 	}
 
 	private String persistSignInChecker(final UUID profileId) {
-		final var checker = Checker.create(profileId, Checker.Type.SIGN_IN);
+		final var checker = Checker.create(profileId, Checker.Type.SESSIONS);
 		checkerRepository.save(CheckerJpaEntity.builder()
 				.id(checker.id())
 				.profileId(checker.profileId())
@@ -1303,7 +1303,7 @@ class TokenControllerIntegrationTest {
 		checkerRepository.save(CheckerJpaEntity.builder()
 				.id(Checker.uuidV7At(Instant.now().minus(Duration.ofMinutes(31))))
 				.profileId(profileId)
-				.type(Checker.Type.SIGN_IN)
+				.type(Checker.Type.SESSIONS)
 				.code(code)
 				.build());
 		checkerRepository.flush();
@@ -1343,7 +1343,7 @@ class TokenControllerIntegrationTest {
 			final boolean refresh,
 			final String userAgent,
 			final String code) throws Exception {
-		var request = post(Routes.TOKEN + "/signin")
+		var request = post(Routes.TOKEN + "/sessions")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(signInBody(email, password, refresh, code))
 				.accept(MediaType.APPLICATION_JSON);
@@ -1356,7 +1356,7 @@ class TokenControllerIntegrationTest {
 	private org.springframework.test.web.servlet.ResultActions verifyEmail(
 			final String email,
 			final String password) throws Exception {
-		return mockMvc.perform(post(Routes.TOKEN + "/verification")
+		return mockMvc.perform(post(Routes.TOKEN + "/sessions/email/verification")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(verificationBody(email, password))
 				.accept(MediaType.APPLICATION_JSON));
@@ -1365,7 +1365,7 @@ class TokenControllerIntegrationTest {
 	private org.springframework.test.web.servlet.ResultActions requestAuthentication(
 			final String email,
 			final String password) throws Exception {
-		return mockMvc.perform(post(Routes.TOKEN + "/authentication")
+		return mockMvc.perform(post(Routes.TOKEN + "/sessions/two-factor")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(verificationBody(email, password))
 				.accept(MediaType.APPLICATION_JSON));
@@ -1378,7 +1378,7 @@ class TokenControllerIntegrationTest {
 	private org.springframework.test.web.servlet.ResultActions refresh(
 			final String refreshToken,
 			final String userAgent) throws Exception {
-		var request = post(Routes.TOKEN + "/refresh")
+		var request = post(Routes.TOKEN + "/sessions/refresh")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(refreshBody(refreshToken))
 				.accept(MediaType.APPLICATION_JSON);
@@ -1389,7 +1389,7 @@ class TokenControllerIntegrationTest {
 	}
 
 	private org.springframework.test.web.servlet.ResultActions listSessions(final String accessToken) throws Exception {
-		return mockMvc.perform(get(Routes.TOKEN)
+		return mockMvc.perform(get(Routes.TOKEN + "/sessions")
 				.header("Authorization", "Bearer " + accessToken)
 				.accept(MediaType.APPLICATION_JSON));
 	}
@@ -1397,7 +1397,7 @@ class TokenControllerIntegrationTest {
 	private org.springframework.test.web.servlet.ResultActions signOut(
 			final String accessToken,
 			final String body) throws Exception {
-		return mockMvc.perform(post(Routes.TOKEN + "/signout")
+		return mockMvc.perform(post(Routes.TOKEN + "/sessions/signout")
 				.header("Authorization", "Bearer " + accessToken)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body)
@@ -1474,7 +1474,7 @@ class TokenControllerIntegrationTest {
 	}
 
 	private org.springframework.test.web.servlet.ResultActions signInRaw(final String body) throws Exception {
-		return mockMvc.perform(post(Routes.TOKEN + "/signin")
+		return mockMvc.perform(post(Routes.TOKEN + "/sessions")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body)
 				.accept(MediaType.APPLICATION_JSON));
@@ -1482,7 +1482,7 @@ class TokenControllerIntegrationTest {
 
 	private org.springframework.test.web.servlet.ResultActions refreshRaw(
 			final String refreshToken, final String termId) throws Exception {
-		return mockMvc.perform(post(Routes.TOKEN + "/refresh")
+		return mockMvc.perform(post(Routes.TOKEN + "/sessions/refresh")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{

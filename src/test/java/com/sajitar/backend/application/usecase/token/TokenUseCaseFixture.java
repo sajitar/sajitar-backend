@@ -69,7 +69,7 @@ final class TokenUseCaseFixture {
         return new Checker(
                 Checker.uuidV7At(NOW.minus(Duration.ofMinutes(1))),
                 PROFILE_ID,
-                Checker.Type.SIGN_IN,
+                Checker.Type.SESSIONS,
                 "654321",
                 null);
     }

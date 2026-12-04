@@ -47,7 +47,7 @@ O teste HTTP usa `@SpringBootTest` e MockMvc.
 Sem Bearer, a rota responde 401 `{token}`.
 Com access válido, a rota responde 404.
 Endpoint novo cobre sucesso, 400, 404 e 409 quando o contrato os tiver.
-O `signin` e o `refresh` também cobrem o 403 de `VERIFY_EMAIL` quando o fluxo o tiver.
+O `sessions` e o `refresh` também cobrem o 403 de `VERIFY_EMAIL` quando o fluxo o tiver.
 O CI sobe `postgres:18.6` e `redis:8.2.9-alpine` antes de `./mvnw verify`.
 O workflow é [`.github/workflows/verify.yml`](../../.github/workflows/verify.yml).
 

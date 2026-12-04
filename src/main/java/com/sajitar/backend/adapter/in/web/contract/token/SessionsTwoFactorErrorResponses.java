@@ -19,21 +19,18 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @ApiResponses({
         @ApiResponse(
                 responseCode = "400",
-                description = "Lista de sessões ausente ou vazia, ou senha exigida e mal formada",
+                description = "Corpo inválido (validação de domínio)",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "401",
-                description = "Bearer ausente ou inválido, ou senha exigida que não confere",
+                description = "E-mail inexistente ou senha incorreta",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(
-                responseCode = "404",
-                description = "Algum id não é sessão ativa do perfil; nenhuma sessão é encerrada"),
         @ApiResponse(
                 responseCode = "429",
-                description = "Limite de tentativas com senha; Retry-After indica a espera",
+                description = "Limite de tentativas por endereço ou e-mail; Retry-After indica a espera",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(responseCode = "503", description = "Store de sessões indisponível")
+        @ApiResponse(responseCode = "503", description = "Store de sessões ou serviço de correio indisponível")
 })
-public @interface SignOutErrorResponses {
+public @interface SessionsTwoFactorErrorResponses {
 
 }

@@ -1518,7 +1518,7 @@ class ProfileControllerIntegrationTest {
 			assertThat(persisted.getPassword()).isNotEqualTo("senhaSegura1");
 			assertThat(persisted.getPassword()).hasSize(60);
 			assertThat(persisted.isTwoFactor()).isFalse();
-			assertThat(checkerRepository.findByProfileIdAndType(persisted.getId(), Checker.Type.SIGN_IN)).isEmpty();
+			assertThat(checkerRepository.findByProfileIdAndType(persisted.getId(), Checker.Type.SESSIONS)).isEmpty();
 			final var verifyEmail = checkerRepository
 					.findByProfileIdAndType(persisted.getId(), Checker.Type.VERIFY_EMAIL)
 					.orElseThrow();
@@ -2791,7 +2791,7 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("PATCH da Carla liga twoFactor e desligar apaga o SIGN_IN")
+		@DisplayName("PATCH da Carla liga twoFactor e desligar apaga o SESSIONS")
 		void patchCarlaTwoFactorDeletesSignInWhenDisabled() throws Exception {
 			final var carla = IntegrationAuth.withSecurityAndBearer(webApplicationContext, CARLA_ID);
 			carla.perform(patch(Routes.PROFILE + "/" + CARLA_ID)
@@ -2804,7 +2804,7 @@ class ProfileControllerIntegrationTest {
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk());
 			assertThat(profileRepository.findById(CARLA_ID).orElseThrow().isTwoFactor()).isTrue();
-			final var checker = Checker.create(CARLA_ID, Checker.Type.SIGN_IN);
+			final var checker = Checker.create(CARLA_ID, Checker.Type.SESSIONS);
 			checkerRepository.save(CheckerJpaEntity.builder()
 					.id(checker.id())
 					.profileId(checker.profileId())
@@ -2825,7 +2825,7 @@ class ProfileControllerIntegrationTest {
 					.andExpect(status().isOk());
 
 			assertThat(profileRepository.findById(CARLA_ID).orElseThrow().isTwoFactor()).isFalse();
-			assertThat(checkerRepository.findByProfileIdAndType(CARLA_ID, Checker.Type.SIGN_IN)).isEmpty();
+			assertThat(checkerRepository.findByProfileIdAndType(CARLA_ID, Checker.Type.SESSIONS)).isEmpty();
 		}
 
 		@Test
@@ -2965,10 +2965,10 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password troca a senha, apaga CHANGE_PASSWORD e mantém sessões")
+		@DisplayName("POST /profiles/password/change troca a senha, apaga CHANGE_PASSWORD e mantém sessões")
 		void postPasswordRehashesAndDeletesCheckerWithoutSignoutAllSessions() throws Exception {
 			assertThat(checkerRepository.findByProfileIdAndType(ALICE_ID, Checker.Type.CHANGE_PASSWORD)).isPresent();
-			final var result = mockMvc.perform(post(Routes.PROFILE + "/password")
+			final var result = mockMvc.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -2990,9 +2990,9 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password com signoutAllSessions true encerra as sessões")
+		@DisplayName("POST /profiles/password/change com signoutAllSessions true encerra as sessões")
 		void postPasswordWithSignoutAllSessionsEndsSessions() throws Exception {
-			final var result = mockMvc.perform(post(Routes.PROFILE + "/password")
+			final var result = mockMvc.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3013,9 +3013,9 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password com senhas iguais retorna 400 em newPassword")
+		@DisplayName("POST /profiles/password/change com senhas iguais retorna 400 em newPassword")
 		void postPasswordRejectsEqualPasswords() throws Exception {
-			final var result = mockMvc.perform(post(Routes.PROFILE + "/password")
+			final var result = mockMvc.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3032,9 +3032,9 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password com senha nova curta retorna 400")
+		@DisplayName("POST /profiles/password/change com senha nova curta retorna 400")
 		void postPasswordRejectsShortNewPassword() throws Exception {
-			final var result = mockMvc.perform(post(Routes.PROFILE + "/password")
+			final var result = mockMvc.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3049,9 +3049,9 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password com senha atual errada retorna 401")
+		@DisplayName("POST /profiles/password/change com senha atual errada retorna 401")
 		void postPasswordRejectsWrongCurrentPassword() throws Exception {
-			final var result = mockMvc.perform(post(Routes.PROFILE + "/password")
+			final var result = mockMvc.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3070,10 +3070,10 @@ class ProfileControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST /profiles/password sem Bearer retorna 401 {token}")
+		@DisplayName("POST /profiles/password/change sem Bearer retorna 401 {token}")
 		void postPasswordWithoutBearerReturns401() throws Exception {
 			final var anonymous = IntegrationAuth.withSecurity(webApplicationContext);
-			final MvcResult result = anonymous.perform(post(Routes.PROFILE + "/password")
+			final MvcResult result = anonymous.perform(post(Routes.PROFILE + "/password/change")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3092,7 +3092,7 @@ class ProfileControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /profiles/email/recovery, /confirm e /change")
+	@DisplayName("POST /profiles/email/change/current, /change/confirm e /change")
 	class ChangeEmail {
 
 		private MockMvc carlaMvc;
@@ -3107,7 +3107,7 @@ class ProfileControllerIntegrationTest {
 		@DisplayName("401 sem Bearer")
 		void recoveryWithoutBearerReturns401() throws Exception {
 			final var publicMvc = IntegrationAuth.withSecurity(webApplicationContext);
-			final var result = publicMvc.perform(post(Routes.PROFILE + "/email/recovery")
+			final var result = publicMvc.perform(post(Routes.PROFILE + "/email/change/current")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isUnauthorized())
 					.andReturn();
@@ -3119,7 +3119,7 @@ class ProfileControllerIntegrationTest {
 		@DisplayName("403 quando o perfil tem VERIFY_EMAIL")
 		void recoveryRejectsUnverifiedEmail() throws Exception {
 			final var aliceMvc = IntegrationAuth.withSecurityAndAliceBearer(webApplicationContext);
-			final var result = aliceMvc.perform(post(Routes.PROFILE + "/email/recovery")
+			final var result = aliceMvc.perform(post(Routes.PROFILE + "/email/change/current")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isForbidden())
 					.andReturn();
@@ -3135,7 +3135,7 @@ class ProfileControllerIntegrationTest {
 		@DisplayName("403 no confirm quando o perfil tem VERIFY_EMAIL")
 		void confirmRejectsUnverifiedEmail() throws Exception {
 			final var aliceMvc = IntegrationAuth.withSecurityAndAliceBearer(webApplicationContext);
-			final var result = aliceMvc.perform(post(Routes.PROFILE + "/email/confirm")
+			final var result = aliceMvc.perform(post(Routes.PROFILE + "/email/change/confirm")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3494,13 +3494,13 @@ class ProfileControllerIntegrationTest {
 		}
 
 		private org.springframework.test.web.servlet.ResultActions recover() throws Exception {
-			return carlaMvc.perform(post(Routes.PROFILE + "/email/recovery")
+			return carlaMvc.perform(post(Routes.PROFILE + "/email/change/current")
 					.accept(MediaType.APPLICATION_JSON));
 		}
 
 		private org.springframework.test.web.servlet.ResultActions confirm(final String code, final String newEmail)
 				throws Exception {
-			return carlaMvc.perform(post(Routes.PROFILE + "/email/confirm")
+			return carlaMvc.perform(post(Routes.PROFILE + "/email/change/confirm")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{
@@ -3767,7 +3767,7 @@ class ProfileControllerIntegrationTest {
 
 	@Nested
 	@Transactional
-	@DisplayName("POST /profiles/password/recovery e /confirm")
+	@DisplayName("POST /profiles/password/recovery e /recovery/confirm")
 	class PasswordRecovery {
 
 		private MockMvc publicMvc;
@@ -4016,7 +4016,7 @@ class ProfileControllerIntegrationTest {
 					.orElseThrow()
 					.getCode();
 
-			publicMvc.perform(post(Routes.PROFILE + "/password/confirm")
+			publicMvc.perform(post(Routes.PROFILE + "/password/recovery/confirm")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(confirmBody("bruno@example.com", code, "novaSenhaSegura1"))
@@ -4035,7 +4035,7 @@ class ProfileControllerIntegrationTest {
 				final String email,
 				final String code,
 				final String newPassword) throws Exception {
-			return publicMvc.perform(post(Routes.PROFILE + "/password/confirm")
+			return publicMvc.perform(post(Routes.PROFILE + "/password/recovery/confirm")
 					.contentType(MediaType.APPLICATION_JSON)
 					.content(confirmBody(email, code, newPassword))
 					.accept(MediaType.APPLICATION_JSON));

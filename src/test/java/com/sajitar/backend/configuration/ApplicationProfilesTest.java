@@ -51,7 +51,7 @@ class ApplicationProfilesTest {
                 .isEqualTo("sajitar-backend");
         assertThat(binder.bind("sajitar.security.attempt", AttemptProperties.class).get().trustForwardedFor())
                 .isFalse();
-        assertThat(binder.bind("sajitar.profile", ProfilePurgeProperties.class).get().signInMaxAgeMinutes())
+        assertThat(binder.bind("sajitar.profile", ProfilePurgeProperties.class).get().sessionsMaxAgeMinutes())
                 .isEqualTo(30);
         assertThat(binder.bind("sajitar.domain.validation", ValidationProperties.class).get().limit().max())
                 .isEqualTo(100);

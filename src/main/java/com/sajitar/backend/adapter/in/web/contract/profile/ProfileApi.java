@@ -42,12 +42,12 @@ public interface ProfileApi {
                     O type omitido ou nulo grava WRITER. Só um access Bearer cujo perfil inclui MASTER grava o \
                     type enviado; sem Bearer, Bearer inválido ou caller que não é MASTER, o type do corpo é \
                     ignorado. Bearer inválido não gera 401. \
-                    O twoFactor extra no corpo é ignorado. WRITER e READER nascem sem dupla autenticação e sem checker SIGN_IN; \
+                    O twoFactor extra no corpo é ignorado. WRITER e READER nascem sem dupla autenticação e sem checker SESSIONS; \
                     type MASTER nasce com twoFactor true. \
                     O sistema cria internamente um checker VERIFY_EMAIL e envia o código de verificação de seis \
-                    dígitos ao e-mail informado. Enquanto o checker existir, signin e refresh respondem 403; \
-                    o reenvio do código é POST /tokens/verification. Sem VERIFY_EMAIL, twoFactor marcado \
-                    exige o código de SIGN_IN no signin; o pedido é POST /tokens/authentication.""")
+                    dígitos ao e-mail informado. Enquanto o checker existir, sessions e refresh respondem 403; \
+                    o reenvio do código é POST /tokens/sessions/email/verification. Sem VERIFY_EMAIL, twoFactor marcado \
+                    exige o código de SESSIONS no sessions; o pedido é POST /tokens/sessions/two-factor.""")
     @ApiResponse(
             responseCode = "200",
             description = "Perfil criado com sucesso",
@@ -67,11 +67,11 @@ public interface ProfileApi {
                     O identificador sai da sessão, não do corpo. PUT e PATCH não trocam senha.""")
     @ApiResponse(responseCode = "204", description = "Senha alterada")
     @SecurityRequirement(name = "bearer-jwt")
-    @ChangeOwnPasswordErrorResponses
-    @PostMapping("/password")
-    ResponseEntity<Void> postPassword(
+    @PasswordChangeErrorResponses
+    @PostMapping("/password/change")
+    ResponseEntity<Void> postPasswordChange(
             @Parameter(hidden = true) @AuthenticationPrincipal Session session,
-            @Valid @RequestBody ChangeOwnPasswordRequest request,
+            @Valid @RequestBody PasswordChangeRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -81,7 +81,7 @@ public interface ProfileApi {
                     Sempre responde 204: e-mail desconhecido, perfil ainda com VERIFY_EMAIL ou checker com mais \
                     de 30 minutos não enviam correio e não revelam o caso. Um reenvio dentro do prazo gera código \
                     novo (o anterior deixa de valer) sem reabrir os 30 minutos. O código não volta no JSON. \
-                    Limite de tentativas por endereço e e-mail (o mesmo do signin) responde 429. \
+                    Limite de tentativas por endereço e e-mail (o mesmo do sessions) responde 429. \
                     Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(responseCode = "204", description = "Pedido aceito")
     @RecoverPasswordErrorResponses
@@ -99,10 +99,10 @@ public interface ProfileApi {
                     Limite de tentativas por endereço e e-mail responde 429. \
                     Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(responseCode = "204", description = "Senha alterada")
-    @ConfirmPasswordRecoveryErrorResponses
-    @PostMapping("/password/confirm")
-    ResponseEntity<Void> postPasswordConfirm(
-            @Valid @RequestBody ConfirmPasswordRecoveryRequest request,
+    @PasswordRecoveryConfirmErrorResponses
+    @PostMapping("/password/recovery/confirm")
+    ResponseEntity<Void> postPasswordRecoveryConfirm(
+            @Valid @RequestBody PasswordRecoveryConfirmRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -115,9 +115,9 @@ public interface ProfileApi {
                     responde 401. Limite de tentativas por endereço e e-mail vigente responde 429.""")
     @ApiResponse(responseCode = "204", description = "Pedido aceito")
     @SecurityRequirement(name = "bearer-jwt")
-    @RequestChangeEmailErrorResponses
-    @PostMapping("/email/recovery")
-    ResponseEntity<Void> postEmailRecovery(
+    @EmailChangeCurrentErrorResponses
+    @PostMapping("/email/change/current")
+    ResponseEntity<Void> postEmailChangeCurrent(
             @Parameter(hidden = true) @AuthenticationPrincipal Session session,
             @Parameter(hidden = true) HttpServletRequest http);
 
@@ -131,11 +131,11 @@ public interface ProfileApi {
                     perfil responde 409 sem consumir o código.""")
     @ApiResponse(responseCode = "204", description = "Payload gravado")
     @SecurityRequirement(name = "bearer-jwt")
-    @ConfirmChangeEmailErrorResponses
-    @PostMapping("/email/confirm")
-    ResponseEntity<Void> postEmailConfirm(
+    @EmailChangeConfirmErrorResponses
+    @PostMapping("/email/change/confirm")
+    ResponseEntity<Void> postEmailChangeConfirm(
             @Parameter(hidden = true) @AuthenticationPrincipal Session session,
-            @Valid @RequestBody ConfirmChangeEmailRequest request,
+            @Valid @RequestBody EmailChangeConfirmRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -182,8 +182,8 @@ public interface ProfileApi {
                     senha do caller; ausente ou mal formada responde 400 {password}; errada 401 {credentials}; \
                     limite 429 {credentials}. Fora dessa fronteira a senha extra é ignorada. \
                     twoFactor é obrigatório. MASTER com twoFactor false responde 400 {twoFactor}. \
-                    A troca de senha permanece POST /profiles/password. \
-                    O e-mail não é aceito neste recurso; use POST /profiles/email/recovery.""")
+                    A troca de senha permanece POST /profiles/password/change. \
+                    O e-mail não é aceito neste recurso; use POST /profiles/email/change/current.""")
     @ApiResponse(
             responseCode = "200",
             description = "Perfil atualizado com sucesso",
@@ -224,8 +224,8 @@ public interface ProfileApi {
                     ausente ou mal formada responde 400 {password}; errada 401 {credentials}; limite 429 {credentials}. \
                     Fora dessa fronteira a senha extra é ignorada. \
                     twoFactor omitido mantém; null responde 400. MASTER com twoFactor efetivo false responde 400 {twoFactor}. \
-                    Descrição nula remove o valor atual. A troca de senha permanece POST /profiles/password. \
-                    O e-mail não é aceito neste recurso; use POST /profiles/email/recovery.""")
+                    Descrição nula remove o valor atual. A troca de senha permanece POST /profiles/password/change. \
+                    O e-mail não é aceito neste recurso; use POST /profiles/email/change/current.""")
     @ApiResponse(
             responseCode = "200",
             description = "Perfil atualizado com sucesso",

@@ -24,8 +24,8 @@ import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.port.checker.CheckerRepository;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PurgeExpiredSignInCheckersUseCase")
-class PurgeExpiredSignInCheckersUseCaseTest {
+@DisplayName("PurgeExpiredSessionsCheckersUseCase")
+class PurgeExpiredSessionsCheckersUseCaseTest {
 
     private static final Instant NOW = Instant.parse("2026-09-21T03:00:00Z");
 
@@ -40,11 +40,11 @@ class PurgeExpiredSignInCheckersUseCaseTest {
     @Mock
     private CheckerRepository checkers;
 
-    private PurgeExpiredSignInCheckersUseCase useCase;
+    private PurgeExpiredSessionsCheckersUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new PurgeExpiredSignInCheckersUseCase(checkers, PROPERTIES, CLOCK);
+        useCase = new PurgeExpiredSessionsCheckersUseCase(checkers, PROPERTIES, CLOCK);
     }
 
     @Test

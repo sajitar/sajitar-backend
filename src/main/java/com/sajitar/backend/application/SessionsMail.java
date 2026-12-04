@@ -10,26 +10,26 @@ import com.sajitar.backend.domain.model.mail.MailMessage;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass
-public class SignInMail {
+public class SessionsMail {
 
-    private static final String SUBJECT_KEY = "mail.sign-in.subject";
+    private static final String SUBJECT_KEY = "mail.sessions.subject";
 
-    private static final String PREHEADER_KEY = "mail.sign-in.preheader";
+    private static final String PREHEADER_KEY = "mail.sessions.preheader";
 
-    private static final String HEADING_KEY = "mail.sign-in.heading";
+    private static final String HEADING_KEY = "mail.sessions.heading";
 
-    private static final String BODY_KEY = "mail.sign-in.body";
+    private static final String BODY_KEY = "mail.sessions.body";
 
-    private static final String HINT_KEY = "mail.sign-in.hint";
+    private static final String HINT_KEY = "mail.sessions.hint";
 
-    private static final String FOOTER_KEY = "mail.sign-in.footer";
+    private static final String FOOTER_KEY = "mail.sessions.footer";
 
     public static MailMessage compose(
             final MessageSource messageSource,
             final Instant sentAt,
             final String to,
             final String code,
-            final int signInMaxAgeMinutes) {
+            final int sessionsMaxAgeMinutes) {
         final var locale = LocaleContextHolder.getLocale();
         final var args = new Object[] { code };
         final var subject = messageSource.getMessage(
@@ -43,7 +43,7 @@ public class SignInMail {
                 messageSource.getMessage(HEADING_KEY, null, locale),
                 messageSource.getMessage(BODY_KEY, args, locale),
                 code,
-                messageSource.getMessage(HINT_KEY, new Object[] { signInMaxAgeMinutes }, locale),
+                messageSource.getMessage(HINT_KEY, new Object[] { sessionsMaxAgeMinutes }, locale),
                 messageSource.getMessage(FOOTER_KEY, null, locale));
         return new MailMessage(to, subject, html);
     }
