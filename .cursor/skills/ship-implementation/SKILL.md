@@ -429,9 +429,10 @@ gh pr edit --add-assignee @me
 - Se a mudança alterar comportamento observável, acrescente a tabela de rastreabilidade.
 - O contrato está em [`docs/policies/test_policy.md`](../../../docs/policies/test_policy.md), na seção Rastreabilidade no PR.
 - API, validação, persistência, segurança e desempenho entram nesse grupo.
-- O título repete o resumo do commit.
-- Siga o estilo dos PRs já mesclados.
-- Exemplo: "adiciona CRUD de notes".
+- O título começa com o prefixo da branch.
+- O prefixo é o segmento antes da barra.
+- Depois vêm dois-pontos, um espaço e o resumo do commit.
+- Exemplo: a branch `docs/path-semantics-plan` recebe o título `docs: adiciona o plano da semântica dos caminhos`.
 
 ```bash
 gh pr create --base <base> --head <branch> --assignee @me --title "<título>" --body-file <arquivo-temporário-com-o-corpo>
