@@ -1509,9 +1509,16 @@ class ProfileControllerIntegrationTest {
 					.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "description");
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
+					"id", "type", "name", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("name").asText()).isEqualTo("Zaida Nova");
 			assertThat(n.get("type").asText()).isEqualTo("READER");
+			assertThat(n.get("description").asText()).isEqualTo("Perfil criado no teste de integração.");
+			assertThat(n.get("birthday").asText()).isEqualTo("1990-01-01");
+			assertThat(n.get("email").asText()).isEqualTo("zaida.nova@example.com");
+			assertThat(n.get("twoFactor").asBoolean()).isFalse();
+			assertThat(n.has("termId")).isFalse();
+			assertThat(n.has("password")).isFalse();
 			final var persisted = profileRepository.findByEmail("zaida.nova@example.com").orElseThrow();
 			assertThat(persisted.getPassword()).startsWith("$2a$");
 			assertThat(persisted.getType().name()).isEqualTo("READER");
@@ -1833,9 +1840,16 @@ class ProfileControllerIntegrationTest {
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
+					"id", "type", "name", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("id").asText()).isEqualTo(ALICE_ID.toString());
+			assertThat(n.get("type").asText()).isEqualTo("MASTER");
 			assertThat(n.get("name").asText()).isEqualTo("Alice Atualizada");
 			assertThat(n.get("description").asText()).isEqualTo(ALICE_DESCRIPTION);
+			assertThat(n.get("birthday").asText()).isEqualTo(ALICE_BIRTHDAY);
+			assertThat(n.get("email").asText()).isEqualTo(ALICE_EMAIL);
+			assertThat(n.get("twoFactor").asBoolean()).isTrue();
+			assertThat(n.has("termId")).isFalse();
 			final var persisted = profileRepository.findById(ALICE_ID).orElseThrow();
 			assertThat(persisted.getName()).isEqualTo("Alice Atualizada");
 			assertThat(persisted.getDescription()).isEqualTo(ALICE_DESCRIPTION);
@@ -2535,9 +2549,18 @@ class ProfileControllerIntegrationTest {
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
+					"id", "type", "name", "description", "birthday", "email", "twoFactor", "termId");
+			assertThat(n.get("id").asText()).isEqualTo(CARLA_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("WRITER");
 			assertThat(n.get("name").asText()).isEqualTo("Carla Pereira");
+			assertThat(n.get("description").asText()).isEqualTo("Líder de projeto com foco em inovação.");
+			assertThat(n.get("birthday").asText()).isEqualTo("1975-09-05");
+			assertThat(n.get("twoFactor").asBoolean()).isFalse();
+			assertThat(n.get("termId").asText()).isEqualTo(PUBLISHED_ID.toString());
+			assertThat(n.has("password")).isFalse();
 			final var carla = profileRepository.findById(CARLA_ID).orElseThrow();
+			assertThat(n.get("email").asText()).isEqualTo(carla.getEmail());
 			assertThat(carla.getType()).isEqualTo(com.sajitar.backend.domain.model.profile.Profile.Type.WRITER);
 			assertThat(carla.getName()).isEqualTo("Carla Pereira");
 		}
@@ -2559,7 +2582,17 @@ class ProfileControllerIntegrationTest {
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "description");
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
+					"id", "type", "name", "description", "birthday", "email", "twoFactor");
+			assertThat(n.get("id").asText()).isEqualTo(ALICE_ID.toString());
+			assertThat(n.get("type").asText()).isEqualTo("MASTER");
+			assertThat(n.get("name").asText()).isEqualTo(ALICE_NAME);
+			assertThat(n.get("description").asText()).isEqualTo(ALICE_DESCRIPTION);
+			assertThat(n.get("birthday").asText()).isEqualTo(ALICE_BIRTHDAY);
+			assertThat(n.get("email").asText()).isEqualTo(ALICE_EMAIL);
+			assertThat(n.get("twoFactor").asBoolean()).isTrue();
+			assertThat(n.has("termId")).isFalse();
+			assertThat(n.has("password")).isFalse();
 			assertThat(profileRepository.findById(ALICE_ID).orElseThrow().isTwoFactor()).isTrue();
 			final MvcResult details = mockMvc
 					.perform(get(Routes.PROFILE + "/" + ALICE_ID + "/details").accept(MediaType.APPLICATION_JSON))

@@ -6,7 +6,7 @@ import com.sajitar.backend.domain.model.profile.Profile;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(name = "ProfileSummary", description = "Visão resumida de um perfil exposta nas listagens e respostas de escrita.")
+@Schema(name = "ProfileSummary", description = "Visão resumida de um perfil na lista e em GET /profiles/{id}.")
 public record ProfileSummaryResponse(
         @Schema(description = "Identificador único do perfil", example = "550e8400-e29b-41d4-a716-446655440000")
         UUID id,
