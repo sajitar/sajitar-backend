@@ -77,6 +77,8 @@ A exceção de correio é `MailUnavailableException`.
 
 ## Laboratório local
 
+Para um agente com shell, use o prompt em [production-lab-agent-prompt.md](production-lab-agent-prompt.md).
+
 O laboratório descreve arquivos que já existem.
 O Compose é `docker-compose.production.yml`.
 O diretório é `docker/production/`.
