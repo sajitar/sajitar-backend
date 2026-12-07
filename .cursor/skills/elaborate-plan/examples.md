@@ -8,7 +8,12 @@ Cada seção entra quando o usuário a confirma.
 Copie as seções e a prosa.
 Escolha os diagramas pelo propósito do plano.
 Troque o recurso pelos fatos confirmados.
-Grave o plano em `docs/plains/<nome>.md`.
+Grave o plano em `docs/plains/<name>.md`.
+
+O `<name>` fica em inglês.
+O `<name>` usa kebab-case.
+O `<name>` usa só ASCII.
+O catálogo dos tipos UML fica em [uml.md](uml.md).
 
 # Amostra
 

@@ -61,26 +61,34 @@ Use `AskQuestion` para cada rodada.
 - Agrupe na mesma rodada só as perguntas independentes.
 - Se a resposta mudar a pergunta seguinte, faça outra rodada.
 - As opções nascem do pedido e dos fatos já confirmados. Não invente a opção que decide no lugar do usuário.
+- A opção preferida leva `(recomendo)` no fim do rótulo.
+- Confirme ou sugira um basename em inglês na pergunta do arquivo. O rótulo sugerido termina com `(recomendo)`.
 
 A primeira rodada cobre, no mínimo, o que ainda estiver em aberto:
 
 1. Objetivo do plano.
 2. Requisitos que entram no plano.
 3. Restrições que o plano obedece.
-4. Nome do arquivo em `docs/plains`.
+4. Nome do arquivo em `docs/plains`. O basename fica em inglês. O basename usa kebab-case. O basename usa só ASCII.
 5. Partes do documento: modelo, regras, casos de uso, fluxos e etapas.
 
 ## Elaboração
 
-Use só as respostas confirmadas. Grave o plano em `docs/plains/<nome>.md` depois que o nome e as decisões em aberto estiverem confirmados.
+Use só as respostas confirmadas. Grave o plano em `docs/plains/<name>.md` depois que o nome e as decisões em aberto estiverem confirmados.
 
-Se existir [docs/policies/escrita_ste100.md](../../../docs/policies/escrita_ste100.md), a prosa do plano segue essa norma. O nome técnico fica na forma do código. Se o nome técnico ainda não existe, pergunte antes de criá-lo.
+Use `<name>` em inglês. Use kebab-case. Use só ASCII.
+
+Não use português no nome do arquivo. Não use acento no nome do arquivo. Não use espaço no nome do arquivo. Confirme esse basename na rodada inicial.
+
+A prosa do plano segue a ASD-STE100 em português. A norma está em [docs/policies/escrita_ste100.md](../../../docs/policies/escrita_ste100.md). Uma política futura explícita pode trocar essa língua. Rota, campo JSON, tipo e caminho no texto seguem o repositório. O nome técnico fica na forma do código. Se o nome técnico ainda não existe, pergunte antes de criá-lo.
 
 Separe prosa e nome técnico. Não use o nome técnico como verbo.
 
 O texto confirmado segue o molde de [examples.md](examples.md). O molde mostra abertura, modelo, regras, casos de uso, fluxos e etapas. O recurso desse molde é fictício.
 
 Cada caso confirmado ganha uma seção. A skill escolhe os diagramas de cada plano. O critério é o propósito daquele plano. Ela inclui um diagrama quando ele mostra uma relação que o texto ainda não mostra. Ela troca ou omite o diagrama que só repete o texto. Não pergunte qual diagrama desenhar.
+
+O catálogo em [uml.md](uml.md) traz um exemplo Mermaid de cada tipo UML 2.x. Os tipos são `class`, `component`, `composite structure`, `deployment`, `object`, `package`, `profile`, `activity`, `use case`, `interaction overview`, `sequence`, `state machine` e `timing`. Copie o tipo cujo desenho mostra a relação que falta. O catálogo marca o exemplo que o Mermaid não desenha com a palavra-chave da UML. Nesse caso, use o substituto indicado.
 
 O fluxo segue a ordem real do código quando o caso altera código existente. Se essa ordem ainda não foi confirmada, pergunte.
 
