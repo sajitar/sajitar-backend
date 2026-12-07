@@ -2,7 +2,8 @@
 
 Execute os comandos na raiz do repositório.
 O repositório não tem arquivo de variáveis de ambiente.
-Cada perfil Spring guarda a configuração num YAML com valores literais.
+Os seis perfis não produtivos guardam valores literais no YAML.
+O perfil Spring `PRODUCTION` guarda placeholders sem valor de fallback.
 O `docker-compose.yml` também usa valores literais.
 As credenciais valem só para desenvolvimento, teste e demonstração.
 
@@ -23,8 +24,9 @@ spring:
 ```
 
 Cada perfil Spring tem um YAML próprio.
-Esse YAML não lê variável de ambiente.
-Todas as propriedades ficam com valor literal.
+Os seis perfis não produtivos não leem variável de ambiente.
+Nesses seis arquivos, as propriedades ficam com valor literal.
+O perfil Spring `PRODUCTION` usa placeholder sem fallback.
 
 | Perfil Spring | Arquivo | Entra no jar |
 | --- | --- | --- |
@@ -34,6 +36,7 @@ Todas as propriedades ficam com valor literal.
 | `DEMO` | `src/main/resources/application-DEMO.yml` | Sim |
 | `DOCKER` | `src/main/resources/application-DOCKER.yml` | Sim |
 | `DOCKER-TEST` | `src/test/resources/application-DOCKER-TEST.yml` | Não |
+| `PRODUCTION` | `src/main/resources/application-PRODUCTION.yml` | Sim |
 
 Os perfis Spring `LOCAL` e `LOCAL-TEST` valem só para a aplicação fora dos containers Docker.
 Postgres, Redis e Mailpit podem estar no Compose.
@@ -48,6 +51,7 @@ Os perfis Spring `DOCKER` e `DOCKER-TEST` valem só dentro do container `sajitar
 | `DEMO` | Imagem de demonstração. Postgres, Redis, Mailpit e API no mesmo container. Massa `demo/*.sql`. | `docker run --rm -p 8080:8080 -p 8025:8025 sajitar-backend:demo` |
 | `DOCKER` | API dentro do container `sajitar-springboot` do Compose. Hosts na rede `10.0.0.x`. | `SPRING_PROFILES_ACTIVE="DOCKER" ./mvnw clean compile spring-boot:run` |
 | `DOCKER-TEST` | Testes dentro do container JDK do Compose. Hosts na rede `10.0.0.x`. | `SPRING_PROFILES_ACTIVE="DOCKER-TEST" ./mvnw clean compile test` |
+| `PRODUCTION` | API com dados reais. Placeholders sem fallback. Migração fora do jar. | Variáveis na seção Perfil Spring `PRODUCTION`. |
 
 Uma variável de ambiente tem prioridade sobre o YAML.
 Exemplo: `SPRING_DATASOURCE_URL` sobrepõe `spring.datasource.url`.
@@ -150,6 +154,50 @@ O job sobe o Redis com a ACL do repositório.
 Os dois ficam em `localhost`.
 O job roda `SPRING_PROFILES_ACTIVE="CI" ./mvnw verify`.
 
+### Perfil Spring `PRODUCTION`
+
+O perfil Spring `PRODUCTION` sobe a API com dados reais.
+O YAML não traz valor de fallback.
+A migração do schema fica fora do jar.
+O `SmtpMailer` envia o correio com STARTTLS.
+O host sai de `SAJITAR_MAIL_HOST`.
+
+Defina cada variável no ambiente do processo.
+Não grave valor real neste documento.
+
+| Variável | Propriedade |
+| --- | --- |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` |
+| `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` |
+| `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` |
+| `SPRING_DATA_REDIS_HOST` | `spring.data.redis.host` |
+| `SPRING_DATA_REDIS_PORT` | `spring.data.redis.port` |
+| `SPRING_DATA_REDIS_USERNAME` | `spring.data.redis.username` |
+| `SPRING_DATA_REDIS_PASSWORD` | `spring.data.redis.password` |
+| `SAJITAR_SECURITY_JWT_SECRET` | `sajitar.security.jwt.secret` |
+| `SAJITAR_SECURITY_JWT_EXPIRATION_SECONDS` | `sajitar.security.jwt.expiration-seconds` |
+| `SAJITAR_SECURITY_JWT_REFRESH_EXPIRATION_SECONDS` | `sajitar.security.jwt.refresh-expiration-seconds` |
+| `SAJITAR_SECURITY_JWT_SESSION_MAX_SECONDS` | `sajitar.security.jwt.session-max-seconds` |
+| `SAJITAR_SECURITY_JWT_MAX_SESSIONS_PER_PROFILE` | `sajitar.security.jwt.max-sessions-per-profile` |
+| `SAJITAR_SECURITY_JWT_REFRESH_GRACE_SECONDS` | `sajitar.security.jwt.refresh-grace-seconds` |
+| `SAJITAR_SECURITY_JWT_ISSUER` | `sajitar.security.jwt.issuer` |
+| `SAJITAR_SECURITY_JWT_AUDIENCE` | `sajitar.security.jwt.audience` |
+| `SAJITAR_SECURITY_ATTEMPT_CREDENTIALS_MAX` | `sajitar.security.attempt.credentials-max` |
+| `SAJITAR_SECURITY_ATTEMPT_CREDENTIALS_WINDOW_SECONDS` | `sajitar.security.attempt.credentials-window-seconds` |
+| `SAJITAR_SECURITY_ATTEMPT_REFRESH_MAX` | `sajitar.security.attempt.refresh-max` |
+| `SAJITAR_SECURITY_ATTEMPT_REFRESH_WINDOW_SECONDS` | `sajitar.security.attempt.refresh-window-seconds` |
+| `SAJITAR_SECURITY_ATTEMPT_TRUST_FORWARDED_FOR` | `sajitar.security.attempt.trust-forwarded-for` |
+| `SAJITAR_MAIL_HOST` | `sajitar.mail.host` |
+| `SAJITAR_MAIL_PORT` | `sajitar.mail.port` |
+| `SAJITAR_MAIL_FROM` | `sajitar.mail.from` |
+| `SAJITAR_MAIL_USERNAME` | `sajitar.mail.username` |
+| `SAJITAR_MAIL_PASSWORD` | `sajitar.mail.password` |
+| `SAJITAR_MAIL_CONNECTION_TIMEOUT` | `sajitar.mail.connection-timeout` |
+| `SAJITAR_MAIL_TIMEOUT` | `sajitar.mail.timeout` |
+| `SAJITAR_MAIL_WRITE_TIMEOUT` | `sajitar.mail.write-timeout` |
+
+O passo a passo está em [Perfil Spring PRODUCTION](production.md).
+
 ### Perfil Spring `DEMO`
 
 A imagem de demonstração usa o perfil Spring `DEMO`.
@@ -246,6 +294,7 @@ O `Mailer` muda com o perfil Spring.
 | `DOCKER` | `MailpitMailer` | `10.0.0.35:1025` |
 | `DEMO` | `MailpitMailer` | Mailpit da própria imagem, em `127.0.0.1:1025` |
 | `LOCAL-TEST`, `CI` e `DOCKER-TEST` | `RecordingMailer` | Memória da JVM de teste |
+| `PRODUCTION` | `SmtpMailer` | SMTP com STARTTLS. O host vem de `SAJITAR_MAIL_HOST`. |
 
 O layout é `mail/message.html`.
 Estas rotas enviam código por e-mail.

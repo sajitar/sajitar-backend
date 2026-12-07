@@ -1,10 +1,12 @@
 package com.sajitar.backend.configuration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import com.sajitar.backend.application.usecase.profile.PurgeExpiredChangeEmailCheckersUseCase;
 import com.sajitar.backend.application.usecase.profile.PurgeExpiredChangePasswordCheckersUseCase;
@@ -33,6 +35,40 @@ class PurgeUnverifiedProfilesSchedulerTest {
         verify(changeEmail).execute();
         verify(deleteProfile).execute();
         verify(signIn).execute();
+    }
+
+    @Test
+    @DisplayName("PRODUCTION cria o scheduler")
+    void productionCreatesScheduler() {
+        runner("PRODUCTION").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(PurgeUnverifiedProfilesScheduler.class);
+        });
+    }
+
+    @Test
+    @DisplayName("CI não cria o scheduler")
+    void ciOmitsScheduler() {
+        runner("CI").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).doesNotHaveBean(PurgeUnverifiedProfilesScheduler.class);
+        });
+    }
+
+    private static ApplicationContextRunner runner(final String profile) {
+        return new ApplicationContextRunner()
+                .withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
+                .withPropertyValues("sajitar.profile.unverified-purge-zone=America/Sao_Paulo")
+                .withBean(PurgeUnverifiedProfilesUseCase.class, () -> mock(PurgeUnverifiedProfilesUseCase.class))
+                .withBean(PurgeExpiredChangePasswordCheckersUseCase.class,
+                        () -> mock(PurgeExpiredChangePasswordCheckersUseCase.class))
+                .withBean(PurgeExpiredChangeEmailCheckersUseCase.class,
+                        () -> mock(PurgeExpiredChangeEmailCheckersUseCase.class))
+                .withBean(PurgeExpiredDeleteProfileCheckersUseCase.class,
+                        () -> mock(PurgeExpiredDeleteProfileCheckersUseCase.class))
+                .withBean(PurgeExpiredSessionsCheckersUseCase.class,
+                        () -> mock(PurgeExpiredSessionsCheckersUseCase.class))
+                .withUserConfiguration(PurgeUnverifiedProfilesScheduler.class);
     }
 
 }

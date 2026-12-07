@@ -1,13 +1,15 @@
 # Schema SQL
 
 `SchemaProperties` lê `sajitar.schema.before`, `sajitar.schema.ddl-auto` e `sajitar.schema.after`.
-Cada perfil Spring define esses valores no próprio YAML.
+Os seis perfis não produtivos definem esses valores no próprio YAML.
+O perfil Spring `PRODUCTION` não define as listas before e after.
 
 | Perfil Spring | `ddl-auto` | Lista after |
 | --- | --- | --- |
 | `LOCAL` e `DOCKER` | `create` | `settlement` |
 | `DEMO` | `create` | `demo` |
 | `LOCAL-TEST`, `CI` e `DOCKER-TEST` | `create-drop` | `settlement` |
+| `PRODUCTION` | `validate` | Migração externa e versionada |
 
 ## Ordem na subida
 
@@ -38,7 +40,7 @@ A aplicação não usa `hbm2ddl.import_files`.
 
 ## Scripts before
 
-A lista before é a mesma em todos os perfis Spring.
+A lista before é a mesma nos seis perfis não produtivos.
 
 1. `util/functions.sql` cria as extensões, a função `purify` e a função `term_draft_requires_all_types`.
 2. `util/enums.sql` cria `profile_type`, `checker_type`, `note_type` e `term_type` quando o tipo está ausente. O tipo existente permanece.
@@ -57,7 +59,8 @@ O mesmo arquivo cria a FK `profile.term_id` para `term(id)` com `ON DELETE SET N
 `util/uniques.sql` cria a unicidade do e-mail do perfil.
 O mesmo arquivo cria a unicidade do par `profile_id` e `type` do checker.
 O repositório não coloca essas unicidades em anotações JPA.
-O repositório não define a lista after de produção.
+A migração produtiva fica fora do jar e tem versão.
+Os seis perfis mantêm a inicialização por script.
 
 ## Massa `settlement`
 
