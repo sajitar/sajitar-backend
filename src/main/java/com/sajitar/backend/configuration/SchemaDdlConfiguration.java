@@ -4,8 +4,10 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 @Configuration
+@Profile({ "LOCAL", "DOCKER", "DEMO", "LOCAL-TEST", "CI", "DOCKER-TEST" })
 @EnableConfigurationProperties(SchemaProperties.class)
 class SchemaDdlConfiguration {
 

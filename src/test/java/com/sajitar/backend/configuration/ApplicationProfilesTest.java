@@ -19,13 +19,77 @@ import org.springframework.mock.env.MockEnvironment;
 class ApplicationProfilesTest {
 
     @Test
-    @DisplayName("O application.yml só declara o nome da aplicação e o perfil ativo")
-    void mainFileDeclaresOnlyNameAndActiveProfile() {
+    @DisplayName("O application.yml declara o nome, o perfil ativo e os defaults seguros")
+    void mainFileDeclaresSafeDefaults() {
         final var properties = properties("application.yml");
 
-        assertThat(properties.stringPropertyNames())
-                .containsExactlyInAnyOrder("spring.application.name", "spring.profiles.active");
+        assertThat(properties.keySet()).containsExactlyInAnyOrder(
+                "spring.application.name",
+                "spring.profiles.active",
+                "spring.jmx.enabled",
+                "spring.jpa.show-sql",
+                "spring.sql.init.mode",
+                "springdoc.api-docs.enabled",
+                "springdoc.swagger-ui.enabled",
+                "management.endpoints.web.exposure.include",
+                "management.endpoints.jmx.exposure.exclude",
+                "management.endpoint.health.show-details",
+                "management.endpoint.health.show-components");
+        assertThat(properties.getProperty("spring.application.name")).isEqualTo("backend");
         assertThat(properties.getProperty("spring.profiles.active")).isEqualTo("${SPRING_PROFILES_ACTIVE}");
+        assertThat(properties.getProperty("spring.jmx.enabled")).isEqualTo("false");
+        assertThat(properties.getProperty("spring.jpa.show-sql")).isEqualTo("false");
+        assertThat(properties.getProperty("spring.sql.init.mode")).isEqualTo("never");
+        assertThat(properties.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
+        assertThat(properties.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
+        assertThat(properties.getProperty("management.endpoints.web.exposure.include")).isEqualTo("health");
+        assertThat(properties.getProperty("management.endpoints.jmx.exposure.exclude")).isEqualTo("*");
+        assertThat(properties.getProperty("management.endpoint.health.show-details")).isEqualTo("never");
+        assertThat(properties.getProperty("management.endpoint.health.show-components")).isEqualTo("never");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "LOCAL", "DOCKER", "DEMO" })
+    @DisplayName("LOCAL, DOCKER e DEMO ligam o springdoc")
+    void apiProfilesEnableSpringdoc(final String profile) {
+        final var properties = properties("application-" + profile + ".yml");
+
+        assertThat(properties.getProperty("springdoc.api-docs.enabled")).isEqualTo("true");
+        assertThat(properties.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("true");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "LOCAL-TEST", "CI", "DOCKER-TEST" })
+    @DisplayName("Os perfis de teste não ligam o springdoc")
+    void testProfilesLeaveSpringdocDisabled(final String profile) {
+        final var properties = properties("application-" + profile + ".yml");
+
+        assertThat(properties.getProperty("springdoc.api-docs.enabled")).isNotEqualTo("true");
+        assertThat(properties.getProperty("springdoc.swagger-ui.enabled")).isNotEqualTo("true");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "LOCAL", "DOCKER" })
+    @DisplayName("LOCAL e DOCKER mostram o SQL")
+    void localAndDockerShowSql(final String profile) {
+        assertThat(environment(profile).getProperty("spring.jpa.show-sql")).isEqualTo("true");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "DEMO", "LOCAL-TEST", "CI", "DOCKER-TEST" })
+    @DisplayName("DEMO e os perfis de teste ocultam o SQL")
+    void otherProfilesHideSql(final String profile) {
+        assertThat(environment(profile).getProperty("spring.jpa.show-sql")).isEqualTo("false");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "LOCAL", "LOCAL-TEST", "CI", "DEMO", "DOCKER", "DOCKER-TEST" })
+    @DisplayName("Nenhum dos seis perfis liga o JMX")
+    void profilesKeepJmxDisabled(final String profile) {
+        final var environment = environment(profile);
+
+        assertThat(environment.getProperty("spring.jmx.enabled")).isEqualTo("false");
+        assertThat(environment.getProperty("management.endpoints.jmx.exposure.exclude")).isEqualTo("*");
     }
 
     @ParameterizedTest

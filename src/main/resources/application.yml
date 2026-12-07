@@ -3,3 +3,27 @@ spring:
     name: backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE}
+  jmx:
+    enabled: false
+  jpa:
+    show-sql: false
+  sql:
+    init:
+      mode: never
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+    jmx:
+      exposure:
+        exclude: "*"
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
