@@ -51,11 +51,11 @@ public interface ProfileApi {
     @ApiResponse(
             responseCode = "200",
             description = "Perfil criado com sucesso",
-            content = @Content(schema = @Schema(implementation = ProfileSummaryResponse.class)))
+            content = @Content(schema = @Schema(implementation = ProfileDetailsResponse.class)))
     @ApiResponse(responseCode = "503", description = "Serviço de correio indisponível, ou store de sessões indisponível se o header Authorization Bearer estiver presente")
     @ProfileWriteErrorResponses
     @PostMapping
-    ResponseEntity<ProfileSummaryResponse> postProfile(
+    ResponseEntity<ProfileDetailsResponse> postProfile(
             @Valid @RequestBody CreateProfileRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
@@ -187,7 +187,7 @@ public interface ProfileApi {
     @ApiResponse(
             responseCode = "200",
             description = "Perfil atualizado com sucesso",
-            content = @Content(schema = @Schema(implementation = ProfileSummaryResponse.class)))
+            content = @Content(schema = @Schema(implementation = ProfileDetailsResponse.class)))
     @ApiResponse(
             responseCode = "401",
             description = "Bearer ausente ou inválido, ou senha exigida que não confere",
@@ -204,7 +204,7 @@ public interface ProfileApi {
     @SecurityRequirement(name = "bearer-jwt")
     @ProfileWriteErrorResponses
     @PutMapping("/{id}")
-    ResponseEntity<ProfileSummaryResponse> putProfile(
+    ResponseEntity<ProfileDetailsResponse> putProfile(
             @Parameter(description = "Identificador do perfil", example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID id,
             @Valid @RequestBody UpdateProfileRequest request,
@@ -229,7 +229,7 @@ public interface ProfileApi {
     @ApiResponse(
             responseCode = "200",
             description = "Perfil atualizado com sucesso",
-            content = @Content(schema = @Schema(implementation = ProfileSummaryResponse.class)))
+            content = @Content(schema = @Schema(implementation = ProfileDetailsResponse.class)))
     @ApiResponse(
             responseCode = "401",
             description = "Bearer ausente ou inválido, ou senha exigida que não confere",
@@ -246,7 +246,7 @@ public interface ProfileApi {
     @SecurityRequirement(name = "bearer-jwt")
     @ProfileWriteErrorResponses
     @PatchMapping("/{id}")
-    ResponseEntity<ProfileSummaryResponse> patchProfile(
+    ResponseEntity<ProfileDetailsResponse> patchProfile(
             @Parameter(description = "Identificador do perfil", example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID id,
             @Valid @RequestBody PatchProfileRequest request,

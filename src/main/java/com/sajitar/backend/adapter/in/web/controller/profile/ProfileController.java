@@ -81,11 +81,11 @@ public class ProfileController implements ProfileApi {
     private final RequestOrigins origins;
 
     @Override
-    public ResponseEntity<ProfileSummaryResponse> postProfile(
+    public ResponseEntity<ProfileDetailsResponse> postProfile(
             final CreateProfileRequest request,
             final Session session) {
         final var viewerProfileId = session == null ? null : session.profileId();
-        return ResponseEntity.ok(ProfileSummaryResponse.from(createProfile.execute(request.toCommand(), viewerProfileId)));
+        return ResponseEntity.ok(ProfileDetailsResponse.from(createProfile.execute(request.toCommand(), viewerProfileId)));
     }
 
     @Override
@@ -144,22 +144,22 @@ public class ProfileController implements ProfileApi {
     }
 
     @Override
-    public ResponseEntity<ProfileSummaryResponse> putProfile(
+    public ResponseEntity<ProfileDetailsResponse> putProfile(
             final UUID id,
             final UpdateProfileRequest request,
             final Session session,
             final HttpServletRequest http) {
-        return ResponseEntity.ok(ProfileSummaryResponse.from(
+        return ResponseEntity.ok(ProfileDetailsResponse.from(
                 updateProfile.execute(request.toCommand(id, origins.address(http)), session.profileId())));
     }
 
     @Override
-    public ResponseEntity<ProfileSummaryResponse> patchProfile(
+    public ResponseEntity<ProfileDetailsResponse> patchProfile(
             final UUID id,
             final PatchProfileRequest request,
             final Session session,
             final HttpServletRequest http) {
-        return ResponseEntity.ok(ProfileSummaryResponse.from(
+        return ResponseEntity.ok(ProfileDetailsResponse.from(
                 patchProfile.execute(request.toCommand(id, origins.address(http)), session.profileId())));
     }
 

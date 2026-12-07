@@ -4,6 +4,10 @@ A API cria, altera, consulta e exclui perfis.
 O resumo traz `id`, `type`, `name` e `description`.
 Os detalhes acrescentam `birthday`, `email` e `twoFactor`.
 Nenhuma resposta traz a senha.
+`POST /profiles` responde com o JSON do detalhe.
+`PUT /profiles/{id}` responde com o mesmo JSON.
+`PATCH /profiles/{id}` responde com o mesmo JSON.
+`termId` nulo fica de fora desse JSON.
 
 ## Idioma
 
@@ -64,7 +68,7 @@ PUT e PATCH não aplicam essas omissões.
 
 | Método | Caminho | Sucesso |
 | --- | --- | --- |
-| POST | `/profiles` | 200 e o resumo |
+| POST | `/profiles` | 200 e os detalhes |
 | POST | `/profiles/password/change` | 204 sem corpo |
 | POST | `/profiles/password/recovery` | 204 sem corpo |
 | POST | `/profiles/password/recovery/confirm` | 204 sem corpo |
@@ -74,8 +78,8 @@ PUT e PATCH não aplicam essas omissões.
 | POST | `/profiles/deletion` | 204 sem corpo |
 | GET | `/profiles/{id}` | 200 e o resumo |
 | GET | `/profiles/{id}/details` | 200 e os detalhes |
-| PUT | `/profiles/{id}` | 200 e o resumo |
-| PATCH | `/profiles/{id}` | 200 e o resumo |
+| PUT | `/profiles/{id}` | 200 e os detalhes |
+| PATCH | `/profiles/{id}` | 200 e os detalhes |
 | DELETE | `/profiles/{id}` | 204 sem corpo |
 | GET | `/profiles` | 200 e a página |
 
