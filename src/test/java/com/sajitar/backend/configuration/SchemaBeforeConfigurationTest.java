@@ -20,11 +20,15 @@ import javax.sql.DataSource;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.jdbc.datasource.init.ScriptException;
@@ -33,6 +37,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @DisplayName("SchemaBeforeConfiguration")
 class SchemaBeforeConfigurationTest {
+
+    private static final String[] SCHEMA_PROFILES = {
+            "LOCAL", "DOCKER", "DEMO", "LOCAL-TEST", "CI", "DOCKER-TEST" };
 
     private final SchemaBeforeConfiguration configuration = new SchemaBeforeConfiguration();
 
@@ -52,6 +59,40 @@ class SchemaBeforeConfigurationTest {
         final var method = SchemaBeforeConfiguration.class.getDeclaredMethod("schemaBefore", DataSource.class,
                 SchemaProperties.class);
         assertThat(method.getAnnotation(Bean.class).name()).containsExactly("schemaBefore");
+    }
+
+    @Test
+    @DisplayName("As três configurações de schema atendem os seis perfis")
+    void schemaConfigurationsUseTheSixProfiles() {
+        assertThat(SchemaBeforeConfiguration.class.getAnnotation(Profile.class).value())
+                .containsExactly(SCHEMA_PROFILES);
+        assertThat(SchemaAfterConfiguration.class.getAnnotation(Profile.class).value())
+                .containsExactly(SCHEMA_PROFILES);
+        assertThat(SchemaDdlConfiguration.class.getAnnotation(Profile.class).value())
+                .containsExactly(SCHEMA_PROFILES);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "LOCAL", "LOCAL-TEST" })
+    @DisplayName("LOCAL e LOCAL-TEST criam os beans de schema")
+    void schemaBeansExistForLocalProfiles(final String profile) {
+        schemaContext(profile).run(context -> {
+            assertThat(context.getStartupFailure()).isNull();
+            assertThat(context.containsBean(SchemaBeforeConfiguration.SCHEMA_BEFORE)).isTrue();
+            assertThat(context.containsBean(SchemaAfterConfiguration.SCHEMA_AFTER)).isTrue();
+            assertThat(context.containsBean("schemaDdlAuto")).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("PRODUCTION não cria os beans de schema")
+    void schemaBeansAbsentOutsideTheSixProfiles() {
+        schemaContext("PRODUCTION").run(context -> {
+            assertThat(context.getStartupFailure()).isNull();
+            assertThat(context.containsBean(SchemaBeforeConfiguration.SCHEMA_BEFORE)).isFalse();
+            assertThat(context.containsBean(SchemaAfterConfiguration.SCHEMA_AFTER)).isFalse();
+            assertThat(context.containsBean("schemaDdlAuto")).isFalse();
+        });
     }
 
     @Test
@@ -97,6 +138,30 @@ class SchemaBeforeConfigurationTest {
         assertThat(thrown).isInstanceOf(ScriptException.class);
         verify(statement, times(1)).execute(executed.capture());
         assertThat(executed.getValue()).doesNotContain("profile_type");
+    }
+
+    private static ApplicationContextRunner schemaContext(final String profile) {
+        return new ApplicationContextRunner()
+                .withPropertyValues(
+                        "sajitar.schema.before=" + SchemaPropertiesFixture.BEFORE,
+                        "sajitar.schema.ddl-auto=" + SchemaPropertiesFixture.DDL_AUTO,
+                        "sajitar.schema.after=" + SchemaPropertiesFixture.AFTER_LOCAL)
+                .withBean(DataSource.class, SchemaBeforeConfigurationTest::schemaDataSource)
+                .withBean("entityManagerFactory", Object.class, Object::new)
+                .withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
+                .withUserConfiguration(
+                        SchemaBeforeConfiguration.class,
+                        SchemaAfterConfiguration.class,
+                        SchemaDdlConfiguration.class);
+    }
+
+    private static DataSource schemaDataSource() {
+        try {
+            return dataSource(statement());
+        }
+        catch (final SQLException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private static void assertPopulator(final ResourceDatabasePopulator populator, final String separator,

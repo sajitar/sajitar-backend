@@ -25,6 +25,11 @@ spring:
       # Curto de propósito: sem Redis não se emite nem se valida token (503).
       connect-timeout: 2s
       timeout: 2s
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 sajitar:
   schema:
     before: classpath:util/functions.sql,classpath:util/enums.sql
