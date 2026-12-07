@@ -19,18 +19,22 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @ApiResponses({
         @ApiResponse(
                 responseCode = "400",
-                description = "Corpo inválido (validação de domínio)",
+                description = "Refresh token ausente ou em branco, ou termId presente e mal formado",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "401",
-                description = "E-mail inexistente ou senha incorreta",
+                description = "Refresh inválido, já consumido fora da graça, órfão, expirado, de perfil inexistente ou termId diferente do vigente",
+                content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "403",
+                description = "E-mail ainda não verificado ou termId ausente quando o vínculo ainda não é o vigente",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "429",
-                description = "Limite de tentativas por endereço ou e-mail; Retry-After indica a espera",
+                description = "Limite de tentativas por endereço; Retry-After indica a espera",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-        @ApiResponse(responseCode = "503", description = "Store de sessões ou serviço de correio indisponível")
+        @ApiResponse(responseCode = "503", description = "Store de sessões indisponível")
 })
-public @interface VerificationErrorResponses {
+public @interface SessionsRefreshErrorResponses {
 
 }

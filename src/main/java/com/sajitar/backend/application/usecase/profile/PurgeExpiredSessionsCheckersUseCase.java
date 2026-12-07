@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class PurgeExpiredSignInCheckersUseCase {
+public class PurgeExpiredSessionsCheckersUseCase {
 
     private final CheckerRepository checkers;
 
@@ -21,7 +21,7 @@ public class PurgeExpiredSignInCheckersUseCase {
     private final Clock clock;
 
     public void execute() {
-        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.signInMaxAgeMinutes()));
+        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.sessionsMaxAgeMinutes()));
         for (final var id : checkers.findSignInCreatedBefore(cutoff)) {
             checkers.deleteById(id);
         }

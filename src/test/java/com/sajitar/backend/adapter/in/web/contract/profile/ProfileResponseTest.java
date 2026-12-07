@@ -172,10 +172,10 @@ class ProfileResponseTest {
     }
 
     @Test
-    @DisplayName("ChangeOwnPasswordRequest mapeia o perfil da sessão e o endereço")
+    @DisplayName("PasswordChangeRequest mapeia o perfil da sessão e o endereço")
     void changeOwnPasswordRequestBecomesCommand() {
         final var profileId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
-        final var command = new ChangeOwnPasswordRequest("senhaAtual12", "senhaNovaSegura1", true)
+        final var command = new PasswordChangeRequest("senhaAtual12", "senhaNovaSegura1", true)
                 .toCommand(profileId, "203.0.113.10");
 
         assertThat(command.profileId()).isEqualTo(profileId);
@@ -186,52 +186,52 @@ class ProfileResponseTest {
     }
 
     @Test
-    @DisplayName("ChangeOwnPasswordRequest sem signoutAllSessions mapeia false")
+    @DisplayName("PasswordChangeRequest sem signoutAllSessions mapeia false")
     void changeOwnPasswordRequestOmitsSignoutAllSessionsAsFalse() {
         final var request = JsonMapper.builder().build().readValue(
                 """
                         {"currentPassword":"senhaAtual12","newPassword":"senhaNovaSegura1"}
                         """,
-                ChangeOwnPasswordRequest.class);
+                PasswordChangeRequest.class);
 
         assertThat(request.signoutAllSessions()).isFalse();
         assertThat(request.toCommand(UUID.randomUUID(), "203.0.113.10").signoutAllSessions()).isFalse();
     }
 
     @Test
-    @DisplayName("ChangeOwnPasswordRequest com signoutAllSessions true entra no command")
+    @DisplayName("PasswordChangeRequest com signoutAllSessions true entra no command")
     void changeOwnPasswordRequestSignoutAllSessionsTrueBecomesCommand() {
         final var profileId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
         final var request = JsonMapper.builder().build().readValue(
                 """
                         {"currentPassword":"senhaAtual12","newPassword":"senhaNovaSegura1","signoutAllSessions":true}
                         """,
-                ChangeOwnPasswordRequest.class);
+                PasswordChangeRequest.class);
 
         assertThat(request.signoutAllSessions()).isTrue();
         assertThat(request.toCommand(profileId, "203.0.113.10").signoutAllSessions()).isTrue();
     }
 
     @Test
-    @DisplayName("ChangeOwnPasswordRequest com signoutAllSessions nulo mapeia false")
+    @DisplayName("PasswordChangeRequest com signoutAllSessions nulo mapeia false")
     void changeOwnPasswordRequestNullSignoutAllSessionsBecomesFalse() {
         final var request = JsonMapper.builder().build().readValue(
                 """
                         {"currentPassword":"senhaAtual12","newPassword":"senhaNovaSegura1","signoutAllSessions":null}
                         """,
-                ChangeOwnPasswordRequest.class);
+                PasswordChangeRequest.class);
 
         assertThat(request.signoutAllSessions()).isFalse();
     }
 
     @Test
-    @DisplayName("ChangeOwnPasswordRequest ignora propriedades desconhecidas")
+    @DisplayName("PasswordChangeRequest ignora propriedades desconhecidas")
     void changeOwnPasswordRequestIgnoresUnknownProperties() {
         final var request = JsonMapper.builder().build().readValue(
                 """
                         {"currentPassword":"senhaAtual12","newPassword":"senhaNovaSegura1","id":"x"}
                         """,
-                ChangeOwnPasswordRequest.class);
+                PasswordChangeRequest.class);
 
         assertThat(request.currentPassword()).isEqualTo("senhaAtual12");
         assertThat(request.newPassword()).isEqualTo("senhaNovaSegura1");
@@ -239,10 +239,10 @@ class ProfileResponseTest {
     }
 
     @Test
-    @DisplayName("ConfirmChangeEmailRequest mapeia o perfil da sessão e o endereço")
+    @DisplayName("EmailChangeConfirmRequest mapeia o perfil da sessão e o endereço")
     void confirmChangeEmailRequestBecomesCommand() {
         final var profileId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
-        final var command = new ConfirmChangeEmailRequest("123456", "novo@example.com")
+        final var command = new EmailChangeConfirmRequest("123456", "novo@example.com")
                 .toCommand(profileId, "203.0.113.10");
 
         assertThat(command.profileId()).isEqualTo(profileId);
@@ -252,13 +252,13 @@ class ProfileResponseTest {
     }
 
     @Test
-    @DisplayName("ConfirmChangeEmailRequest ignora propriedades desconhecidas")
+    @DisplayName("EmailChangeConfirmRequest ignora propriedades desconhecidas")
     void confirmChangeEmailRequestIgnoresUnknownProperties() {
         final var request = JsonMapper.builder().build().readValue(
                 """
                         {"code":"123456","newEmail":"novo@example.com","id":"x"}
                         """,
-                ConfirmChangeEmailRequest.class);
+                EmailChangeConfirmRequest.class);
 
         assertThat(request.code()).isEqualTo("123456");
         assertThat(request.newEmail()).isEqualTo("novo@example.com");

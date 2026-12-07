@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sajitar.backend.application.Constraints;
-import com.sajitar.backend.application.SignInMail;
-import com.sajitar.backend.application.command.token.RequestSignInCodeCommand;
+import com.sajitar.backend.application.SessionsMail;
+import com.sajitar.backend.application.command.token.RequestSessionsCodeCommand;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.TooManyAttemptsException;
@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class RequestSignInCodeUseCase {
+public class RequestSessionsCodeUseCase {
 
     private final ProfileRepository profiles;
 
@@ -50,7 +50,7 @@ public class RequestSignInCodeUseCase {
     private final Validator validator;
 
     @Transactional
-    public void execute(final RequestSignInCodeCommand command) {
+    public void execute(final RequestSessionsCodeCommand command) {
         Constraints.requireValid(validator, command);
         requireCredentials(command.address(), command.email());
         final var profile = profiles.findByEmail(command.email()).orElse(null);
@@ -63,21 +63,21 @@ public class RequestSignInCodeUseCase {
         if (!profile.requiresTwoFactor()) {
             return;
         }
-        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.signInMaxAgeMinutes()));
-        final var existing = checkers.findByProfileIdAndType(profile.id(), Checker.Type.SIGN_IN);
+        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.sessionsMaxAgeMinutes()));
+        final var existing = checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS);
         if (existing.filter(checker -> checker.createdBefore(cutoff)).isPresent()) {
             return;
         }
         final var checker = existing
                 .map(current -> current.rotate(current.type(), current.payload()))
-                .orElseGet(() -> Checker.create(profile.id(), Checker.Type.SIGN_IN));
+                .orElseGet(() -> Checker.create(profile.id(), Checker.Type.SESSIONS));
         final var saved = checkers.save(checker);
-        mailer.send(SignInMail.compose(
+        mailer.send(SessionsMail.compose(
                 messageSource,
                 clock.instant(),
                 profile.email(),
                 saved.code(),
-                properties.signInMaxAgeMinutes()));
+                properties.sessionsMaxAgeMinutes()));
     }
 
     private void requireCredentials(final String address, final String email) {
@@ -86,7 +86,7 @@ public class RequestSignInCodeUseCase {
                 attempts.register(AttemptScope.CREDENTIALS, email))
                 .flatMap(Optional::stream)
                 .max(Comparator.naturalOrder())
-                .ifPresent(RequestSignInCodeUseCase::tooMany);
+                .ifPresent(RequestSessionsCodeUseCase::tooMany);
     }
 
     private static void tooMany(final Duration retryAfter) {

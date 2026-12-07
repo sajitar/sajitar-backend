@@ -12,9 +12,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @DifferentPasswords
 @Schema(
-        name = "ChangeOwnPasswordRequest",
+        name = "PasswordChangeRequest",
         description = "Troca a senha do perfil autenticado. Exige a senha atual.")
-public record ChangeOwnPasswordRequest(
+public record PasswordChangeRequest(
         @Schema(description = "Senha vigente em texto plano", example = "senhaAtual12")
         @Password String currentPassword,
         @Schema(description = "Nova senha em texto plano", example = "senhaNovaSegura1")
@@ -25,7 +25,7 @@ public record ChangeOwnPasswordRequest(
                 defaultValue = "false")
         Boolean signoutAllSessions) implements DifferentPasswords.Pair {
 
-    public ChangeOwnPasswordRequest {
+    public PasswordChangeRequest {
         if (signoutAllSessions == null) {
             signoutAllSessions = false;
         }

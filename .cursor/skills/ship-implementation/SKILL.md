@@ -432,7 +432,7 @@ gh pr edit --add-assignee @me
 - O título começa com o prefixo da branch.
 - O prefixo é o segmento antes da barra.
 - Depois vêm dois-pontos, um espaço e o resumo do commit.
-- Exemplo: a branch `docs/path-semantics-plan` recebe o título `docs: adiciona o plano da semântica dos caminhos`.
+- Exemplo: a branch `docs/api-notes` recebe o título `docs: descreve a listagem de notas`.
 
 ```bash
 gh pr create --base <base> --head <branch> --assignee @me --title "<título>" --body-file <arquivo-temporário-com-o-corpo>

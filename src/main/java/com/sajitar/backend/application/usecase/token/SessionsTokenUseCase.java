@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sajitar.backend.application.Constraints;
-import com.sajitar.backend.application.command.token.SignInTokenCommand;
+import com.sajitar.backend.application.command.token.SessionsTokenCommand;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.InvalidCheckerVerificationException;
@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class SignInTokenUseCase {
+public class SessionsTokenUseCase {
 
     private final ProfileRepository profiles;
 
@@ -60,7 +60,7 @@ public class SignInTokenUseCase {
     private final Validator validator;
 
     @Transactional
-    public IssuedSession execute(final SignInTokenCommand command) {
+    public IssuedSession execute(final SessionsTokenCommand command) {
         Constraints.requireValid(validator, command);
         requireCredentials(command.address(), command.email());
         final var profile = profiles.findByEmail(command.email()).orElse(null);
@@ -109,8 +109,8 @@ public class SignInTokenUseCase {
             throw new TwoFactorRequiredException();
         }
         Code.Validation.validate(validator, code);
-        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.signInMaxAgeMinutes()));
-        final var checker = checkers.findByProfileIdAndType(profileId, Checker.Type.SIGN_IN)
+        final var cutoff = clock.instant().minus(Duration.ofMinutes(properties.sessionsMaxAgeMinutes()));
+        final var checker = checkers.findByProfileIdAndType(profileId, Checker.Type.SESSIONS)
                 .filter(current -> !current.createdBefore(cutoff));
         if (checker.isEmpty() || !checker.get().code().equals(code)) {
             throw InvalidCheckerVerificationException.forCode();
@@ -124,7 +124,7 @@ public class SignInTokenUseCase {
                 attempts.register(AttemptScope.CREDENTIALS, email))
                 .flatMap(Optional::stream)
                 .max(Comparator.naturalOrder())
-                .ifPresent(SignInTokenUseCase::tooMany);
+                .ifPresent(SessionsTokenUseCase::tooMany);
     }
 
     private static void tooMany(final Duration retryAfter) {

@@ -37,17 +37,17 @@ public interface TokenApi {
                     Perfil com checker VERIFY_EMAIL exige `code` no corpo: ausente responde 403, mal formado 400, \
                     divergente 401 (o código vigente não muda); \
                     código conferindo exclui o checker e abre a sessão. Sem VERIFY_EMAIL, twoFactor marcado \
-                    exige o código de SIGN_IN com o mesmo vocabulário (ausente 403, mal formado 400, divergente, checker \
+                    exige o código de SESSIONS com o mesmo vocabulário (ausente 403, mal formado 400, divergente, checker \
                     ausente ou vencido 401). Limite de tentativas por endereço e e-mail responde 429. \
                     Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(
             responseCode = "200",
             description = "Sessão aberta",
             content = @Content(schema = @Schema(implementation = TokenResponse.class)))
-    @SignInErrorResponses
-    @PostMapping("/signin")
-    ResponseEntity<TokenResponse> postSignIn(
-            @Valid @RequestBody SignInRequest request,
+    @SessionsErrorResponses
+    @PostMapping("/sessions")
+    ResponseEntity<TokenResponse> postSessions(
+            @Valid @RequestBody SessionsRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -55,29 +55,29 @@ public interface TokenApi {
             description = """
                     Confere e-mail e senha e, se o perfil ainda tiver checker VERIFY_EMAIL, gera um código novo \
                     (o anterior deixa de valer) e envia o HTML ao e-mail. Já verificado responde 204 sem enviar. \
-                    O código não volta no JSON. Limite de tentativas por endereço e e-mail (o mesmo do signin) \
+                    O código não volta no JSON. Limite de tentativas por endereço e e-mail (o mesmo do sessions) \
                     responde 429. Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(responseCode = "204", description = "Código reenviado ou perfil já verificado")
-    @VerificationErrorResponses
-    @PostMapping("/verification")
-    ResponseEntity<Void> postVerification(
-            @Valid @RequestBody VerificationRequest request,
+    @SessionsEmailVerificationErrorResponses
+    @PostMapping("/sessions/email/verification")
+    ResponseEntity<Void> postSessionsEmailVerification(
+            @Valid @RequestBody SessionsEmailVerificationRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
             summary = "Pedir código de autenticação de dois fatores",
             description = """
                     Confere e-mail e senha e, se o segundo fator for obrigatório (twoFactor marcado) \
-                    e o perfil já não tiver VERIFY_EMAIL, cria ou gira o checker SIGN_IN e envia o HTML ao e-mail. \
+                    e o perfil já não tiver VERIFY_EMAIL, cria ou gira o checker SESSIONS e envia o HTML ao e-mail. \
                     Checker com mais de 30 minutos, VERIFY_EMAIL ainda presente ou segundo fator não obrigatório \
                     responde 204 sem enviar. \
-                    O código não volta no JSON. Limite de tentativas por endereço e e-mail (o mesmo do signin) \
+                    O código não volta no JSON. Limite de tentativas por endereço e e-mail (o mesmo do sessions) \
                     responde 429. Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(responseCode = "204", description = "Código enviado ou pedido ignorado")
-    @AuthenticationErrorResponses
-    @PostMapping("/authentication")
-    ResponseEntity<Void> postAuthentication(
-            @Valid @RequestBody AuthenticationRequest request,
+    @SessionsTwoFactorErrorResponses
+    @PostMapping("/sessions/two-factor")
+    ResponseEntity<Void> postSessionsTwoFactor(
+            @Valid @RequestBody SessionsTwoFactorRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -92,10 +92,10 @@ public interface TokenApi {
             responseCode = "200",
             description = "Par novo emitido",
             content = @Content(schema = @Schema(implementation = TokenResponse.class)))
-    @RefreshErrorResponses
-    @PostMapping("/refresh")
-    ResponseEntity<TokenResponse> postRefresh(
-            @Valid @RequestBody RefreshRequest request,
+    @SessionsRefreshErrorResponses
+    @PostMapping("/sessions/refresh")
+    ResponseEntity<TokenResponse> postSessionsRefresh(
+            @Valid @RequestBody SessionsRefreshRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
     @Operation(
@@ -117,7 +117,7 @@ public interface TokenApi {
             @ApiResponse(responseCode = "503", description = "Store de sessões indisponível")
     })
     @SecurityRequirement(name = "bearer-jwt")
-    @GetMapping
+    @GetMapping("/sessions")
     ResponseEntity<SessionsResponse> getSessions(
             @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
@@ -126,15 +126,15 @@ public interface TokenApi {
             description = """
                     Encerra em lote as sessões do próprio perfil, removendo o access e o refresh de cada uma. \
                     O Bearer basta quando `ids` traz apenas a sessão corrente; qualquer outra sessão exige `password`. \
-                    Tentativas com senha entram no mesmo limite do signin (429). \
+                    Tentativas com senha entram no mesmo limite do sessions (429). \
                     O lote é tudo ou nada: 204 se todos os ids forem sessões ativas suas, 404 sem encerrar nada caso contrário.""")
     @ApiResponse(responseCode = "204", description = "Sessões encerradas")
     @SecurityRequirement(name = "bearer-jwt")
-    @SignOutErrorResponses
-    @PostMapping("/signout")
-    ResponseEntity<Void> postSignOut(
+    @SessionsSignOutErrorResponses
+    @PostMapping("/sessions/signout")
+    ResponseEntity<Void> postSessionsSignOut(
             @Parameter(hidden = true) @AuthenticationPrincipal Session session,
-            @RequestBody SignOutRequest request,
+            @RequestBody SessionsSignOutRequest request,
             @Parameter(hidden = true) HttpServletRequest http);
 
 }

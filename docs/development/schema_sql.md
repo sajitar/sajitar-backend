@@ -67,7 +67,7 @@ O INSERT grava o hash BCrypt.
 Essa credencial vale para desenvolvimento e teste.
 Alice usa o e-mail `alice@example.com`.
 `settlement/checker.sql` grava o checker `VERIFY_EMAIL` de Alice com o código `234567`.
-O `signin` de Alice exige `code` enquanto esse checker existir.
+O `sessions` de Alice exige `code` enquanto esse checker existir.
 
 `settlement/term.sql` grava quatro `id` de termo.
 O primeiro `id` fica publicado em EN, PT e ES e é menor que o vigente.

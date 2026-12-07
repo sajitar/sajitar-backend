@@ -51,7 +51,7 @@ public record Checker(
     public boolean requiredPayload() {
         return switch (type) {
             case CHANGE_EMAIL -> payload == null;
-            case VERIFY_EMAIL, SIGN_IN -> false;
+            case VERIFY_EMAIL, SESSIONS -> false;
             case CHANGE_PASSWORD, DELETE_PROFILE -> true;
         };
     }
@@ -72,7 +72,7 @@ public record Checker(
         VERIFY_EMAIL,
         CHANGE_PASSWORD,
         DELETE_PROFILE,
-        SIGN_IN;
+        SESSIONS;
 
         public static Type parse(final String raw) {
             if (raw == null) {

@@ -32,9 +32,9 @@ class TokenContractTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
-    @DisplayName("SignInRequest converte credenciais e o opt-in de refresh para o command")
+    @DisplayName("SessionsRequest converte credenciais e o opt-in de refresh para o command")
     void signInRequestBecomesCommand() {
-        final var command = new SignInRequest("alice@example.com", "senhaSegura1", true, null, null)
+        final var command = new SessionsRequest("alice@example.com", "senhaSegura1", true, null, null)
                 .toCommand(ADDRESS, CLIENT);
 
         assertThat(command.email()).isEqualTo("alice@example.com");
@@ -46,17 +46,17 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("SignInRequest sem refresh mantém o padrão de sessão só com access")
+    @DisplayName("SessionsRequest sem refresh mantém o padrão de sessão só com access")
     void signInRequestDefaultsToAccessOnly() {
-        assertThat(new SignInRequest("alice@example.com", "senhaSegura1", false, null, null)
+        assertThat(new SessionsRequest("alice@example.com", "senhaSegura1", false, null, null)
                 .toCommand(ADDRESS, null)
                 .refresh()).isFalse();
     }
 
     @Test
-    @DisplayName("SignInRequest leva o código de verificação para o command")
+    @DisplayName("SessionsRequest leva o código de verificação para o command")
     void signInRequestCarriesVerificationCode() {
-        final var command = new SignInRequest("alice@example.com", "senhaSegura1", false, "234567", null)
+        final var command = new SessionsRequest("alice@example.com", "senhaSegura1", false, "234567", null)
                 .toCommand(ADDRESS, CLIENT);
 
         assertThat(command.code()).isEqualTo("234567");
@@ -64,9 +64,9 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("VerificationRequest converte e-mail e senha para o command")
+    @DisplayName("SessionsEmailVerificationRequest converte e-mail e senha para o command")
     void verificationRequestBecomesCommand() {
-        final var command = new VerificationRequest("alice@example.com", "senhaSegura1").toCommand(ADDRESS);
+        final var command = new SessionsEmailVerificationRequest("alice@example.com", "senhaSegura1").toCommand(ADDRESS);
 
         assertThat(command.email()).isEqualTo("alice@example.com");
         assertThat(command.password()).isEqualTo("senhaSegura1");
@@ -74,9 +74,9 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("AuthenticationRequest converte e-mail e senha para o command")
+    @DisplayName("SessionsTwoFactorRequest converte e-mail e senha para o command")
     void authenticationRequestBecomesCommand() {
-        final var command = new AuthenticationRequest("alice@example.com", "senhaSegura1").toCommand(ADDRESS);
+        final var command = new SessionsTwoFactorRequest("alice@example.com", "senhaSegura1").toCommand(ADDRESS);
 
         assertThat(command.email()).isEqualTo("alice@example.com");
         assertThat(command.password()).isEqualTo("senhaSegura1");
@@ -84,9 +84,9 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("RefreshRequest converte o token para o command")
+    @DisplayName("SessionsRefreshRequest converte o token para o command")
     void refreshRequestBecomesCommand() {
-        final var command = new RefreshRequest("eyJ.refresh", null).toCommand(ADDRESS, CLIENT);
+        final var command = new SessionsRefreshRequest("eyJ.refresh", null).toCommand(ADDRESS, CLIENT);
 
         assertThat(command.refreshToken()).isEqualTo("eyJ.refresh");
         assertThat(command.address()).isEqualTo(ADDRESS);
@@ -149,11 +149,11 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("SignOutRequest leva o perfil e a sessão corrente do Bearer para o command")
+    @DisplayName("SessionsSignOutRequest leva o perfil e a sessão corrente do Bearer para o command")
     void signOutRequestBecomesCommand() {
         final var profileId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
-        final var command = new SignOutRequest(List.of(SESSION_ID), "senhaSegura1")
+        final var command = new SessionsSignOutRequest(List.of(SESSION_ID), "senhaSegura1")
                 .toCommand(profileId, SESSION_ID, ADDRESS);
 
         assertThat(command.profileId()).isEqualTo(profileId);
@@ -165,11 +165,11 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("SignOutRequest com outra sessão exige senha no command")
+    @DisplayName("SessionsSignOutRequest com outra sessão exige senha no command")
     void signOutRequestOfAnotherSessionRequiresPassword() {
         final var other = UUID.fromString("018f3c2a-7b00-7c3d-9e1a-000000000020");
 
-        final var command = new SignOutRequest(List.of(SESSION_ID, other), null)
+        final var command = new SessionsSignOutRequest(List.of(SESSION_ID, other), null)
                 .toCommand(UUID.randomUUID(), SESSION_ID, ADDRESS);
 
         assertThat(command.requiresPassword()).isTrue();

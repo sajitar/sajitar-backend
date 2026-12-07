@@ -251,11 +251,11 @@ O layout é `mail/message.html`.
 Estas rotas enviam código por e-mail.
 
 - `POST /profiles`
-- `POST /tokens/verification`
-- `POST /tokens/authentication`
+- `POST /tokens/sessions/email/verification`
+- `POST /tokens/sessions/two-factor`
 - `POST /profiles/password/recovery`
-- `POST /profiles/email/recovery`
-- `POST /profiles/email/confirm`
+- `POST /profiles/email/change/current`
+- `POST /profiles/email/change/confirm`
 - `POST /profiles/deletion`
 
 A interface mostra a mensagem depois do pedido.

@@ -62,7 +62,7 @@ class CheckerPersistenceAdapter implements CheckerRepository {
     @Override
     public List<UUID> findSignInCreatedBefore(final Instant cutoff) {
         return jpa.findSignInCreatedBefore(
-                Checker.Type.SIGN_IN.name(),
+                Checker.Type.SESSIONS.name(),
                 Checker.uuidV7At(cutoff));
     }
 

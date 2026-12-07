@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.sajitar.backend.application.usecase.profile.PurgeExpiredChangeEmailCheckersUseCase;
 import com.sajitar.backend.application.usecase.profile.PurgeExpiredChangePasswordCheckersUseCase;
 import com.sajitar.backend.application.usecase.profile.PurgeExpiredDeleteProfileCheckersUseCase;
-import com.sajitar.backend.application.usecase.profile.PurgeExpiredSignInCheckersUseCase;
+import com.sajitar.backend.application.usecase.profile.PurgeExpiredSessionsCheckersUseCase;
 import com.sajitar.backend.application.usecase.profile.PurgeUnverifiedProfilesUseCase;
 
 @DisplayName("PurgeUnverifiedProfilesScheduler")
@@ -22,7 +22,7 @@ class PurgeUnverifiedProfilesSchedulerTest {
         final var changePassword = mock(PurgeExpiredChangePasswordCheckersUseCase.class);
         final var changeEmail = mock(PurgeExpiredChangeEmailCheckersUseCase.class);
         final var deleteProfile = mock(PurgeExpiredDeleteProfileCheckersUseCase.class);
-        final var signIn = mock(PurgeExpiredSignInCheckersUseCase.class);
+        final var signIn = mock(PurgeExpiredSessionsCheckersUseCase.class);
         final var scheduler = new PurgeUnverifiedProfilesScheduler(
                 unverified, changePassword, changeEmail, deleteProfile, signIn);
 
