@@ -1,0 +1,85 @@
+# Perfil PRODUCTION: dados reais. Segredo e destino entram por placeholder,
+# sem valor de fallback. A migração do schema fica fora deste jar.
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: never
+  jmx:
+    enabled: false
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT}
+      username: ${SPRING_DATA_REDIS_USERNAME}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+      ssl:
+        enabled: true
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+    jmx:
+      exposure:
+        exclude: "*"
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+sajitar:
+  schema:
+    ddl-auto: validate
+  domain:
+    validation:
+      profile:
+        birthday:
+          min-age-years: 18
+      limit:
+        max: 100
+  profile:
+    unverified-max-age-minutes: 30
+    change-password-max-age-minutes: 30
+    change-email-max-age-minutes: 30
+    delete-profile-max-age-minutes: 30
+    sessions-max-age-minutes: 30
+    unverified-purge-zone: America/Sao_Paulo
+  security:
+    jwt:
+      secret: ${SAJITAR_SECURITY_JWT_SECRET}
+      expiration-seconds: ${SAJITAR_SECURITY_JWT_EXPIRATION_SECONDS}
+      refresh-expiration-seconds: ${SAJITAR_SECURITY_JWT_REFRESH_EXPIRATION_SECONDS}
+      session-max-seconds: ${SAJITAR_SECURITY_JWT_SESSION_MAX_SECONDS}
+      max-sessions-per-profile: ${SAJITAR_SECURITY_JWT_MAX_SESSIONS_PER_PROFILE}
+      refresh-grace-seconds: ${SAJITAR_SECURITY_JWT_REFRESH_GRACE_SECONDS}
+      issuer: ${SAJITAR_SECURITY_JWT_ISSUER}
+      audience: ${SAJITAR_SECURITY_JWT_AUDIENCE}
+    attempt:
+      credentials-max: ${SAJITAR_SECURITY_ATTEMPT_CREDENTIALS_MAX}
+      credentials-window-seconds: ${SAJITAR_SECURITY_ATTEMPT_CREDENTIALS_WINDOW_SECONDS}
+      refresh-max: ${SAJITAR_SECURITY_ATTEMPT_REFRESH_MAX}
+      refresh-window-seconds: ${SAJITAR_SECURITY_ATTEMPT_REFRESH_WINDOW_SECONDS}
+      trust-forwarded-for: ${SAJITAR_SECURITY_ATTEMPT_TRUST_FORWARDED_FOR}
+  mail:
+    host: ${SAJITAR_MAIL_HOST}
+    port: ${SAJITAR_MAIL_PORT}
+    from: ${SAJITAR_MAIL_FROM}
+    username: ${SAJITAR_MAIL_USERNAME}
+    password: ${SAJITAR_MAIL_PASSWORD}
+    starttls: true
+    connection-timeout: ${SAJITAR_MAIL_CONNECTION_TIMEOUT}
+    timeout: ${SAJITAR_MAIL_TIMEOUT}
+    write-timeout: ${SAJITAR_MAIL_WRITE_TIMEOUT}

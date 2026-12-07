@@ -13,7 +13,7 @@ import com.sajitar.backend.application.usecase.profile.PurgeUnverifiedProfilesUs
 import lombok.RequiredArgsConstructor;
 
 @Component
-@Profile({ "LOCAL", "DOCKER", "DEMO" })
+@Profile({ "LOCAL", "DOCKER", "DEMO", "PRODUCTION" })
 @RequiredArgsConstructor
 class PurgeUnverifiedProfilesScheduler {
 

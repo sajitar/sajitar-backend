@@ -28,3 +28,25 @@ target/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
+
+### Production ###
+docker-compose.production.yml
+docker/production/generate-certs.sh
+docker/production/hosts
+docker/production/migrate-schema.sh
+docker/production/postgres-entrypoint.sh
+docker/production/production-docker.env
+docker/production/production.env
+docker/production/redis-entrypoint.sh
+docker/production/truststore.p12
+docker/production/certs/ca.crt
+docker/production/certs/ca.key
+docker/production/certs/ca.srl
+docker/production/certs/postgres.crt
+docker/production/certs/postgres.key
+docker/production/certs/redis.crt
+docker/production/certs/redis.key
+docker/production/certs/smtp.crt
+docker/production/certs/smtp.key
+docker/production/redis/redis.conf
+docker/production/redis/users.acl
