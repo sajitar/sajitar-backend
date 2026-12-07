@@ -28,6 +28,8 @@ target/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
+
+### Production ###
 docker-compose.production.yml
 docker/production/generate-certs.sh
 docker/production/hosts
