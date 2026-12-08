@@ -47,6 +47,7 @@ class ProfilePersistenceAdapterTest {
                 UUID.fromString("019c0000-a111-7000-8000-111111111111"),
                 Profile.Type.READER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -57,10 +58,12 @@ class ProfilePersistenceAdapterTest {
         when(jpa.save(any(ProfileJpaEntity.class))).thenReturn(entity);
         when(jpa.findById(domain.id())).thenReturn(Optional.of(entity));
         when(jpa.findByEmail(domain.email())).thenReturn(Optional.of(entity));
+        when(jpa.findByNick(domain.nick())).thenReturn(Optional.of(entity));
 
         assertThat(adapter.save(domain).id()).isEqualTo(domain.id());
         assertThat(adapter.findById(domain.id())).contains(domain);
         assertThat(adapter.findByEmail(domain.email())).contains(domain);
+        assertThat(adapter.findByNick(domain.nick())).contains(domain);
         adapter.deleteById(domain.id());
         verify(jpa).deleteById(domain.id());
     }
@@ -202,9 +205,9 @@ class ProfilePersistenceAdapterTest {
                 lastSeenName, lastSeenId, true, verifyEmail, true, READER, VIEWER_ID, false, master, true, false)).thenReturn(1L);
 
         final var filtered = new ProfilePageCriteria(
-                null, null, null, 10, false, true, true, VIEWER_ID, Profile.Type.MASTER, null);
+                null, null, false, null, null, null, 10, false, true, true, VIEWER_ID, Profile.Type.MASTER, null);
         final var counted = new ProfilePageCriteria(
-                null, lastSeenName, lastSeenId, 10, false, true, true, VIEWER_ID, Profile.Type.MASTER, null);
+                null, null, false, lastSeenName, null, lastSeenId, 10, false, true, true, VIEWER_ID, Profile.Type.MASTER, null);
         assertThat(adapter.findPage(filtered)).isEmpty();
         assertThat(adapter.countAfterCursor(counted)).isEqualTo(1L);
         verify(jpa).findAllAscending(10, true, verifyEmail, true, READER, VIEWER_ID, false, master, true, false);
@@ -225,14 +228,60 @@ class ProfilePersistenceAdapterTest {
                 .thenReturn(1L);
 
         final var filtered = new ProfilePageCriteria(
-                null, null, null, 10, false, true, true, VIEWER_ID, null, true);
+                null, null, false, null, null, null, 10, false, true, true, VIEWER_ID, null, true);
         final var counted = new ProfilePageCriteria(
-                null, lastSeenName, lastSeenId, 10, false, true, true, VIEWER_ID, null, false);
+                null, null, false, lastSeenName, null, lastSeenId, 10, false, true, true, VIEWER_ID, null, false);
         assertThat(adapter.findPage(filtered)).isEmpty();
         assertThat(adapter.countAfterCursor(counted)).isEqualTo(1L);
         verify(jpa).findAllAscending(10, true, verifyEmail, true, READER, VIEWER_ID, true, Profile.Type.MASTER.name(), false, true);
         verify(jpa).countForFindAllAscendingAfter(
                 lastSeenName, lastSeenId, true, verifyEmail, true, READER, VIEWER_ID, true, Profile.Type.MASTER.name(), false, false);
+    }
+
+    @Test
+    @DisplayName("findPage e count de nick delegam igualdade, trecho e cursor")
+    void findPageAndCountDelegateNickSearch() {
+        final var nick = "ada";
+        final var lastSeenNick = "ada.lovelace";
+        final var lastSeenId = UUID.fromString("019c0000-a111-7000-8000-111111111111");
+        final var verifyEmail = Checker.Type.VERIFY_EMAIL.name();
+        final var master = Profile.Type.MASTER.name();
+        when(jpa.findByNickEqual(nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(List.of());
+        when(jpa.findByNickContainingAscending(10, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(List.of());
+        when(jpa.findByNickContainingDescending(10, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(List.of());
+        when(jpa.findByNickContainingAscendingAfter(
+                10, lastSeenNick, lastSeenId, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(List.of());
+        when(jpa.findByNickContainingDescendingAfter(
+                10, lastSeenNick, lastSeenId, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(List.of());
+        when(jpa.countForFindByNickContainingAscendingAfter(
+                lastSeenNick, lastSeenId, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(2L);
+        when(jpa.countForFindByNickContainingDescendingAfter(
+                lastSeenNick, lastSeenId, nick, true, verifyEmail, true, READER, VIEWER_ID, true, master, true, false))
+                .thenReturn(3L);
+
+        assertThat(adapter.findPage(nickPage(nick, true, null, null, false))).isEmpty();
+        assertThat(adapter.findPage(nickPage(nick, false, null, null, false))).isEmpty();
+        assertThat(adapter.findPage(nickPage(nick, false, null, null, true))).isEmpty();
+        assertThat(adapter.findPage(nickPage(nick, false, lastSeenNick, lastSeenId, false))).isEmpty();
+        assertThat(adapter.findPage(nickPage(nick, false, lastSeenNick, lastSeenId, true))).isEmpty();
+        assertThat(adapter.countAfterCursor(nickPage(nick, false, lastSeenNick, lastSeenId, false))).isEqualTo(2L);
+        assertThat(adapter.countAfterCursor(nickPage(nick, false, lastSeenNick, lastSeenId, true))).isEqualTo(3L);
+    }
+
+    private static ProfilePageCriteria nickPage(
+            final String nick,
+            final boolean exact,
+            final String lastSeenNick,
+            final UUID lastSeenId,
+            final boolean reverse) {
+        return new ProfilePageCriteria(
+                null, nick, exact, null, lastSeenNick, lastSeenId, 10, reverse, true, true, VIEWER_ID, null, null);
     }
 
     private static ProfilePageCriteria page(
@@ -244,7 +293,10 @@ class ProfilePersistenceAdapterTest {
             final boolean include) {
         return new ProfilePageCriteria(
                 name,
+                null,
+                false,
                 lastSeenName,
+                null,
                 lastSeenId,
                 limit,
                 reverse,

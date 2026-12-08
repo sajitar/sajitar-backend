@@ -9,7 +9,8 @@ import lombok.experimental.Accessors;
 @Getter
 @Accessors(fluent = true)
 public abstract sealed class DomainException extends RuntimeException
-        permits EmailAlreadyRegisteredException, ProfileNotFoundException,
+        permits EmailAlreadyRegisteredException, NickAlreadyRegisteredException,
+        InvalidProfileSearchException, ProfileNotFoundException,
         ProfileUnavailableException, InvalidCheckerTypeException, InvalidProfileTypeException,
         ForbiddenProfileTypeException, ForbiddenProfileVerifiedException, ForbiddenProfileDetailsException,
         ForbiddenProfileDeletionException, ForbiddenProfileUpdateException,

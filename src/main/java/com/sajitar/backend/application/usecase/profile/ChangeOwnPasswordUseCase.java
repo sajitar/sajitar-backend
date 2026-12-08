@@ -60,6 +60,7 @@ public class ChangeOwnPasswordUseCase {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 existing.email(),

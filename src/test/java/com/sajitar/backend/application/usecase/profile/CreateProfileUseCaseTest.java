@@ -36,6 +36,7 @@ import com.sajitar.backend.application.command.profile.CreateProfileCommand;
 import com.sajitar.backend.configuration.LocaleConfiguration;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.MailUnavailableException;
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.mail.MailMessage;
@@ -113,6 +114,7 @@ class CreateProfileUseCaseTest {
 
         assertThat(saved.password()).isEqualTo("$2a$encoded");
         assertThat(saved.email()).isEqualTo(command.email());
+        assertThat(saved.nick()).isEqualTo(command.nick());
         assertThat(saved.type()).isEqualTo(Profile.Type.WRITER);
         assertThat(saved.id()).isNotNull();
         verify(passwordHasher).hash(command.password());
@@ -120,6 +122,7 @@ class CreateProfileUseCaseTest {
         verify(profiles).save(profileCaptor.capture());
         assertThat(profileCaptor.getValue().password()).isEqualTo("$2a$encoded");
         verify(profiles).findByEmail(command.email());
+        verify(profiles).findByNick(command.nick());
         verifyNoMoreInteractions(profiles);
         final var checkerCaptor = ArgumentCaptor.forClass(Checker.class);
         verify(checkers).save(checkerCaptor.capture());
@@ -167,6 +170,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.MASTER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -190,6 +194,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.MASTER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -227,6 +232,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 null,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -314,10 +320,52 @@ class CreateProfileUseCaseTest {
         assertThat(ex.content()).containsKey("email");
         assertThat(ex.content().get("email")).containsExactly(EmailAlreadyRegisteredException.MESSAGE_KEY);
         verify(profiles).findByEmail(command.email());
+        verify(profiles, never()).findByNick(any());
         verify(passwordHasher, never()).hash(any());
         verify(profiles, never()).save(any());
         verify(checkers, never()).save(any());
         verify(mailer, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("Lança NickAlreadyRegisteredException quando o nick já existe e o e-mail está livre")
+    void throwsWhenNickIsAlreadyRegistered() {
+        final var command = ProfileUseCaseFixture.validCreateCommand();
+        when(profiles.findByEmail(command.email())).thenReturn(Optional.empty());
+        when(profiles.findByNick(command.nick())).thenReturn(Optional.of(ProfileUseCaseFixture.persistedProfile()));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, null));
+
+        assertThat(thrown).isInstanceOf(NickAlreadyRegisteredException.class);
+        final var ex = (NickAlreadyRegisteredException) thrown;
+        assertThat(ex.content()).containsOnlyKeys("nick");
+        assertThat(ex.content().get("nick")).containsExactly(NickAlreadyRegisteredException.MESSAGE_KEY);
+        verify(profiles).findByEmail(command.email());
+        verify(profiles).findByNick(command.nick());
+        verify(passwordHasher, never()).hash(any());
+        verify(profiles, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Nick inválido: não consulta nem persiste")
+    void doesNotTouchRepositoryWhenNickIsInvalid() {
+        final var command = new CreateProfileCommand(
+                Profile.Type.READER,
+                ProfileUseCaseFixture.NAME,
+                "Ada",
+                ProfileUseCaseFixture.DESCRIPTION,
+                ProfileUseCaseFixture.BIRTHDAY,
+                ProfileUseCaseFixture.EMAIL,
+                ProfileUseCaseFixture.PASSWORD);
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, null));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
+        assertThat(violation.getPropertyPath()).hasToString("nick");
+        verify(profiles, never()).findByEmail(any());
+        verify(profiles, never()).findByNick(any());
+        verify(profiles, never()).save(any());
     }
 
     @Test
@@ -326,6 +374,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.READER,
                 "123",
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -350,6 +399,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.READER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 email,
@@ -370,6 +420,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.READER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -393,6 +444,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.READER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 null,
@@ -414,6 +466,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 null,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 ProfileUseCaseFixture.EMAIL,
@@ -436,6 +489,7 @@ class CreateProfileUseCaseTest {
         final var command = new CreateProfileCommand(
                 Profile.Type.READER,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 LocalDate.now().minusYears(10),
                 ProfileUseCaseFixture.EMAIL,

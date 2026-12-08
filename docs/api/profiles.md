@@ -1,7 +1,7 @@
 # API `/profiles`
 
 A API cria, altera, consulta e exclui perfis.
-O resumo traz `id`, `type`, `name` e `description`.
+O resumo traz `id`, `type`, `name`, `nick` e `description`.
 Os detalhes acrescentam `birthday`, `email` e `twoFactor`.
 Nenhuma resposta traz a senha.
 `POST /profiles` responde com o JSON do detalhe.
@@ -93,10 +93,18 @@ Caller `MASTER` grava o `type` enviado.
 A API ignora `twoFactor` extra.
 `WRITER` e `READER` nascem com `twoFactor` falso e sem `SESSIONS`.
 `MASTER` nasce com `twoFactor` verdadeiro.
+O corpo traz `nick`.
+`nick` tem no máximo 30 caracteres.
+`nick` aceita só letras minúsculas, dígitos, ponto e sublinhado.
+`nick` nulo responde 400 `{nick}`.
+`nick` vazio ou fora desse formato responde 400 `{nick}`.
+`nick` acima de 30 caracteres responde 400 `{nick}`.
 A API cria o checker `VERIFY_EMAIL`.
 A API envia o código de seis dígitos ao e-mail.
 Falha de correio responde 503 sem corpo.
 E-mail já registrado responde 409 `{email}`.
+A API consulta o e-mail antes do `nick`.
+`nick` já registrado responde 409 `{nick}`.
 
 Enquanto `VERIFY_EMAIL` existir, o `sessions` e o `refresh` seguem o contrato de [`/tokens`](tokens.md).
 O reenvio do código é `POST /tokens/sessions/email/verification`.
@@ -248,8 +256,13 @@ O `id` fica só na URL.
 `email` extra é ignorado.
 O e-mail muda só por `POST /profiles/email/change/current`.
 
-`name`, `description` e `birthday` só o próprio perfil grava.
+`name`, `nick`, `description` e `birthday` só o próprio perfil grava.
 Caller alheio, inclusive `MASTER`, responde 403 `{id}`.
+`nick` é obrigatório e segue o formato do POST.
+O mesmo `nick` não é uma troca.
+`nick` já registrado responde 409 `{nick}`.
+A API faz essa consulta depois da regra de dono, do `type` e da senha.
+`nick` inválido responde 400 antes do 403.
 
 `twoFactor` o próprio perfil grava.
 Caller `MASTER` grava `twoFactor` de alvo `WRITER` ou `READER`.
@@ -272,6 +285,9 @@ Fora dessa fronteira, a senha extra é ignorada.
 ### PATCH `/profiles/{id}`
 
 Campo omitido permanece.
+`nick` omitido mantém o vigente.
+`nick` nulo responde 400 `{nick}`.
+`nick` presente segue a regra do PUT.
 `type` omitido ou nulo mantém o vigente.
 `twoFactor` omitido mantém o valor.
 `twoFactor` nulo responde 400 `{twoFactor}`.
@@ -283,9 +299,31 @@ Estado resultante `MASTER` com `twoFactor` falso responde 400 `{twoFactor}`.
 
 ### GET `/profiles`
 
-A lista pagina por cursor de nome e id.
-A query aceita `name`, `type`, `verified`, `lastSeenName`, `lastSeenId`, `limit` e `reverse`.
-`name` filtra por trecho do nome, sem distinguir maiúsculas.
+A lista pagina por cursor.
+A query aceita `name`, `nick`, `exact`, `type`, `verified`, `lastSeenName`, `lastSeenNick`, `lastSeenId`, `limit` e `reverse`.
+Sem `name` e sem `nick`, a ordem é o nome purificado e o `id`.
+`name` com texto filtra por trecho do nome.
+`nick` com texto filtra por trecho do `nick`.
+O trecho de `nick` usa `purify` e ordena por `nick` e `id`.
+`exact` verdadeiro exige `nick` com texto.
+`exact` verdadeiro devolve o resumo do perfil.
+O JSON traz `id`, `type`, `name`, `nick` e `description`.
+Essa resposta não é uma página.
+Sem perfil visível, a busca exata responde 404 sem corpo.
+`exact` verdadeiro ignora `limit`, `reverse` e os cursores.
+A igualdade também usa `purify`.
+`name` com texto e `nick` com texto respondem 400 `{nick}`.
+`name` com texto e `exact` verdadeiro respondem 400 `{exact}`.
+`exact` verdadeiro sem `nick` utilizável responde 400 `{nick}`.
+`nick` em branco não filtra.
+`name` em branco não filtra.
+`exact` falso ou omitido não conflita com `name`.
+O cursor do nome é `lastSeenName` mais `lastSeenId`.
+O cursor do trecho de `nick` é `lastSeenNick` mais `lastSeenId`.
+`exact` verdadeiro não monta cursor.
+`lastSeenNick` inválido no cursor completo responde 400 `{lastSeenNick}`.
+Cursor incompleto não valida `lastSeenNick`.
+`exact` que não é booleano responde 400 `{exact}`.
 `limit` vale 100 quando a query o omite.
 `limit` vai de 1 até `sajitar.domain.validation.limit.max`.
 `reverse` vale `false` quando a query o omite.
@@ -309,15 +347,19 @@ Valor que não é booleano responde 400 `{verified}`.
 | Status | Quando |
 | --- | --- |
 | 400 | Validação. O corpo é um mapa de campo para mensagens. |
+| 400 `{nick}` | `nick` nulo, vazio, longo, fora do formato, exigido por `exact`, ou enviado com `name` |
+| 400 `{exact}` | `exact` inválido, ou `exact` verdadeiro junto de `name` |
+| 400 `{lastSeenNick}` | Cursor completo de `nick` com `lastSeenNick` inválido |
 | 401 `{token}` | Bearer ausente ou inválido nas rotas protegidas |
 | 401 `{credentials}` | Senha atual errada, ou senha do caller errada ao cruzar `MASTER` |
 | 401 `{code}` | Código divergente, checker ausente ou checker vencido |
 | 403 `{email}` | `VERIFY_EMAIL` na troca de e-mail ou na exclusão |
 | 403 `{type}` | `type` diferente do vigente por quem não é `MASTER`, ou `type` na lista |
 | 403 `{verified}` | `verified` na lista por quem não é `MASTER` |
-| 403 `{id}` | Detalhes de outro perfil, atributo de outro perfil, ou DELETE de outro id |
+| 403 `{id}` | Detalhes de outro perfil, `name`, `nick`, `description` ou `birthday` de outro perfil, ou DELETE de outro id |
 | 404 | Perfil ausente, perfil oculto no GET ou página vazia. Sem corpo. |
 | 409 `{email}` | E-mail já registrado na criação ou na troca |
+| 409 `{nick}` | `nick` já registrado |
 | 429 `{credentials}` | Limite do escopo `CREDENTIALS`, com `Retry-After` |
 | 503 | Redis indisponível no `wipe`, ou correio indisponível no envio |
 

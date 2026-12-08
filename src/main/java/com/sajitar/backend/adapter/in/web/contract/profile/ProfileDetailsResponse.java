@@ -16,6 +16,8 @@ public record ProfileDetailsResponse(
         Profile.Type type,
         @Schema(description = "Nome do perfil", example = "Maria Silva")
         String name,
+        @Schema(description = "Nick único do perfil", example = "maria.silva")
+        String nick,
         @Schema(description = "Descrição do perfil", example = "Uma pessoa criativa e dedicada.")
         String description,
         @Schema(description = "Data de nascimento", example = "1988-01-10")
@@ -33,6 +35,7 @@ public record ProfileDetailsResponse(
                 profile.id(),
                 profile.type(),
                 profile.name(),
+                profile.nick(),
                 profile.description(),
                 profile.birthday(),
                 profile.email(),

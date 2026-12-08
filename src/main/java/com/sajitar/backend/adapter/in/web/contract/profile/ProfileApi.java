@@ -322,9 +322,11 @@ public interface ProfileApi {
     @Operation(
             summary = "Listar perfis",
             description = """
-                    Lista perfis com paginação por cursor. Sem parâmetro `name`, lista todos os perfis visíveis; \
-                    com `name`, filtra por substring no nome (case-insensitive). \
-                    Cursor completo (`lastSeenName` + `lastSeenId`) avança a página. \
+                    Lista perfis com paginação por cursor. Sem `name` e sem `nick`, lista todos os perfis visíveis. \
+                    `name` filtra por substring no nome. `nick` filtra por substring no nick. \
+                    `exact=true` exige `nick` e devolve o resumo do perfil (`id`, `type`, `name`, `nick`, `description`), sem página e sem cursor. \
+                    `name` com texto não combina com `nick` nem com `exact=true`. \
+                    Cursor de nome: `lastSeenName` + `lastSeenId`. Cursor de nick: `lastSeenNick` + `lastSeenId`. \
                     O perfil da sessão não entra em content nem nas contagens. \
                     Caller MASTER pode filtrar por `type` (`MASTER`, `WRITER` ou `READER`); omitido lista todos \
                     os tipos visíveis. Quem não é MASTER e envia `type` recebe 403. \
@@ -335,8 +337,8 @@ public interface ProfileApi {
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
-                    description = "Página retornada com sucesso",
-                    content = @Content(schema = @Schema(implementation = ProfilePageResponse.class))),
+                    description = "Página, ou o resumo do perfil quando exact=true",
+                    content = @Content(schema = @Schema(oneOf = { ProfilePageResponse.class, ProfileSummaryResponse.class }))),
             @ApiResponse(responseCode = "400", description = "Parâmetros de consulta inválidos"),
             @ApiResponse(responseCode = "401", description = "Bearer ausente ou inválido"),
             @ApiResponse(
@@ -347,15 +349,21 @@ public interface ProfileApi {
     })
     @SecurityRequirement(name = "bearer-jwt")
     @GetMapping
-    ResponseEntity<ProfilePageResponse> getProfiles(
+    ResponseEntity<?> getProfiles(
             @Parameter(description = "Substring para busca no nome (opcional)")
             @RequestParam(required = false) String name,
+            @Parameter(description = "Trecho ou nick exato. Com exact=true, a igualdade usa purify")
+            @RequestParam(required = false) String nick,
+            @Parameter(description = "Quando true, nick é igualdade e a resposta é o resumo do perfil")
+            @RequestParam(required = false) Boolean exact,
             @Parameter(description = "Filtro de tipo; só MASTER. Omitido lista todos os tipos visíveis")
             @RequestParam(required = false) String type,
             @Parameter(description = "Filtro de verificação de e-mail; só MASTER. true = sem VERIFY_EMAIL, false = só com o checker; omitido lista ambos")
             @RequestParam(required = false) Boolean verified,
-            @Parameter(description = "Nome do último item visto (cursor)")
+            @Parameter(description = "Nome do último item visto (cursor da lista por nome)")
             @RequestParam(required = false) String lastSeenName,
+            @Parameter(description = "Nick do último item visto (cursor da busca por trecho de nick)")
+            @RequestParam(required = false) String lastSeenNick,
             @Parameter(description = "Id do último item visto (cursor)")
             @RequestParam(required = false) UUID lastSeenId,
             @Parameter(description = "Tamanho máximo da página (1–100)", example = "100")

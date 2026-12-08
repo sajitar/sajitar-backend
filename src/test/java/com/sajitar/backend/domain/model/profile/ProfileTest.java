@@ -23,7 +23,7 @@ class ProfileTest {
     @DisplayName("withEmail e withPassword copiam os demais campos")
     void withersCopyRemainingFields() {
         final var original = Profile.create(
-                Profile.Type.READER, "Maria Silva", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
+                Profile.Type.READER, "Maria Silva", "maria", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
 
         final var byEmail = original.withEmail("c@d.co");
         assertThat(byEmail.id()).isEqualTo(original.id());
@@ -41,7 +41,7 @@ class ProfileTest {
     @DisplayName("withType copia os demais campos")
     void withTypeCopiesRemainingFields() {
         final var original = Profile.create(
-                Profile.Type.READER, "Maria Silva", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
+                Profile.Type.READER, "Maria Silva", "maria", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
         final var updated = original.withType(Profile.Type.MASTER);
 
         assertThat(updated.id()).isEqualTo(original.id());
@@ -56,7 +56,7 @@ class ProfileTest {
     @DisplayName("create de MASTER nasce com twoFactor ligado")
     void createMasterEnablesTwoFactor() {
         final var created = Profile.create(
-                Profile.Type.MASTER, "Maria Silva", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
+                Profile.Type.MASTER, "Maria Silva", "maria", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
         assertThat(created.twoFactor()).isTrue();
         assertThat(created.requiresTwoFactor()).isTrue();
         assertThat(created.termId()).isNull();
@@ -66,7 +66,7 @@ class ProfileTest {
     @DisplayName("twoFactor marcado exige segundo fator mesmo em quem não é MASTER")
     void twoFactorRequiresSecondFactor() {
         final var original = Profile.create(
-                Profile.Type.WRITER, "Maria Silva", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
+                Profile.Type.WRITER, "Maria Silva", "maria", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
         assertThat(original.withTwoFactor(true).requiresTwoFactor()).isTrue();
         assertThat(original.withTwoFactor(true).twoFactor()).isTrue();
         assertThat(original.requiresTwoFactor()).isFalse();
@@ -78,7 +78,7 @@ class ProfileTest {
         final var before = Instant.now().minusSeconds(1);
 
         final var created = Profile.create(
-                Profile.Type.READER, "Maria Silva", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
+                Profile.Type.READER, "Maria Silva", "maria", "desc", LocalDate.parse("1988-01-10"), "a@b.co", "12345678");
 
         assertThat(created.twoFactor()).isFalse();
         assertThat(created.requiresTwoFactor()).isFalse();
@@ -89,8 +89,8 @@ class ProfileTest {
     @DisplayName("equals considera apenas o id e rejeita outros tipos")
     void equalsByIdOnly() {
         final var id = UUID.randomUUID();
-        final var a = new Profile(id, Profile.Type.MASTER, "A", null, LocalDate.parse("1988-01-10"), "a@b.co", "12345678", false, null);
-        final var b = new Profile(id, Profile.Type.READER, "B", "x", LocalDate.parse("1990-01-01"), "b@c.co", "87654321", true, null);
+        final var a = new Profile(id, Profile.Type.MASTER, "A", "a", null, LocalDate.parse("1988-01-10"), "a@b.co", "12345678", false, null);
+        final var b = new Profile(id, Profile.Type.READER, "B", "b", "x", LocalDate.parse("1990-01-01"), "b@c.co", "87654321", true, null);
         final var c = a.withId(UUID.randomUUID());
 
         assertThat(a).isEqualTo(b).isNotEqualTo(c).isNotEqualTo("nao-e-perfil").isNotEqualTo(null);

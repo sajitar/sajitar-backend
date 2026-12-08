@@ -12,6 +12,7 @@ final class ProfilePersistenceMapper {
                 entity.getId(),
                 entity.getType(),
                 entity.getName(),
+                entity.getNick(),
                 entity.getDescription(),
                 entity.getBirthday(),
                 entity.getEmail(),
@@ -25,6 +26,7 @@ final class ProfilePersistenceMapper {
                 .id(profile.id())
                 .type(profile.type())
                 .name(profile.name())
+                .nick(profile.nick())
                 .description(profile.description())
                 .birthday(profile.birthday())
                 .email(profile.email())

@@ -15,6 +15,8 @@ public interface ProfileRepository {
 
     Optional<Profile> findByEmail(String email);
 
+    Optional<Profile> findByNick(String nick);
+
     List<UUID> findUnverifiedCreatedBefore(Instant cutoff);
 
     void deleteById(UUID id);

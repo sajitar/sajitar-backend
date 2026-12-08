@@ -20,6 +20,7 @@ class ProfilePersistenceMapperTest {
                 UUID.fromString("019c0000-a111-7000-8000-111111111111"),
                 Profile.Type.WRITER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -31,6 +32,7 @@ class ProfilePersistenceMapperTest {
         assertThat(entity.getId()).isEqualTo(domain.id());
         assertThat(entity.getType()).isEqualTo(domain.type());
         assertThat(entity.getName()).isEqualTo(domain.name());
+        assertThat(entity.getNick()).isEqualTo(domain.nick());
         assertThat(entity.getDescription()).isEqualTo(domain.description());
         assertThat(entity.getBirthday()).isEqualTo(domain.birthday());
         assertThat(entity.getEmail()).isEqualTo(domain.email());
@@ -42,6 +44,7 @@ class ProfilePersistenceMapperTest {
         assertThat(back.id()).isEqualTo(domain.id());
         assertThat(back.type()).isEqualTo(domain.type());
         assertThat(back.name()).isEqualTo(domain.name());
+        assertThat(back.nick()).isEqualTo(domain.nick());
         assertThat(back.description()).isEqualTo(domain.description());
         assertThat(back.birthday()).isEqualTo(domain.birthday());
         assertThat(back.email()).isEqualTo(domain.email());

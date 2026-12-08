@@ -23,6 +23,8 @@ final class ProfileUseCaseFixture {
 
     static final String NAME = "Maria Silva";
 
+    static final String NICK = "maria.silva";
+
     static final String DESCRIPTION = "Uma pessoa criativa e dedicada.";
 
     static final LocalDate BIRTHDAY = LocalDate.parse("1988-01-10");
@@ -38,11 +40,11 @@ final class ProfileUseCaseFixture {
     static final String NEW_PASSWORD = "novaSenhaSegura";
 
     static CreateProfileCommand validCreateCommand() {
-        return new CreateProfileCommand(Profile.Type.READER, NAME, DESCRIPTION, BIRTHDAY, EMAIL, PASSWORD);
+        return new CreateProfileCommand(Profile.Type.READER, NAME, NICK, DESCRIPTION, BIRTHDAY, EMAIL, PASSWORD);
     }
 
     static UpdateProfileCommand validUpdateCommand() {
-        return new UpdateProfileCommand(ID, Profile.Type.READER, NAME, DESCRIPTION, BIRTHDAY, false);
+        return new UpdateProfileCommand(ID, Profile.Type.READER, NAME, NICK, DESCRIPTION, BIRTHDAY, false);
     }
 
     static PatchProfileCommand emptyPatchCommand() {
@@ -50,11 +52,11 @@ final class ProfileUseCaseFixture {
     }
 
     static Profile persistedProfile() {
-        return new Profile(ID, Profile.Type.READER, NAME, DESCRIPTION, BIRTHDAY, EMAIL, "$2a$10$hashedPasswordHashValue012345678901", false, null);
+        return new Profile(ID, Profile.Type.READER, NAME, NICK, DESCRIPTION, BIRTHDAY, EMAIL, "$2a$10$hashedPasswordHashValue012345678901", false, null);
     }
 
     static Profile persistedMaster(final UUID id) {
-        return new Profile(id, Profile.Type.MASTER, NAME, DESCRIPTION, BIRTHDAY, EMAIL, "$2a$10$hashedPasswordHashValue012345678901", true, null);
+        return new Profile(id, Profile.Type.MASTER, NAME, NICK, DESCRIPTION, BIRTHDAY, EMAIL, "$2a$10$hashedPasswordHashValue012345678901", true, null);
     }
 
 }

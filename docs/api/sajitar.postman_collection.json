@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "a7c4e2b1-5d9f-4a18-8c3e-0b6f1d2a9e70",
 		"name": "Sajitar API",
-		"description": "Contrato HTTP de `/tokens`, `/profiles`, `/notes` e `/terms`. Importe o arquivo no Postman (Import). Ajuste `baseUrl` e `lang` (`en` | `pt` | `es`) nas variáveis da collection. **Criar profile** gera internamente um checker VERIFY_EMAIL e envia o código ao e-mail (visível no Mailpit em LOCAL); twoFactor extra é ignorado (WRITER/READER nascem sem 2FA; MASTER nasce com twoFactor true). **Reenviar código** (`POST /tokens/sessions/email/verification`) pede e-mail e senha, gira o código e manda outro e-mail. **Pedir código de 2FA** (`POST /tokens/sessions/two-factor`) pede e-mail e senha e, se twoFactor e já sem VERIFY_EMAIL, cria ou gira SESSIONS. **Sign in** no primeiro acesso leva `code` no corpo (VERIFY_EMAIL); depois, twoFactor exige o código de SESSIONS no mesmo campo; sem código responde 403 `{email:[…]}`; código conferindo consome o checker e abre a sessão. Use o mesmo e-mail/senha (p.ex. `zaida.nova@example.com` / `senhaSegura1`) para gravar `accessToken`, `refreshToken` e `sessionId`; **Refresh** rotaciona o par na mesma sessão e não pede SESSIONS. As rotas de profile (exceto POST criar, `/profiles/password/recovery` e `/profiles/password/recovery/confirm`) e note enviam Bearer de access. **Trocar senha** (`POST /profiles/password/change`) pede `currentPassword` e `newPassword`; `signoutAllSessions: true` encerra todas as sessões daquele perfil, omitido ou false mantém. **Esqueci a senha**: `POST /profiles/password/recovery` (só e-mail, 204) envia o código de CHANGE_PASSWORD; `POST /profiles/password/recovery/confirm` (e-mail, código e senha nova) troca a senha e encerra as sessões. **Troca de e-mail** (Bearer, sem senha): `POST /profiles/email/change/current` (corpo vazio) envia o código ao e-mail vigente; `POST /profiles/email/change/confirm` (`code` + `newEmail`) grava o payload e envia ao e-mail novo; `POST /profiles/email/change` (`code`) conclui a troca e encerra as sessões. **Exclusão** (Bearer): `POST /profiles/deletion` (corpo vazio) envia o código de DELETE_PROFILE ao e-mail vigente; `DELETE /profiles/{id}` (`code`) só o próprio perfil, encerra as sessões e apaga a conta. PUT/PATCH ignoram `email` extra; PUT exige `twoFactor`; PATCH omitido mantém, null responde 400; twoFactor só o próprio perfil grava. `/tokens/sessions`, `/tokens/sessions/refresh`, `/tokens/sessions/email/verification` e `/tokens/sessions/two-factor` permanecem públicos. O POST feliz de profile grava o `id` em `profileId`; o de note grava em `noteId`. Alice do settlement já tem VERIFY_EMAIL (e CHANGE_EMAIL/CHANGE_PASSWORD internos), tipo MASTER e várias notes. Notes aceitam várias do mesmo tipo. **Terms** (`/terms`) exigem Bearer de perfil MASTER, exceto `GET /terms/current` (pública); `lang` escolhe a língua da linha (en, pt, es) e inválida responde 400 `{lang}`; o POST feliz de term grava o `id` em `termId`, e term é independente de profile. Execute os DELETE por último (note antes do profile).",
+		"description": "Contrato HTTP de `/tokens`, `/profiles`, `/notes` e `/terms`. Importe o arquivo no Postman (Import). Ajuste `baseUrl` e `lang` (`en` | `pt` | `es`) nas variáveis da collection. **Criar profile** gera internamente um checker VERIFY_EMAIL e envia o código ao e-mail (visível no Mailpit em LOCAL); twoFactor extra é ignorado (WRITER/READER nascem sem 2FA; MASTER nasce com twoFactor true). **Reenviar código** (`POST /tokens/sessions/email/verification`) pede e-mail e senha, gira o código e manda outro e-mail. **Pedir código de 2FA** (`POST /tokens/sessions/two-factor`) pede e-mail e senha e, se twoFactor e já sem VERIFY_EMAIL, cria ou gira SESSIONS. **Sign in** no primeiro acesso leva `code` no corpo (VERIFY_EMAIL); depois, twoFactor exige o código de SESSIONS no mesmo campo; sem código responde 403 `{email:[…]}`; código conferindo consome o checker e abre a sessão. Use o mesmo e-mail/senha (p.ex. `zaida.nova@example.com` / `senhaSegura1`) para gravar `accessToken`, `refreshToken` e `sessionId`; **Refresh** rotaciona o par na mesma sessão e não pede SESSIONS. As rotas de profile (exceto POST criar, `/profiles/password/recovery` e `/profiles/password/recovery/confirm`) e note enviam Bearer de access. **Trocar senha** (`POST /profiles/password/change`) pede `currentPassword` e `newPassword`; `signoutAllSessions: true` encerra todas as sessões daquele perfil, omitido ou false mantém. **Esqueci a senha**: `POST /profiles/password/recovery` (só e-mail, 204) envia o código de CHANGE_PASSWORD; `POST /profiles/password/recovery/confirm` (e-mail, código e senha nova) troca a senha e encerra as sessões. **Troca de e-mail** (Bearer, sem senha): `POST /profiles/email/change/current` (corpo vazio) envia o código ao e-mail vigente; `POST /profiles/email/change/confirm` (`code` + `newEmail`) grava o payload e envia ao e-mail novo; `POST /profiles/email/change` (`code`) conclui a troca e encerra as sessões. **Exclusão** (Bearer): `POST /profiles/deletion` (corpo vazio) envia o código de DELETE_PROFILE ao e-mail vigente; `DELETE /profiles/{id}` (`code`) só o próprio perfil, encerra as sessões e apaga a conta. PUT/PATCH ignoram `email` extra; POST e PUT exigem `nick` (até 30, `^[a-z0-9._]+$`); PATCH omitido mantém campos, `nick` null responde 400; PUT exige `twoFactor`; twoFactor só o próprio perfil grava. `GET /profiles` aceita `nick`, `exact` e `lastSeenNick` na busca por trecho ou igualdade. `/tokens/sessions`, `/tokens/sessions/refresh`, `/tokens/sessions/email/verification` e `/tokens/sessions/two-factor` permanecem públicos. O POST feliz de profile grava o `id` em `profileId`; o de note grava em `noteId`. Alice do settlement já tem VERIFY_EMAIL (e CHANGE_EMAIL/CHANGE_PASSWORD internos), tipo MASTER e várias notes. Notes aceitam várias do mesmo tipo. **Terms** (`/terms`) exigem Bearer de perfil MASTER, exceto `GET /terms/current` (pública); `lang` escolhe a língua da linha (en, pt, es) e inválida responde 400 `{lang}`; o POST feliz de term grava o `id` em `termId`, e term é independente de profile. Execute os DELETE por último (note antes do profile).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -21,6 +21,10 @@
 		{
 			"key": "lastSeenName",
 			"value": "Alice Alves"
+		},
+		{
+			"key": "lastSeenNick",
+			"value": "alice"
 		},
 		{
 			"key": "lastSeenId",
@@ -413,7 +417,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"Zaida Nova\",\n  \"description\": \"Uma pessoa criativa e dedicada.\",\n  \"birthday\": \"1988-01-10\",\n  \"email\": \"zaida.nova@example.com\",\n  \"password\": \"senhaSegura1\"\n}",
+							"raw": "{\n  \"name\": \"Zaida Nova\",\n  \"nick\": \"zaida.nova\",\n  \"description\": \"Uma pessoa criativa e dedicada.\",\n  \"birthday\": \"1988-01-10\",\n  \"email\": \"zaida.nova@example.com\",\n  \"password\": \"senhaSegura1\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -436,7 +440,7 @@
 								}
 							]
 						},
-						"description": "Cria um profile. O identificador é gerado pelo servidor e não deve ir no corpo. Resposta 200 com id, type, name e description (sem senha). O type omitido ou nulo grava WRITER. Só um access Bearer cujo perfil inclui MASTER grava o type enviado; sem Bearer, Bearer inválido ou caller que não é MASTER, o type do corpo é ignorado. Bearer inválido não gera 401. Cria internamente checker VERIFY_EMAIL e envia o código de verificação ao e-mail informado (Mailpit em LOCAL). Sign in com este profile exige o `code` no corpo até o checker ser consumido."
+						"description": "Cria um profile. O identificador é gerado pelo servidor e não deve ir no corpo. O corpo exige `nick` (até 30 caracteres, `^[a-z0-9._]+$`). Resposta 200 com id, type, name, nick, description, birthday, email e twoFactor (sem senha). O type omitido ou nulo grava WRITER. Só um access Bearer cujo perfil inclui MASTER grava o type enviado; sem Bearer, Bearer inválido ou caller que não é MASTER, o type do corpo é ignorado. Bearer inválido não gera 401. E-mail repetido 409 `{email}`; a API consulta o e-mail antes do nick. Nick repetido 409 `{nick}`. Cria internamente checker VERIFY_EMAIL e envia o código de verificação ao e-mail informado (Mailpit em LOCAL). Sign in com este profile exige o `code` no corpo até o checker ser consumido."
 					},
 					"response": []
 				},
@@ -732,7 +736,7 @@
 								}
 							]
 						},
-						"description": "Visão resumida (id, type, name, description). 404 sem corpo se o id não existir, se o perfil tiver checker VERIFY_EMAIL e o caller não for MASTER, ou se o perfil for READER alheio (o próprio READER vê o resumo)."
+						"description": "Visão resumida (id, type, name, nick, description). 404 sem corpo se o id não existir, se o perfil tiver checker VERIFY_EMAIL e o caller não for MASTER, ou se o perfil for READER alheio (o próprio READER vê o resumo)."
 					},
 					"response": []
 				},
@@ -763,7 +767,7 @@
 								}
 							]
 						},
-						"description": "Detalhes completos incluindo e-mail, data de nascimento e twoFactor. Só o dono ou um caller MASTER. Quem não é MASTER e pede outro perfil recebe 403 {id}. A senha nunca é devolvida."
+						"description": "Detalhes completos incluindo nick, e-mail, data de nascimento e twoFactor. Só o dono ou um caller MASTER. Quem não é MASTER e pede outro perfil recebe 403 {id}. A senha nunca é devolvida."
 					},
 					"response": []
 				},
@@ -783,7 +787,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"type\": \"WRITER\",\n  \"name\": \"Zaida Nova\",\n  \"description\": \"Descrição atualizada no Postman.\",\n  \"birthday\": \"1988-01-10\",\n  \"twoFactor\": false,\n  \"email\": \"zaida.nova@example.com\"\n}",
+							"raw": "{\n  \"type\": \"WRITER\",\n  \"name\": \"Zaida Nova\",\n  \"nick\": \"zaida.nova\",\n  \"description\": \"Descrição atualizada no Postman.\",\n  \"birthday\": \"1988-01-10\",\n  \"twoFactor\": false,\n  \"email\": \"zaida.nova@example.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -806,7 +810,7 @@
 								}
 							]
 						},
-						"description": "Substituição completa. O id vai só na URL. Senha omitida mantém o hash atual. name, description, birthday e twoFactor só o próprio perfil; caller alheio, inclusive MASTER, recebe 403 {id}. O type e o twoFactor são obrigatórios. Só um caller MASTER troca o type para um valor diferente do vigente, no próprio perfil ou em outro quando os demais campos efetivos são iguais; senão 403 {type}."
+						"description": "Substituição completa. O id vai só na URL. `nick` é obrigatório (mesmo formato do POST). Senha omitida mantém o hash atual. name, nick, description e birthday só o próprio perfil; caller alheio, inclusive MASTER, recebe 403 {id}. O mesmo nick não conta como troca; nick novo já registrado 409 `{nick}` (depois das checagens de type e senha na fronteira MASTER). O type e o twoFactor são obrigatórios. Só um caller MASTER troca o type para um valor diferente do vigente, no próprio perfil ou em outro quando os demais campos efetivos são iguais; senão 403 {type}."
 					},
 					"response": []
 				},
@@ -849,7 +853,7 @@
 								}
 							]
 						},
-						"description": "Atualiza só os campos enviados. Campos omitidos permanecem inalterados. name, description, birthday e twoFactor só o próprio perfil; caller alheio, inclusive MASTER, recebe 403 {id}. type omitido ou nulo mantém o vigente. Só um caller MASTER substitui o type por um valor diferente, no próprio perfil ou em outro quando os demais campos efetivos são iguais; senão 403 {type}. name, email, birthday ou twoFactor nulos respondem 400."
+						"description": "Atualiza só os campos enviados. Campos omitidos permanecem inalterados. `nick` omitido mantém o vigente; `nick` nulo 400 `{nick}`. name, nick, description e birthday só o próprio perfil; caller alheio, inclusive MASTER, recebe 403 {id}. type omitido ou nulo mantém o vigente. Só um caller MASTER substitui o type por um valor diferente, no próprio perfil ou em outro quando os demais campos efetivos são iguais; senão 403 {type}. name, birthday ou twoFactor nulos respondem 400."
 					},
 					"response": []
 				},
@@ -931,7 +935,7 @@
 								}
 							]
 						},
-						"description": "Lista os profiles visíveis na primeira página (sem cursor). O perfil da sessão não entra em content nem nas contagens. Caller MASTER pode filtrar por `type`; omitido lista todos os tipos. Caller MASTER pode filtrar por `verified` (`true` = sem VERIFY_EMAIL, `false` = só com o checker); omitido lista os dois. Quem não é MASTER não vê VERIFY_EMAIL nem READER alheio e recebe 403 se enviar `type` ou `verified`. O GET por id do próprio perfil permanece. JSON `{content, precedingElements, followingElements, reverse}`. 404 se não houver resultados."
+						"description": "Lista os profiles visíveis na primeira página (sem cursor). O perfil da sessão não entra em content nem nas contagens. Cada item traz `nick` no resumo. Caller MASTER pode filtrar por `type`; omitido lista todos os tipos. Caller MASTER pode filtrar por `verified` (`true` = sem VERIFY_EMAIL, `false` = só com o checker); omitido lista os dois. Quem não é MASTER não vê VERIFY_EMAIL nem READER alheio e recebe 403 se enviar `type` ou `verified`. `name` com texto não combina com `nick` nem com `exact=true`. JSON `{content, precedingElements, followingElements, reverse}`. 404 se não houver resultados."
 					},
 					"response": []
 				},
@@ -1060,7 +1064,142 @@
 								}
 							]
 						},
-						"description": "Filtra por substring no nome. Alinhado à massa de settlement (ex.: Henrique Silva)."
+						"description": "Filtra por substring no nome. Alinhado à massa de settlement (ex.: Henrique Silva). Não combine `name` com `nick` ou `exact=true`."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (busca nick)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profiles?lang={{lang}}&nick=bruno&limit=20&reverse=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profiles"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "nick",
+									"value": "bruno",
+									"description": "Trecho no nick (purify no servidor); ordena por (nick, id)"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "reverse",
+									"value": "false",
+									"description": "true = ordenação descendente"
+								}
+							]
+						},
+						"description": "Filtra por trecho de nick. O perfil da sessão fica fora do resultado. Cursor de nick: `lastSeenNick` + `lastSeenId` (não use `lastSeenName` neste modo). Página vazia 404."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (nick exato)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profiles?lang={{lang}}&nick=bruno&exact=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profiles"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "nick",
+									"value": "bruno",
+									"description": "Igualdade após purify"
+								},
+								{
+									"key": "exact",
+									"value": "true",
+									"description": "No máximo um perfil; ignora limit, reverse e cursores"
+								}
+							]
+						},
+						"description": "Busca nick exato. A resposta 200 é o resumo do perfil (`id`, `type`, `name`, `nick`, `description`), o mesmo JSON de Obter profile, sem página. Sem perfil visível, 404 sem corpo. `exact=true` sem nick utilizável 400 `{nick}`."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (cursor nick)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profiles?lang={{lang}}&nick=a&lastSeenNick={{lastSeenNick}}&lastSeenId={{lastSeenId}}&limit=20&reverse=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profiles"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "nick",
+									"value": "a",
+									"description": "Trecho ativo enquanto o cursor é de nick"
+								},
+								{
+									"key": "lastSeenNick",
+									"value": "{{lastSeenNick}}",
+									"description": "Nick do último item da página anterior (trecho de nick)"
+								},
+								{
+									"key": "lastSeenId",
+									"value": "{{lastSeenId}}",
+									"description": "Id do último item da página anterior"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "reverse",
+									"value": "false",
+									"description": "true = ordenação descendente"
+								}
+							]
+						},
+						"description": "Continua a listagem por trecho de nick após o cursor (lastSeenNick + lastSeenId). Padrão: nick alice do settlement. Não use com `exact=true`."
 					},
 					"response": []
 				},
@@ -1108,7 +1247,7 @@
 								}
 							]
 						},
-						"description": "Continua a listagem após o cursor (lastSeenName + lastSeenId). Padrão: Alice do settlement."
+						"description": "Continua a listagem por nome ou lista sem filtro (lastSeenName + lastSeenId). Não use com trecho de `nick` ativo; nesse modo use Listar (cursor nick). Padrão: Alice do settlement."
 					},
 					"response": []
 				},

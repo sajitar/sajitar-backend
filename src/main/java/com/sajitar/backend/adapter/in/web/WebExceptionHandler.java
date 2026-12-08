@@ -36,7 +36,9 @@ import com.sajitar.backend.domain.exception.InvalidCheckerTypeException;
 import com.sajitar.backend.domain.exception.InvalidCheckerVerificationException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.InvalidNoteTypeException;
+import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
 import com.sajitar.backend.domain.exception.InvalidProfileTypeException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.InvalidRefreshTokenException;
 import com.sajitar.backend.domain.exception.InvalidTermDraftException;
 import com.sajitar.backend.domain.exception.InvalidTermIdException;
@@ -100,6 +102,10 @@ public class WebExceptionHandler {
         return switch (exception) {
             case EmailAlreadyRegisteredException conflict -> ResponseEntity.status(CONFLICT)
                     .body(translateAll(conflict.content()));
+            case NickAlreadyRegisteredException conflict -> ResponseEntity.status(CONFLICT)
+                    .body(translateAll(conflict.content()));
+            case InvalidProfileSearchException invalid -> ResponseEntity.badRequest()
+                    .body(translateAll(invalid.content()));
             case InvalidCredentialsException unauthorized -> ResponseEntity.status(UNAUTHORIZED)
                     .body(translateAll(unauthorized.content()));
             case InvalidTermIdException unauthorized -> ResponseEntity.status(UNAUTHORIZED)

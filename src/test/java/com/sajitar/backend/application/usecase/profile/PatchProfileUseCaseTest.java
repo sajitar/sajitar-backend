@@ -29,6 +29,7 @@ import com.sajitar.backend.application.command.profile.PatchProfileCommand;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.TooManyAttemptsException;
 import com.sajitar.backend.domain.model.checker.Checker;
@@ -794,6 +795,7 @@ class PatchProfileUseCaseTest {
                 null,
                 null,
                 null,
+                null,
                 "senhaErrada1",
                 ProfileUseCaseFixture.ADDRESS);
         when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
@@ -833,6 +835,7 @@ class PatchProfileUseCaseTest {
         final var command = new PatchProfileCommand(
                 existing.id(),
                 Profile.Type.MASTER,
+                null,
                 null,
                 null,
                 null,
@@ -929,6 +932,134 @@ class PatchProfileUseCaseTest {
         assertThat(((TooManyAttemptsException) thrown).retryAfterSeconds()).isEqualTo(9L);
     }
 
+    @Test
+    @DisplayName("PATCH sem nick mantém o vigente")
+    void omittedNickStays() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new PatchProfileCommand(existing.id(), null, PatchValue.of("Nome Atualizado"), null, null, null);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var saved = useCase.execute(command, existing.id());
+
+        assertThat(saved.name()).isEqualTo("Nome Atualizado");
+        assertThat(saved.nick()).isEqualTo(existing.nick());
+        verify(profiles, never()).findByNick(any());
+    }
+
+    @Test
+    @DisplayName("PATCH com nick nulo responde 400 antes da leitura")
+    void nullNickIsRejectedBeforeRead() {
+        final var command = new PatchProfileCommand(
+                ProfileUseCaseFixture.ID,
+                null,
+                null,
+                PatchValue.of(null),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, ProfileUseCaseFixture.ID));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
+        assertThat(violation.getPropertyPath()).hasToString("nick");
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("PATCH com nick inválido não consulta o repositório")
+    void invalidNickDoesNotTouchRepository() {
+        final var command = new PatchProfileCommand(
+                ProfileUseCaseFixture.ID,
+                null,
+                null,
+                PatchValue.of("Ada"),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, ProfileUseCaseFixture.ID));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Dono grava nick livre no PATCH")
+    void ownerPatchesFreeNick() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new PatchProfileCommand(
+                existing.id(),
+                null,
+                null,
+                PatchValue.of("ada.lovelace"),
+                null,
+                null,
+                null,
+                null,
+                null);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findByNick("ada.lovelace")).thenReturn(Optional.empty());
+        when(profiles.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var saved = useCase.execute(command, existing.id());
+
+        assertThat(saved.nick()).isEqualTo("ada.lovelace");
+        assertThat(saved.name()).isEqualTo(existing.name());
+    }
+
+    @Test
+    @DisplayName("Dono com nick já registrado no PATCH recebe 409")
+    void ownerPatchNickAlreadyRegistered() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new PatchProfileCommand(
+                existing.id(),
+                null,
+                null,
+                PatchValue.of("ada.lovelace"),
+                null,
+                null,
+                null,
+                null,
+                null);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findByNick("ada.lovelace")).thenReturn(Optional.of(
+                ProfileUseCaseFixture.persistedMaster(ProfileUseCaseFixture.VIEWER_ID)));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, existing.id()));
+
+        assertThat(thrown).isInstanceOf(NickAlreadyRegisteredException.class);
+        verify(profiles, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Caller alheio com nick diferente no PATCH recebe 403 antes do 409")
+    void foreignPatchNickIsForbiddenBeforeConflict() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new PatchProfileCommand(
+                existing.id(),
+                null,
+                null,
+                PatchValue.of("ada.lovelace"),
+                null,
+                null,
+                null,
+                null,
+                null);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, ProfileUseCaseFixture.VIEWER_ID));
+
+        assertThat(thrown).isInstanceOf(ForbiddenProfileUpdateException.class);
+        verify(profiles, never()).findByNick(any());
+        verify(profiles, never()).save(any());
+    }
+
     private void allowCallerPassword(final Profile viewer) {
         when(attempts.register(AttemptScope.CREDENTIALS, ProfileUseCaseFixture.ADDRESS)).thenReturn(Optional.empty());
         when(attempts.register(AttemptScope.CREDENTIALS, viewer.email())).thenReturn(Optional.empty());
@@ -942,6 +1073,7 @@ class PatchProfileUseCaseTest {
         return new PatchProfileCommand(
                 id,
                 type,
+                null,
                 null,
                 null,
                 null,

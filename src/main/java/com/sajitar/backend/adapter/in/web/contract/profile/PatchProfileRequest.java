@@ -24,6 +24,9 @@ public record PatchProfileRequest(
         @Schema(description = "Nome do perfil. Omitir para manter o atual.", example = "Maria Silva")
         @JsonDeserialize(using = PatchValueDeserializer.class)
         PatchValue<String> name,
+        @Schema(description = "Nick único do perfil. Omitir para manter; null responde 400.", example = "maria.silva")
+        @JsonDeserialize(using = PatchValueDeserializer.class)
+        PatchValue<String> nick,
         @Schema(description = "Descrição do perfil. Omitir para manter; null remove a descrição.", example = "Uma pessoa criativa e dedicada.")
         @JsonDeserialize(using = PatchValueDeserializer.class)
         PatchValue<String> description,
@@ -43,6 +46,7 @@ public record PatchProfileRequest(
                 id,
                 type == null ? null : Profile.Type.parse(type),
                 name,
+                nick,
                 description,
                 birthday,
                 twoFactor,
