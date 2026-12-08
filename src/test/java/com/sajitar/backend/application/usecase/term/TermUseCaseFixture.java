@@ -54,6 +54,7 @@ final class TermUseCaseFixture {
                 id,
                 type,
                 "Pessoa",
+                "person",
                 "Uma pessoa.",
                 LocalDate.parse("1988-01-10"),
                 "person@example.com",

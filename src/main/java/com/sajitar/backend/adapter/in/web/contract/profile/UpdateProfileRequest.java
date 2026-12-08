@@ -10,6 +10,7 @@ import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.validation.profile.Birthday;
 import com.sajitar.backend.domain.validation.profile.Description;
 import com.sajitar.backend.domain.validation.profile.Name;
+import com.sajitar.backend.domain.validation.profile.Nick;
 import com.sajitar.backend.domain.validation.profile.TwoFactor;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,6 +28,8 @@ public record UpdateProfileRequest(
         String type,
         @Schema(description = "Nome do perfil", example = "Maria Silva")
         @Name String name,
+        @Schema(description = "Nick único do perfil", example = "maria.silva")
+        @Nick String nick,
         @Schema(description = "Descrição opcional do perfil", example = "Uma pessoa criativa e dedicada.")
         @Description String description,
         @Schema(description = "Data de nascimento (idade mínima configurável no servidor)", example = "1988-01-10")
@@ -40,7 +43,7 @@ public record UpdateProfileRequest(
 
     public UpdateProfileCommand toCommand(final UUID id, final String address) {
         return new UpdateProfileCommand(
-                id, Profile.Type.parse(type), name, description, birthday, twoFactor, password, address);
+                id, Profile.Type.parse(type), name, nick, description, birthday, twoFactor, password, address);
     }
 
 }

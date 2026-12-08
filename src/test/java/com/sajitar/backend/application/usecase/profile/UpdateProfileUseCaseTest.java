@@ -27,6 +27,7 @@ import com.sajitar.backend.application.command.profile.UpdateProfileCommand;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.TooManyAttemptsException;
 import com.sajitar.backend.domain.model.checker.Checker;
@@ -109,6 +110,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -151,6 +153,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.MASTER,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -174,6 +177,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.MASTER,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -194,6 +198,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.WRITER,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -214,6 +219,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -236,6 +242,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -257,6 +264,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -277,6 +285,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 "Nova descricao",
                 existing.birthday(),
                 false);
@@ -296,6 +305,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday().minusYears(1),
                 false);
@@ -315,6 +325,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.MASTER,
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -335,6 +346,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.MASTER,
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -354,6 +366,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -372,6 +385,7 @@ class UpdateProfileUseCaseTest {
                 ProfileUseCaseFixture.ID,
                 null,
                 ProfileUseCaseFixture.NAME,
+                ProfileUseCaseFixture.NICK,
                 ProfileUseCaseFixture.DESCRIPTION,
                 ProfileUseCaseFixture.BIRTHDAY,
                 false);
@@ -391,6 +405,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -412,6 +427,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -436,6 +452,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -456,6 +473,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -476,6 +494,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -526,6 +545,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true);
@@ -547,6 +567,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -567,6 +588,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -604,6 +626,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.READER,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false);
@@ -626,6 +649,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 existing.type(),
                 "Nome Atualizado",
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 false,
@@ -669,6 +693,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 Profile.Type.MASTER,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 true,
@@ -764,6 +789,158 @@ class UpdateProfileUseCaseTest {
         assertThat(((TooManyAttemptsException) thrown).retryAfterSeconds()).isEqualTo(9L);
     }
 
+    @Test
+    @DisplayName("Dono grava nick livre e mantém e-mail, senha e termId")
+    void ownerSavesFreeNick() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                existing.type(),
+                existing.name(),
+                "ada.lovelace",
+                existing.description(),
+                existing.birthday(),
+                false);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findByNick("ada.lovelace")).thenReturn(Optional.empty());
+        when(profiles.save(any(Profile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var saved = useCase.execute(command, existing.id());
+
+        assertThat(saved.nick()).isEqualTo("ada.lovelace");
+        assertThat(saved.email()).isEqualTo(existing.email());
+        assertThat(saved.password()).isEqualTo(existing.password());
+        assertThat(saved.termId()).isEqualTo(existing.termId());
+    }
+
+    @Test
+    @DisplayName("Nick igual ao vigente não consulta unicidade")
+    void unchangedNickDoesNotLookUp() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                existing.type(),
+                existing.name(),
+                existing.nick(),
+                existing.description(),
+                existing.birthday(),
+                false);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.save(any(Profile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        useCase.execute(command, existing.id());
+
+        verify(profiles, never()).findByNick(any());
+    }
+
+    @Test
+    @DisplayName("Dono com nick já registrado recebe 409")
+    void ownerNickAlreadyRegistered() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                existing.type(),
+                existing.name(),
+                "ada.lovelace",
+                existing.description(),
+                existing.birthday(),
+                false);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findByNick("ada.lovelace")).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(ProfileUseCaseFixture.VIEWER_ID)));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, existing.id()));
+
+        assertThat(thrown).isInstanceOf(NickAlreadyRegisteredException.class);
+        verify(profiles, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Caller alheio com nick diferente recebe 403 antes do 409")
+    void foreignNickChangeIsForbiddenBeforeConflict() {
+        final var existing = ProfileUseCaseFixture.persistedProfile();
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                existing.type(),
+                existing.name(),
+                "ada.lovelace",
+                existing.description(),
+                existing.birthday(),
+                false);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, ProfileUseCaseFixture.VIEWER_ID));
+
+        assertThat(thrown).isInstanceOf(ForbiddenProfileUpdateException.class);
+        verify(profiles, never()).findByNick(any());
+        verify(profiles, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Quem não é MASTER recebe 403 de type antes do 409 de nick")
+    void typeForbiddenBeforeNickConflict() {
+        final var existing = ProfileUseCaseFixture.persistedProfile().withTwoFactor(true);
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                Profile.Type.MASTER,
+                existing.name(),
+                "ada.lovelace",
+                existing.description(),
+                existing.birthday(),
+                true,
+                ProfileUseCaseFixture.PASSWORD,
+                ProfileUseCaseFixture.ADDRESS);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, existing.id()));
+
+        assertThat(thrown).isInstanceOf(ForbiddenProfileTypeException.class);
+        verify(profiles, never()).findByNick(any());
+    }
+
+    @Test
+    @DisplayName("Senha errada na fronteira MASTER vem antes do 409 de nick")
+    void wrongPasswordBeforeNickConflict() {
+        final var existing = ProfileUseCaseFixture.persistedMaster(ProfileUseCaseFixture.ID);
+        final var command = new UpdateProfileCommand(
+                existing.id(),
+                Profile.Type.READER,
+                existing.name(),
+                "ada.lovelace",
+                existing.description(),
+                existing.birthday(),
+                true,
+                ProfileUseCaseFixture.PASSWORD,
+                ProfileUseCaseFixture.ADDRESS);
+        when(profiles.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(attempts.register(AttemptScope.CREDENTIALS, ProfileUseCaseFixture.ADDRESS)).thenReturn(Optional.empty());
+        when(attempts.register(AttemptScope.CREDENTIALS, existing.email())).thenReturn(Optional.empty());
+        when(passwordHasher.matches(ProfileUseCaseFixture.PASSWORD, existing.password())).thenReturn(false);
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, existing.id()));
+
+        assertThat(thrown).isInstanceOf(InvalidCredentialsException.class);
+        verify(profiles, never()).findByNick(any());
+    }
+
+    @Test
+    @DisplayName("Nick inválido no PUT não consulta o repositório")
+    void invalidNickDoesNotTouchRepository() {
+        final var command = new UpdateProfileCommand(
+                ProfileUseCaseFixture.ID,
+                Profile.Type.READER,
+                ProfileUseCaseFixture.NAME,
+                "Ada",
+                ProfileUseCaseFixture.DESCRIPTION,
+                ProfileUseCaseFixture.BIRTHDAY,
+                false);
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, ProfileUseCaseFixture.ID));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        verify(profiles, never()).findById(any());
+        verify(profiles, never()).findByNick(any());
+    }
+
     private void allowCallerPassword(final Profile viewer) {
         when(attempts.register(AttemptScope.CREDENTIALS, ProfileUseCaseFixture.ADDRESS)).thenReturn(Optional.empty());
         when(attempts.register(AttemptScope.CREDENTIALS, viewer.email())).thenReturn(Optional.empty());
@@ -778,6 +955,7 @@ class UpdateProfileUseCaseTest {
                 existing.id(),
                 type,
                 existing.name(),
+                existing.nick(),
                 existing.description(),
                 existing.birthday(),
                 twoFactor,

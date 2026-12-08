@@ -1244,18 +1244,20 @@ class TokenControllerIntegrationTest {
 	}
 
 	private UUID createProfile(final String email) throws Exception {
+		final var nick = email.substring(0, email.indexOf('@')).replaceAll("[^a-z0-9._]", "");
 		final MvcResult created = mockMvc.perform(post(Routes.PROFILE)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{
 						  "type": "READER",
 						  "name": "Zaida Tokens",
+						  "nick": "%s",
 						  "description": "Perfil para os testes de /tokens.",
 						  "birthday": "1990-01-01",
 						  "email": "%s",
 						  "password": "%s"
 						}
-						""".formatted(email, PASSWORD))
+						""".formatted(nick, email, PASSWORD))
 				.accept(MediaType.APPLICATION_JSON))
 				.andExpect(status().isOk())
 				.andReturn();

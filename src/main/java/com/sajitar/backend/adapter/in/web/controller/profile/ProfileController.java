@@ -24,6 +24,7 @@ import com.sajitar.backend.adapter.in.web.controller.token.RequestOrigins;
 import com.sajitar.backend.application.command.profile.RequestChangeEmailCommand;
 import com.sajitar.backend.application.command.profile.RequestProfileDeletionCommand;
 import com.sajitar.backend.application.query.profile.ListProfilesQuery;
+import com.sajitar.backend.application.query.profile.NickCursor;
 import com.sajitar.backend.application.query.profile.ProfileCursor;
 import com.sajitar.backend.application.usecase.profile.ChangeEmailUseCase;
 import com.sajitar.backend.application.usecase.profile.ChangeOwnPasswordUseCase;
@@ -184,27 +185,46 @@ public class ProfileController implements ProfileApi {
     }
 
     @Override
-    public ResponseEntity<ProfilePageResponse> getProfiles(
+    public ResponseEntity<?> getProfiles(
             final String name,
+            final String nick,
+            final Boolean exact,
             final String type,
             final Boolean verified,
             final String lastSeenName,
+            final String lastSeenNick,
             final UUID lastSeenId,
             final int limit,
             final boolean reverse,
             final Session session) {
-        final var cursor = hasText(lastSeenName) && lastSeenId != null
+        final var nameText = hasText(name) ? name : null;
+        final var nickText = hasText(nick) ? nick : null;
+        final var exactSearch = Boolean.TRUE.equals(exact);
+        final var nickSearch = nickText != null && nameText == null && !exactSearch;
+        final var cursor = !nickSearch && !exactSearch && hasText(lastSeenName) && lastSeenId != null
                 ? new ProfileCursor(lastSeenName, lastSeenId)
+                : null;
+        final var nickCursor = nickSearch && hasText(lastSeenNick) && lastSeenId != null
+                ? new NickCursor(lastSeenNick, lastSeenId)
                 : null;
         final var page = listProfiles.execute(new ListProfilesQuery(
                 limit,
                 reverse,
-                hasText(name) ? name : null,
+                nameText,
+                nickText,
+                exact,
                 hasText(type) ? Profile.Type.parse(type) : null,
                 verified,
                 cursor,
+                nickCursor,
                 session.profileId()));
-        return page.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(ProfilePageResponse.from(page));
+        if (page.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (exactSearch) {
+            return ResponseEntity.ok(ProfileSummaryResponse.from(page.content().getFirst()));
+        }
+        return ResponseEntity.ok(ProfilePageResponse.from(page));
     }
 
 }

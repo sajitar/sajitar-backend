@@ -74,6 +74,7 @@ public class ChangeEmailUseCase {
                 profile.id(),
                 profile.type(),
                 profile.name(),
+                profile.nick(),
                 profile.description(),
                 profile.birthday(),
                 found.payload(),

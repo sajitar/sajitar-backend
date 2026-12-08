@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.sajitar.backend.application.Constraints;
 import com.sajitar.backend.application.command.profile.PatchProfileCommand;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
@@ -28,6 +29,7 @@ import com.sajitar.backend.domain.validation.profile.Birthday;
 import com.sajitar.backend.domain.validation.profile.Description;
 import com.sajitar.backend.domain.validation.profile.MasterRequiresTwoFactor;
 import com.sajitar.backend.domain.validation.profile.Name;
+import com.sajitar.backend.domain.validation.profile.Nick;
 import com.sajitar.backend.domain.validation.profile.Password;
 import com.sajitar.backend.domain.validation.profile.TwoFactor;
 
@@ -54,17 +56,22 @@ public class PatchProfileUseCase {
         final var existing = profiles.findById(command.id()).orElseThrow(ProfileNotFoundException::new);
         final var type = command.type() == null ? existing.type() : command.type();
         final var name = command.name().orElse(existing.name());
+        final var nick = command.nick().orElse(existing.nick());
         final var description = command.description().orElse(existing.description());
         final var birthday = command.birthday().orElse(existing.birthday());
         final var twoFactor = command.twoFactor().orElse(existing.twoFactor());
-        requireOwnerWhenAttributesChange(viewerProfileId, existing, name, description, birthday, twoFactor);
+        requireOwnerWhenAttributesChange(viewerProfileId, existing, name, nick, description, birthday, twoFactor);
         final var viewer = requireMasterWhenTypeChanges(viewerProfileId, existing.type(), type);
         MasterRequiresTwoFactor.Validation.validate(type, twoFactor);
         requireCallerPasswordWhenMasterBoundary(viewer, existing.type(), type, command.password(), command.address());
+        if (!Objects.equals(nick, existing.nick()) && profiles.findByNick(nick).isPresent()) {
+            throw new NickAlreadyRegisteredException();
+        }
         final var saved = profiles.save(new Profile(
                 existing.id(),
                 type,
                 name,
+                nick,
                 description,
                 birthday,
                 existing.email(),
@@ -79,10 +86,12 @@ public class PatchProfileUseCase {
             final UUID viewerProfileId,
             final Profile existing,
             final String name,
+            final String nick,
             final String description,
             final LocalDate birthday,
             final boolean twoFactor) {
         final var ownerOnlyChanged = !Objects.equals(name, existing.name())
+                || !Objects.equals(nick, existing.nick())
                 || !Objects.equals(description, existing.description())
                 || !Objects.equals(birthday, existing.birthday());
         final var twoFactorChanged = twoFactor != existing.twoFactor();
@@ -164,6 +173,9 @@ public class PatchProfileUseCase {
     private static void validatePresentFields(final PatchProfileCommand command, final Validator validator) {
         if (command.name().isPresent()) {
             Name.Validation.validate(validator, command.name().orElse(null));
+        }
+        if (command.nick().isPresent()) {
+            Nick.Validation.validate(validator, command.nick().orElse(null));
         }
         if (command.description().isPresent()) {
             Description.Validation.validate(validator, command.description().orElse(null));

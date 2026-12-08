@@ -36,6 +36,11 @@ class ProfilePersistenceAdapter implements ProfileRepository {
     }
 
     @Override
+    public Optional<Profile> findByNick(final String nick) {
+        return jpa.findByNick(nick).map(ProfilePersistenceMapper::toDomain);
+    }
+
+    @Override
     public List<UUID> findUnverifiedCreatedBefore(final Instant cutoff) {
         return jpa.findUnverifiedCreatedBefore(
                 Checker.Type.VERIFY_EMAIL.name(),
@@ -63,6 +68,35 @@ class ProfilePersistenceAdapter implements ProfileRepository {
         final var filteredType = unfilteredType ? unfilteredType() : criteria.type().name();
         final var unfilteredVerified = criteria.verified() == null;
         final var verifiedFilter = Boolean.TRUE.equals(criteria.verified());
+        if (criteria.hasNickFilter()) {
+            return criteria.reverse()
+                    ? jpa.countForFindByNickContainingDescendingAfter(
+                            criteria.lastSeenNick(),
+                            criteria.lastSeenId(),
+                            criteria.nickContains(),
+                            includeUnverified,
+                            verifyEmail,
+                            includeReaders,
+                            reader,
+                            viewerId,
+                            unfilteredType,
+                            filteredType,
+                            unfilteredVerified,
+                            verifiedFilter)
+                    : jpa.countForFindByNickContainingAscendingAfter(
+                            criteria.lastSeenNick(),
+                            criteria.lastSeenId(),
+                            criteria.nickContains(),
+                            includeUnverified,
+                            verifyEmail,
+                            includeReaders,
+                            reader,
+                            viewerId,
+                            unfilteredType,
+                            filteredType,
+                            unfilteredVerified,
+                            verifiedFilter);
+        }
         if (criteria.hasNameFilter()) {
             return criteria.reverse()
                     ? jpa.countForFindByNameContainingIgnoreCaseDescendingAfter(
@@ -129,6 +163,77 @@ class ProfilePersistenceAdapter implements ProfileRepository {
         final var filteredType = unfilteredType ? unfilteredType() : criteria.type().name();
         final var unfilteredVerified = criteria.verified() == null;
         final var verifiedFilter = Boolean.TRUE.equals(criteria.verified());
+        if (criteria.exact()) {
+            return jpa.findByNickEqual(
+                    criteria.nickContains(),
+                    includeUnverified,
+                    verifyEmail,
+                    includeReaders,
+                    reader,
+                    viewerId,
+                    unfilteredType,
+                    filteredType,
+                    unfilteredVerified,
+                    verifiedFilter);
+        }
+        if (criteria.hasNickFilter()) {
+            if (criteria.hasNickCursor()) {
+                return criteria.reverse()
+                        ? jpa.findByNickContainingDescendingAfter(
+                                criteria.limit(),
+                                criteria.lastSeenNick(),
+                                criteria.lastSeenId(),
+                                criteria.nickContains(),
+                                includeUnverified,
+                                verifyEmail,
+                                includeReaders,
+                                reader,
+                                viewerId,
+                                unfilteredType,
+                                filteredType,
+                                unfilteredVerified,
+                                verifiedFilter)
+                        : jpa.findByNickContainingAscendingAfter(
+                                criteria.limit(),
+                                criteria.lastSeenNick(),
+                                criteria.lastSeenId(),
+                                criteria.nickContains(),
+                                includeUnverified,
+                                verifyEmail,
+                                includeReaders,
+                                reader,
+                                viewerId,
+                                unfilteredType,
+                                filteredType,
+                                unfilteredVerified,
+                                verifiedFilter);
+            }
+            return criteria.reverse()
+                    ? jpa.findByNickContainingDescending(
+                            criteria.limit(),
+                            criteria.nickContains(),
+                            includeUnverified,
+                            verifyEmail,
+                            includeReaders,
+                            reader,
+                            viewerId,
+                            unfilteredType,
+                            filteredType,
+                            unfilteredVerified,
+                            verifiedFilter)
+                    : jpa.findByNickContainingAscending(
+                            criteria.limit(),
+                            criteria.nickContains(),
+                            includeUnverified,
+                            verifyEmail,
+                            includeReaders,
+                            reader,
+                            viewerId,
+                            unfilteredType,
+                            filteredType,
+                            unfilteredVerified,
+                            verifiedFilter);
+        }
         if (criteria.hasNameFilter()) {
             if (criteria.hasCursor()) {
                 return criteria.reverse()

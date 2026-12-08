@@ -45,6 +45,8 @@ public class ProfileJpaEntity implements Serializable {
 
     private String name;
 
+    private String nick;
+
     private String description;
 
     private LocalDate birthday;

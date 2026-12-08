@@ -15,6 +15,8 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
 
     Optional<ProfileJpaEntity> findByEmail(String email);
 
+    Optional<ProfileJpaEntity> findByNick(String nick);
+
     @Query(nativeQuery = true, value = """
             select p.id from profile p
             inner join checker c on c.profile_id = p.id and c.type = CAST(:verifyEmail AS checker_type)
@@ -337,6 +339,187 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
             final @Param("lastSeenName") String lastSeenName,
             final @Param("lastSeenId") UUID lastSeenId,
             final @Param("name") String name,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select * from profile
+            where nick = purify(:nick)
+            and (:includeUnverified or not exists (
+                select 1 from checker c
+                where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+            ))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            """)
+    List<ProfileJpaEntity> findByNickEqual(
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select * from profile
+            where
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            order by (nick, id) asc
+            limit :limit
+            """)
+    List<ProfileJpaEntity> findByNickContainingAscending(
+            final @Param("limit") int limit,
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select * from profile
+            where
+                (nick, id) > (purify(:lastSeenNick), :lastSeenId)
+                and
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            order by (nick, id) asc
+            limit :limit
+            """)
+    List<ProfileJpaEntity> findByNickContainingAscendingAfter(
+            final @Param("limit") int limit,
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select * from profile
+            where
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            order by (nick, id) desc
+            limit :limit
+            """)
+    List<ProfileJpaEntity> findByNickContainingDescending(
+            final @Param("limit") int limit,
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select * from profile
+            where
+                (nick, id) < (purify(:lastSeenNick), :lastSeenId)
+                and
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            order by (nick, id) desc
+            limit :limit
+            """)
+    List<ProfileJpaEntity> findByNickContainingDescendingAfter(
+            final @Param("limit") int limit,
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select count(*) from profile
+            where
+                (nick, id) > (purify(:lastSeenNick), :lastSeenId)
+                and
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            """)
+    long countForFindByNickContainingAscendingAfter(
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("nick") String nick,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("verifyEmail") String verifyEmail,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("reader") String reader,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("unfilteredType") boolean unfilteredType,
+            final @Param("type") String type,
+            final @Param("unfilteredVerified") boolean unfilteredVerified,
+            final @Param("verified") boolean verified);
+
+    @Query(nativeQuery = true, value = """
+            select count(*) from profile
+            where
+                (nick, id) < (purify(:lastSeenNick), :lastSeenId)
+                and
+                nick like '%' || purify(:nick) || '%'
+                and (:includeUnverified or not exists (
+                    select 1 from checker c
+                    where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
+                ))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            """)
+    long countForFindByNickContainingDescendingAfter(
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("nick") String nick,
             final @Param("includeUnverified") boolean includeUnverified,
             final @Param("verifyEmail") String verifyEmail,
             final @Param("includeReaders") boolean includeReaders,

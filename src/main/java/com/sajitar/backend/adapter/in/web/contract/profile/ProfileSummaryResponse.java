@@ -14,11 +14,13 @@ public record ProfileSummaryResponse(
         Profile.Type type,
         @Schema(description = "Nome do perfil", example = "Maria Silva")
         String name,
+        @Schema(description = "Nick único do perfil", example = "maria.silva")
+        String nick,
         @Schema(description = "Descrição do perfil", example = "Uma pessoa criativa e dedicada.")
         String description) {
 
     public static ProfileSummaryResponse from(final Profile profile) {
-        return new ProfileSummaryResponse(profile.id(), profile.type(), profile.name(), profile.description());
+        return new ProfileSummaryResponse(profile.id(), profile.type(), profile.name(), profile.nick(), profile.description());
     }
 
 }

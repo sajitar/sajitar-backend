@@ -48,6 +48,7 @@ final class TokenUseCaseFixture {
                 PROFILE_ID,
                 Profile.Type.READER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 EMAIL,

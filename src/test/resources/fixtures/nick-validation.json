@@ -1,0 +1,70 @@
+{
+  "valid": [
+    {
+      "nick": "ada",
+      "failureDescription": "Nick simples deveria passar na validação"
+    },
+    {
+      "nick": "ada1",
+      "failureDescription": "Nick com dígito deveria passar na validação"
+    },
+    {
+      "nick": "ada.lovelace",
+      "failureDescription": "Nick com ponto deveria passar na validação"
+    },
+    {
+      "nick": "ada_lovelace",
+      "failureDescription": "Nick com underscore deveria passar na validação"
+    },
+    {
+      "nick": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "failureDescription": "Nick com exatamente 30 caracteres deveria passar na validação"
+    }
+  ],
+  "invalidPattern": [
+    {
+      "nick": "",
+      "failureDescription": "Texto vazio deveria ser rejeitado pela expressão do nick"
+    },
+    {
+      "nick": "Ada",
+      "failureDescription": "Letra maiúscula deveria ser rejeitada pela expressão do nick"
+    },
+    {
+      "nick": "ada-1",
+      "failureDescription": "Hífen deveria ser rejeitado pela expressão do nick"
+    },
+    {
+      "nick": "ada lovelace",
+      "failureDescription": "Espaço deveria ser rejeitado pela expressão do nick"
+    }
+  ],
+  "rejectedNullOrBlank": [
+    {
+      "nick": null,
+      "failureDescription": "Valor null deveria produzir violação de @NotNull"
+    }
+  ],
+  "nickPatternViolation": {
+    "sampleInvalidValue": "Ada",
+    "expectedMessage": "must be a well-formed nick",
+    "expectedPropertyPath": "nick",
+    "failureDescriptions": {
+      "violationCount": "Nick fora da expressão deveria gerar exatamente uma violação",
+      "constraintAnnotation": "A violação de formato deveria vir do constraint jakarta.validation.constraints.Pattern",
+      "message": "A mensagem deveria ser a mensagem do @Pattern do nick",
+      "propertyPath": "O caminho deveria apontar para o campo nick em Nick.Validation"
+    }
+  },
+  "nickSizeViolation": {
+    "sampleInvalidValue": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expectedMessage": "must contain at most 30 characters",
+    "expectedPropertyPath": "nick",
+    "failureDescriptions": {
+      "violationCount": "Nick com 31 caracteres deveria gerar exatamente uma violação de tamanho",
+      "constraintAnnotation": "A violação deveria vir do constraint jakarta.validation.constraints.Size",
+      "message": "A mensagem deveria ser a mensagem do @Size do nick",
+      "propertyPath": "O caminho deveria apontar para o campo nick em Nick.Validation"
+    }
+  }
+}

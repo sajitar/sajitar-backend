@@ -12,6 +12,7 @@ public record PatchProfileCommand(
         @NotNull UUID id,
         Profile.Type type,
         PatchValue<String> name,
+        PatchValue<String> nick,
         PatchValue<String> description,
         PatchValue<LocalDate> birthday,
         PatchValue<Boolean> twoFactor,
@@ -20,6 +21,7 @@ public record PatchProfileCommand(
 
     public PatchProfileCommand {
         name = name == null ? PatchValue.absent() : name;
+        nick = nick == null ? PatchValue.absent() : nick;
         description = description == null ? PatchValue.absent() : description;
         birthday = birthday == null ? PatchValue.absent() : birthday;
         twoFactor = twoFactor == null ? PatchValue.absent() : twoFactor;
@@ -32,7 +34,7 @@ public record PatchProfileCommand(
             final PatchValue<String> description,
             final PatchValue<LocalDate> birthday,
             final PatchValue<Boolean> twoFactor) {
-        this(id, type, name, description, birthday, twoFactor, null, null);
+        this(id, type, name, null, description, birthday, twoFactor, null, null);
     }
 
 }

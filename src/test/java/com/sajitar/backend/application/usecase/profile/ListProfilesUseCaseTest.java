@@ -21,8 +21,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.sajitar.backend.application.query.profile.ListProfilesQuery;
+import com.sajitar.backend.application.query.profile.NickCursor;
 import com.sajitar.backend.application.query.profile.ProfileCursor;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
+import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileVerifiedException;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.profile.ProfilePageCriteria;
@@ -284,11 +286,197 @@ class ListProfilesUseCaseTest {
     @DisplayName("viewer nulo: não chama o repositório")
     void doesNotCallRepositoryWhenViewerIsNull() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new ListProfilesQuery(10, false, null, null, null, null, null)));
+                () -> useCase.execute(new ListProfilesQuery(10, false, null, null, null, null, null, null, null, null)));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findPage(any());
         verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("name com nick responde 400 antes do repositório")
+    void nameWithNickIsRejectedBeforeRepository() {
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                10, false, "Silva", "ada", false, Profile.Type.MASTER, null, null, null, VIEWER)));
+
+        assertThat(thrown).isInstanceOf(InvalidProfileSearchException.class);
+        assertThat(((InvalidProfileSearchException) thrown).content())
+                .containsEntry("nick", List.of("validation.nick.excluded-by-name"));
+        verify(profiles, never()).findById(any());
+        verify(profiles, never()).findPage(any());
+    }
+
+    @Test
+    @DisplayName("name com exact=true responde 400 antes do repositório")
+    void nameWithExactIsRejectedBeforeRepository() {
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                10, false, "Silva", null, true, null, null, null, null, VIEWER)));
+
+        assertThat(thrown).isInstanceOf(InvalidProfileSearchException.class);
+        assertThat(((InvalidProfileSearchException) thrown).content())
+                .containsEntry("exact", List.of("validation.exact.excluded-by-name"));
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("exact=true sem nick utilizável responde 400")
+    void exactWithoutNickIsRejected() {
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                10, false, null, "   ", true, null, null, null, null, VIEWER)));
+
+        assertThat(thrown).isInstanceOf(InvalidProfileSearchException.class);
+        assertThat(((InvalidProfileSearchException) thrown).content())
+                .containsEntry("nick", List.of("validation.nick.required"));
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("limit inválido com exact=true não chama o repositório")
+    void invalidLimitWithExactDoesNotCallRepository() {
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                0, false, null, "ada", true, null, null, null, null, VIEWER)));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        verify(profiles, never()).findById(any());
+        verify(profiles, never()).findPage(any());
+    }
+
+    @Test
+    @DisplayName("lastSeenNick inválido no cursor completo não chama o repositório")
+    void invalidNickCursorDoesNotCallRepository() {
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                10,
+                false,
+                null,
+                "ada",
+                false,
+                null,
+                null,
+                null,
+                new NickCursor("Ada", ProfileUseCaseFixture.ID),
+                VIEWER)));
+
+        assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
+        assertThat(violation.getPropertyPath().toString()).contains("lastSeenNick");
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("exact=false com name segue a lista por nome")
+    void exactFalseWithNameKeepsNameSearch() {
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedProfile().withId(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of());
+
+        useCase.execute(new ListProfilesQuery(10, false, "Silva", null, false, null, null, null, null, VIEWER));
+
+        final var captor = ArgumentCaptor.forClass(ProfilePageCriteria.class);
+        verify(profiles).findPage(captor.capture());
+        assertThat(captor.getValue().hasNameFilter()).isTrue();
+        assertThat(captor.getValue().exact()).isFalse();
+        assertThat(captor.getValue().hasNickFilter()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Busca por trecho conta a página por nick e id")
+    void nickFragmentCountsByNick() {
+        final var first = ProfileUseCaseFixture.persistedProfile().withNick("ada");
+        final var last = first.withId(UUID.fromString("550e8400-e29b-41d4-a716-446655440001")).withNick("ada.z");
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of(first, last));
+        when(profiles.countAfterCursor(any(ProfilePageCriteria.class))).thenReturn(4L, 7L);
+
+        final var page = useCase.execute(new ListProfilesQuery(
+                10, false, null, "ada", false, null, null, null, new NickCursor(first.nick(), first.id()), VIEWER));
+
+        assertThat(page.followingElements()).isEqualTo(4L);
+        assertThat(page.precedingElements()).isEqualTo(7L);
+        assertThat(page.reverse()).isFalse();
+        final var captor = ArgumentCaptor.forClass(ProfilePageCriteria.class);
+        verify(profiles, org.mockito.Mockito.times(2)).countAfterCursor(captor.capture());
+        assertThat(captor.getAllValues().get(0).lastSeenNick()).isEqualTo(last.nick());
+        assertThat(captor.getAllValues().get(1).lastSeenNick()).isEqualTo(first.nick());
+    }
+
+    @Test
+    @DisplayName("Busca por trecho invertida conta o cursor no sentido oposto")
+    void nickFragmentReverseCountsOppositeCursor() {
+        final var first = ProfileUseCaseFixture.persistedProfile().withNick("ada.z");
+        final var last = first.withId(UUID.fromString("550e8400-e29b-41d4-a716-446655440001")).withNick("ada");
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of(first, last));
+        when(profiles.countAfterCursor(any(ProfilePageCriteria.class))).thenReturn(3L, 5L);
+
+        final var page = useCase.execute(new ListProfilesQuery(
+                10, true, null, "ada", false, null, null, null, new NickCursor(first.nick(), first.id()), VIEWER));
+
+        assertThat(page.followingElements()).isEqualTo(3L);
+        assertThat(page.precedingElements()).isEqualTo(5L);
+        assertThat(page.reverse()).isTrue();
+        final var captor = ArgumentCaptor.forClass(ProfilePageCriteria.class);
+        verify(profiles, org.mockito.Mockito.times(2)).countAfterCursor(captor.capture());
+        assertThat(captor.getAllValues().get(0).reverse()).isTrue();
+        assertThat(captor.getAllValues().get(1).reverse()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Busca por trecho sem cursor deixa preceding em 0")
+    void nickFragmentWithoutCursorHasZeroPreceding() {
+        final var only = ProfileUseCaseFixture.persistedProfile().withNick("ada");
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of(only));
+        when(profiles.countAfterCursor(any(ProfilePageCriteria.class))).thenReturn(2L);
+
+        final var page = useCase.execute(new ListProfilesQuery(
+                10, true, null, "ada", null, null, null, null, null, VIEWER));
+
+        assertThat(page.precedingElements()).isZero();
+        assertThat(page.followingElements()).isEqualTo(2L);
+        assertThat(page.reverse()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Busca exata devolve um item com contagens 0 e reverse falso")
+    void exactSearchReturnsSinglePage() {
+        final var found = ProfileUseCaseFixture.persistedProfile().withNick("ada");
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of(found));
+
+        final var page = useCase.execute(new ListProfilesQuery(
+                10, true, null, "ada", true, null, null, null, null, VIEWER));
+
+        assertThat(page.content()).containsExactly(found);
+        assertThat(page.precedingElements()).isZero();
+        assertThat(page.followingElements()).isZero();
+        assertThat(page.reverse()).isFalse();
+        verify(profiles, never()).countAfterCursor(any());
+    }
+
+    @Test
+    @DisplayName("Busca exata vazia responde página vazia com reverse falso")
+    void exactSearchEmptyPageIsNotReversed() {
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
+        when(profiles.findPage(any(ProfilePageCriteria.class))).thenReturn(List.of());
+
+        final var page = useCase.execute(new ListProfilesQuery(
+                10, true, null, "ada", true, null, null, null, null, VIEWER));
+
+        assertThat(page.isEmpty()).isTrue();
+        assertThat(page.reverse()).isFalse();
+        verify(profiles, never()).countAfterCursor(any());
+    }
+
+    @Test
+    @DisplayName("Quem não é MASTER com busca por nick e type recebe 403")
+    void nonMasterNickSearchWithTypeIsForbidden() {
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(
+                ProfileUseCaseFixture.persistedProfile().withId(VIEWER).withType(Profile.Type.WRITER)));
+
+        final var thrown = catchThrowable(() -> useCase.execute(new ListProfilesQuery(
+                10, false, null, "ada", false, Profile.Type.READER, null, null, null, VIEWER)));
+
+        assertThat(thrown).isInstanceOf(ForbiddenProfileTypeException.class);
+        verify(profiles, never()).findPage(any());
     }
 
     private static ListProfilesQuery query(
@@ -296,7 +484,7 @@ class ListProfilesUseCaseTest {
             final Boolean reverse,
             final String name,
             final ProfileCursor cursor) {
-        return new ListProfilesQuery(limit, reverse, name, null, null, cursor, VIEWER);
+        return new ListProfilesQuery(limit, reverse, name, null, null, null, null, cursor, null, VIEWER);
     }
 
     private static ListProfilesQuery query(
@@ -305,7 +493,7 @@ class ListProfilesUseCaseTest {
             final String name,
             final Profile.Type type,
             final ProfileCursor cursor) {
-        return new ListProfilesQuery(limit, reverse, name, type, null, cursor, VIEWER);
+        return new ListProfilesQuery(limit, reverse, name, null, null, type, null, cursor, null, VIEWER);
     }
 
     private static ListProfilesQuery query(
@@ -315,7 +503,7 @@ class ListProfilesUseCaseTest {
             final Profile.Type type,
             final Boolean verified,
             final ProfileCursor cursor) {
-        return new ListProfilesQuery(limit, reverse, name, type, verified, cursor, VIEWER);
+        return new ListProfilesQuery(limit, reverse, name, null, null, type, verified, cursor, null, VIEWER);
     }
 
 }

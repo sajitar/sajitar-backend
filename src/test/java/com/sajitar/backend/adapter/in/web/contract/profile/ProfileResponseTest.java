@@ -24,6 +24,7 @@ class ProfileResponseTest {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 Profile.Type.WRITER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -36,6 +37,7 @@ class ProfileResponseTest {
         assertThat(response.id()).isEqualTo(profile.id());
         assertThat(response.type()).isEqualTo(profile.type());
         assertThat(response.name()).isEqualTo(profile.name());
+        assertThat(response.nick()).isEqualTo(profile.nick());
         assertThat(response.description()).isEqualTo(profile.description());
     }
 
@@ -46,6 +48,7 @@ class ProfileResponseTest {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 Profile.Type.WRITER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -58,6 +61,7 @@ class ProfileResponseTest {
         assertThat(response.id()).isEqualTo(profile.id());
         assertThat(response.type()).isEqualTo(profile.type());
         assertThat(response.name()).isEqualTo(profile.name());
+        assertThat(response.nick()).isEqualTo(profile.nick());
         assertThat(response.description()).isEqualTo(profile.description());
         assertThat(response.birthday()).isEqualTo(profile.birthday());
         assertThat(response.email()).isEqualTo(profile.email());
@@ -73,6 +77,7 @@ class ProfileResponseTest {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 Profile.Type.WRITER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -83,6 +88,7 @@ class ProfileResponseTest {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 Profile.Type.READER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -102,6 +108,7 @@ class ProfileResponseTest {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 Profile.Type.WRITER,
                 "Maria Silva",
+                "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
@@ -113,6 +120,7 @@ class ProfileResponseTest {
         assertThat(response.content().getFirst().id()).isEqualTo(profile.id());
         assertThat(response.content().getFirst().type()).isEqualTo(profile.type());
         assertThat(response.content().getFirst().name()).isEqualTo(profile.name());
+        assertThat(response.content().getFirst().nick()).isEqualTo(profile.nick());
         assertThat(response.content().getFirst().description()).isEqualTo(profile.description());
         assertThat(response.precedingElements()).isEqualTo(1);
         assertThat(response.followingElements()).isEqualTo(2);
@@ -124,13 +132,14 @@ class ProfileResponseTest {
     void updateProfileRequestIgnoresUnknownEmail() {
         final var request = JsonMapper.builder().build().readValue(
                 """
-                        {"type":"MASTER","name":"Maria Silva","description":"Uma pessoa criativa e dedicada.","birthday":"1988-01-10","twoFactor":true,"email":"bruno@example.com"}
+                        {"type":"MASTER","name":"Maria Silva","nick":"maria.silva","description":"Uma pessoa criativa e dedicada.","birthday":"1988-01-10","twoFactor":true,"email":"bruno@example.com"}
                         """,
                 UpdateProfileRequest.class);
 
         final var command = request.toCommand(
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"), "203.0.113.10");
         assertThat(command.name()).isEqualTo("Maria Silva");
+        assertThat(command.nick()).isEqualTo("maria.silva");
         assertThat(command.type()).isEqualTo(Profile.Type.MASTER);
         assertThat(command.description()).isEqualTo("Uma pessoa criativa e dedicada.");
         assertThat(command.birthday()).isEqualTo(LocalDate.parse("1988-01-10"));
@@ -144,7 +153,7 @@ class ProfileResponseTest {
     void updateProfileRequestMapsPasswordAndAddress() {
         final var request = JsonMapper.builder().build().readValue(
                 """
-                        {"type":"WRITER","name":"Maria Silva","description":"Uma pessoa criativa e dedicada.","birthday":"1988-01-10","twoFactor":false,"password":"senhaSegura1"}
+                        {"type":"WRITER","name":"Maria Silva","nick":"maria.silva","description":"Uma pessoa criativa e dedicada.","birthday":"1988-01-10","twoFactor":false,"password":"senhaSegura1"}
                         """,
                 UpdateProfileRequest.class);
 

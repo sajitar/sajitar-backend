@@ -10,6 +10,7 @@ import com.sajitar.backend.domain.validation.profile.Birthday;
 import com.sajitar.backend.domain.validation.profile.Description;
 import com.sajitar.backend.domain.validation.profile.Email;
 import com.sajitar.backend.domain.validation.profile.Name;
+import com.sajitar.backend.domain.validation.profile.Nick;
 import com.sajitar.backend.domain.validation.profile.Password;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,6 +26,8 @@ public record CreateProfileRequest(
         String type,
         @Schema(description = "Nome do perfil", example = "Maria Silva")
         @Name String name,
+        @Schema(description = "Nick único do perfil", example = "maria.silva")
+        @Nick String nick,
         @Schema(description = "Descrição opcional do perfil", example = "Uma pessoa criativa e dedicada.")
         @Description String description,
         @Schema(description = "Data de nascimento (idade mínima configurável no servidor)", example = "1988-01-10")
@@ -35,7 +38,8 @@ public record CreateProfileRequest(
         @Password String password) {
 
     public CreateProfileCommand toCommand() {
-        return new CreateProfileCommand(type == null ? null : Profile.Type.parse(type), name, description, birthday, email, password);
+        return new CreateProfileCommand(
+                type == null ? null : Profile.Type.parse(type), name, nick, description, birthday, email, password);
     }
 
 }

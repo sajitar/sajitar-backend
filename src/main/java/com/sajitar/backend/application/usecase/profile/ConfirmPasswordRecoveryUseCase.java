@@ -67,6 +67,7 @@ public class ConfirmPasswordRecoveryUseCase {
                 profile.id(),
                 profile.type(),
                 profile.name(),
+                profile.nick(),
                 profile.description(),
                 profile.birthday(),
                 profile.email(),

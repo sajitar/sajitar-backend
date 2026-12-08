@@ -12,6 +12,7 @@ import com.sajitar.backend.application.VerifyEmailMail;
 import com.sajitar.backend.application.command.profile.CreateProfileCommand;
 import com.sajitar.backend.configuration.ProfilePurgeProperties;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.Mailer;
@@ -48,12 +49,16 @@ public class CreateProfileUseCase {
         profiles.findByEmail(command.email()).ifPresent(_ -> {
             throw new EmailAlreadyRegisteredException();
         });
+        profiles.findByNick(command.nick()).ifPresent(_ -> {
+            throw new NickAlreadyRegisteredException();
+        });
         final var type = command.type() != null && isMaster(viewerProfileId)
                 ? command.type()
                 : Profile.Type.WRITER;
         final var saved = profiles.save(Profile.create(
                 type,
                 command.name(),
+                command.nick(),
                 command.description(),
                 command.birthday(),
                 command.email(),

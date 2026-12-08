@@ -12,7 +12,9 @@ import static org.springframework.http.HttpStatus.TOO_MANY_REQUESTS;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -32,6 +34,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import com.sajitar.backend.configuration.LocaleConfiguration;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
+import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
@@ -80,6 +84,20 @@ class WebExceptionHandlerTest {
                 Arguments.of("es", "debe ser un correo no registrado"));
     }
 
+    static Stream<Arguments> nickConflictMessages() {
+        return Stream.of(
+                Arguments.of("en", "must be an unregistered nick"),
+                Arguments.of("pt", "deve ser um nick não registrado"),
+                Arguments.of("es", "debe ser un nick no registrado"));
+    }
+
+    static Stream<Arguments> searchMessages() {
+        return Stream.of(
+                Arguments.of("en", "must be omitted when name is present"),
+                Arguments.of("pt", "deve ser omitido quando name está presente"),
+                Arguments.of("es", "debe ser omitido cuando name está presente"));
+    }
+
     static Stream<Arguments> typeMismatchMessages() {
         return Stream.of(
                 Arguments.of("en", "must belong to type UUID"),
@@ -98,6 +116,33 @@ class WebExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(CONFLICT);
         assertThat(response.getBody()).containsOnlyKeys("email");
         assertThat(response.getBody().get("email")).containsExactly(expected);
+    }
+
+    @ParameterizedTest(name = "lang={0}")
+    @MethodSource("nickConflictMessages")
+    @DisplayName("409 traduz a chave de nick já registrado")
+    void nickConflictFollowsLocale(final String lang, final String expected) {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
+
+        final var response = handler.handle(new NickAlreadyRegisteredException());
+
+        assertThat(response.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(response.getBody()).containsOnlyKeys("nick");
+        assertThat(response.getBody().get("nick")).containsExactly(expected);
+    }
+
+    @ParameterizedTest(name = "lang={0}")
+    @MethodSource("searchMessages")
+    @DisplayName("400 traduz a chave da busca inválida")
+    void invalidSearchFollowsLocale(final String lang, final String expected) {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
+
+        final var response = handler.handle(new InvalidProfileSearchException(
+                Map.of("nick", List.of("validation.nick.excluded-by-name"))));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody()).containsOnlyKeys("nick");
+        assertThat(response.getBody().get("nick")).containsExactly(expected);
     }
 
     @ParameterizedTest(name = "lang={0}")

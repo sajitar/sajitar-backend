@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.sajitar.backend.application.Constraints;
 import com.sajitar.backend.application.command.profile.UpdateProfileCommand;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
@@ -50,6 +51,7 @@ public class UpdateProfileUseCase {
                 viewerProfileId,
                 existing,
                 command.name(),
+                command.nick(),
                 command.description(),
                 command.birthday(),
                 command.twoFactor());
@@ -60,10 +62,14 @@ public class UpdateProfileUseCase {
                 command.type(),
                 command.password(),
                 command.address());
+        if (!Objects.equals(command.nick(), existing.nick()) && profiles.findByNick(command.nick()).isPresent()) {
+            throw new NickAlreadyRegisteredException();
+        }
         final var saved = profiles.save(new Profile(
                 existing.id(),
                 command.type(),
                 command.name(),
+                command.nick(),
                 command.description(),
                 command.birthday(),
                 existing.email(),
@@ -78,10 +84,12 @@ public class UpdateProfileUseCase {
             final UUID viewerProfileId,
             final Profile existing,
             final String name,
+            final String nick,
             final String description,
             final LocalDate birthday,
             final boolean twoFactor) {
         final var ownerOnlyChanged = !Objects.equals(name, existing.name())
+                || !Objects.equals(nick, existing.nick())
                 || !Objects.equals(description, existing.description())
                 || !Objects.equals(birthday, existing.birthday());
         final var twoFactorChanged = twoFactor != existing.twoFactor();

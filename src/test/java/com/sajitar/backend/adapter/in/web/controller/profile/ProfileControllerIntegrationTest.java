@@ -185,10 +185,11 @@ class ProfileControllerIntegrationTest {
 	}
 
 	private void assertProfileSummaryNode(final JsonNode node, final ProfileJpaEntity expected) {
-		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "type", "name", "description");
+		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "type", "name", "nick", "description");
 		assertThat(node.get("type").asText()).isEqualTo(expected.getType().name());
 		assertThat(node.get("id").asText()).isEqualTo(expected.getId().toString());
 		assertThat(node.get("name").asText()).isEqualTo(expected.getName());
+		assertThat(node.get("nick").asText()).isEqualTo(expected.getNick());
 		final JsonNode desc = node.get("description");
 		if (expected.getDescription() == null) {
 			assertThat(desc.isNull()).isTrue();
@@ -234,7 +235,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			assertThat(result.getResponse().getContentType()).contains("json");
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "description");
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "nick", "description");
 			assertProfileSummaryNode(n, alice);
 		}
 
@@ -325,10 +326,11 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			assertThat(result.getResponse().getContentType()).contains("json");
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "description", "birthday", "email", "twoFactor");
+			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder("id", "type", "name", "nick", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("id").asText()).isEqualTo(ALICE_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("MASTER");
 			assertThat(n.get("name").asText()).isEqualTo(ALICE_NAME);
+			assertThat(n.get("nick").asText()).isEqualTo("alice");
 			assertThat(n.get("description").asText()).isEqualTo(ALICE_DESCRIPTION);
 			assertThat(n.get("birthday").asText()).isEqualTo(ALICE_BIRTHDAY);
 			assertThat(n.get("email").asText()).isEqualTo(ALICE_EMAIL);
@@ -389,7 +391,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
-					"id", "type", "name", "description", "birthday", "email", "twoFactor", "termId");
+					"id", "type", "name", "nick", "description", "birthday", "email", "twoFactor", "termId");
 			assertThat(n.get("id").asText()).isEqualTo(CARLA_ID.toString());
 			assertThat(n.get("email").asText()).isEqualTo(expected.getEmail());
 			assertThat(n.get("birthday").asText()).isEqualTo(expected.getBirthday().toString());
@@ -1497,6 +1499,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.nova",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.nova@example.com",
@@ -1510,7 +1513,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
-					"id", "type", "name", "description", "birthday", "email", "twoFactor");
+					"id", "type", "name", "nick", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("name").asText()).isEqualTo("Zaida Nova");
 			assertThat(n.get("type").asText()).isEqualTo("READER");
 			assertThat(n.get("description").asText()).isEqualTo("Perfil criado no teste de integração.");
@@ -1552,6 +1555,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.hidden",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.hidden@example.com",
@@ -1580,6 +1584,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Zaida Filtro",
+							  "nick": "zaida.verified.filter",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.verified.filter@example.com",
@@ -1624,6 +1629,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1647,6 +1653,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "123",
+							  "nick": "alice",
 							  "description": "x",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1673,6 +1680,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "123",
+							  "nick": "alice",
 							  "description": "x",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1699,6 +1707,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1722,6 +1731,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Descrição atualizada no teste.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1746,6 +1756,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1767,6 +1778,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "bruno@example.com",
@@ -1790,6 +1802,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Ninguem Existe",
+							  "nick": "alice",
 							  "description": "x",
 							  "birthday": "1988-01-10",
 							  "email": "ninguem@example.com",
@@ -1811,6 +1824,7 @@ class ProfileControllerIntegrationTest {
 							  "id": "%s",
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -1841,7 +1855,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
-					"id", "type", "name", "description", "birthday", "email", "twoFactor");
+					"id", "type", "name", "nick", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("id").asText()).isEqualTo(ALICE_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("MASTER");
 			assertThat(n.get("name").asText()).isEqualTo("Alice Atualizada");
@@ -1995,6 +2009,7 @@ class ProfileControllerIntegrationTest {
 					.content("""
 							{
 							  "name": "Zaida Nova",
+							  "nick": "zaida.semtipo",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.semtipo@example.com",
@@ -2020,6 +2035,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.anon",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.anon@example.com",
@@ -2041,6 +2057,7 @@ class ProfileControllerIntegrationTest {
 		void postInvalidAuthorizationIgnoresTypeAndDefaultsToWriter(final String authorization) throws Exception {
 			final var anonymous = IntegrationAuth.withSecurity(webApplicationContext);
 			final var email = "zaida.auth." + authorization.hashCode() + "@example.com";
+			final var nick = "zaida" + Integer.toUnsignedString(authorization.hashCode());
 			final MvcResult result = anonymous.perform(post(Routes.PROFILE)
 					.header(HttpHeaders.AUTHORIZATION, authorization)
 					.contentType(MediaType.APPLICATION_JSON)
@@ -2048,12 +2065,13 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Zaida Nova",
+							  "nick": "%s",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "%s",
 							  "password": "senhaSegura1"
 							}
-							""".formatted(email))
+							""".formatted(nick, email))
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
@@ -2073,6 +2091,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.carla",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.carla@example.com",
@@ -2097,6 +2116,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.master",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.master@example.com",
@@ -2122,6 +2142,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MEMBER",
 							  "name": "Zaida Nova",
+							  "nick": "zaida.member",
 							  "description": "Perfil criado no teste de integração.",
 							  "birthday": "1990-01-01",
 							  "email": "zaida.member@example.com",
@@ -2142,6 +2163,7 @@ class ProfileControllerIntegrationTest {
 					.content("""
 							{
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": false
@@ -2161,6 +2183,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10"
 							}""")
@@ -2179,6 +2202,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "WRITER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": false,
@@ -2222,6 +2246,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "WRITER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": false
@@ -2261,6 +2286,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "WRITER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": false,
@@ -2408,6 +2434,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Carla Pereira",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": true
@@ -2432,6 +2459,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Carla Atualizada",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": false
@@ -2496,6 +2524,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Carla Alterada",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": false
@@ -2518,6 +2547,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Carla Alterada",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": true
@@ -2541,6 +2571,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "WRITER",
 							  "name": "Carla Pereira",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": false
@@ -2550,7 +2581,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
-					"id", "type", "name", "description", "birthday", "email", "twoFactor", "termId");
+					"id", "type", "name", "nick", "description", "birthday", "email", "twoFactor", "termId");
 			assertThat(n.get("id").asText()).isEqualTo(CARLA_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("WRITER");
 			assertThat(n.get("name").asText()).isEqualTo("Carla Pereira");
@@ -2574,6 +2605,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": true
@@ -2583,7 +2615,7 @@ class ProfileControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactlyInAnyOrder(
-					"id", "type", "name", "description", "birthday", "email", "twoFactor");
+					"id", "type", "name", "nick", "description", "birthday", "email", "twoFactor");
 			assertThat(n.get("id").asText()).isEqualTo(ALICE_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("MASTER");
 			assertThat(n.get("name").asText()).isEqualTo(ALICE_NAME);
@@ -2610,6 +2642,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "twoFactor": false
@@ -2665,6 +2698,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "READER",
 							  "name": "Carla Pereira",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": true
@@ -2789,6 +2823,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Carla Pereira",
+							  "nick": "carla",
 							  "description": "Líder de projeto com foco em inovação.",
 							  "birthday": "1975-09-05",
 							  "twoFactor": true,
@@ -2944,6 +2979,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -2966,6 +3002,7 @@ class ProfileControllerIntegrationTest {
 							{
 							  "type": "MASTER",
 							  "name": "Alice Alves",
+							  "nick": "alice",
 							  "description": "Uma pessoa criativa e dedicada.",
 							  "birthday": "1988-01-10",
 							  "email": "alice@example.com",
@@ -4100,6 +4137,500 @@ class ProfileControllerIntegrationTest {
 					.code(code)
 					.build());
 			checkerRepository.flush();
+		}
+	}
+
+	@Nested
+	@Transactional
+	@DisplayName("nick do perfil")
+	class ProfileNick {
+
+		private static final String VERIFY_EMAIL = "VERIFY_EMAIL";
+		private static final String READER = "READER";
+
+		private List<ProfileJpaEntity> nickPage(final int limit, final String nick, final boolean reverse) {
+			return reverse
+					? profileRepository.findByNickContainingDescending(
+							limit, nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false)
+					: profileRepository.findByNickContainingAscending(
+							limit, nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false);
+		}
+
+		private List<ProfileJpaEntity> nickPageAfter(
+				final int limit,
+				final String lastSeenNick,
+				final UUID lastSeenId,
+				final String nick,
+				final boolean reverse) {
+			return reverse
+					? profileRepository.findByNickContainingDescendingAfter(
+							limit, lastSeenNick, lastSeenId, nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false)
+					: profileRepository.findByNickContainingAscendingAfter(
+							limit, lastSeenNick, lastSeenId, nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false);
+		}
+
+		private long nickFollowing(final List<ProfileJpaEntity> page, final String nick, final boolean reverse) {
+			final var last = page.getLast();
+			return reverse
+					? profileRepository.countForFindByNickContainingDescendingAfter(
+							last.getNick(), last.getId(), nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false)
+					: profileRepository.countForFindByNickContainingAscendingAfter(
+							last.getNick(), last.getId(), nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false);
+		}
+
+		private long nickPreceding(final List<ProfileJpaEntity> page, final String nick, final boolean reverse) {
+			final var first = page.getFirst();
+			return reverse
+					? profileRepository.countForFindByNickContainingAscendingAfter(
+							first.getNick(), first.getId(), nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false)
+					: profileRepository.countForFindByNickContainingDescendingAfter(
+							first.getNick(), first.getId(), nick, true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false);
+		}
+
+		@Test
+		@DisplayName("trecho de nick alinha a página ao repositório e omite o perfil da sessão")
+		void nickFragmentAlignsAndOmitsSessionProfile() throws Exception {
+			final var page = nickPage(50, "a", false);
+			assertThat(page).isNotEmpty();
+			assertThat(page).extracting(ProfileJpaEntity::getId).doesNotContain(ALICE_ID);
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "a")
+					.param("limit", "50")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertPaginationMvcResult(result, page, false, 0, nickFollowing(page, "a", false));
+			assertThat(contentIds(result)).doesNotContain(ALICE_ID.toString());
+		}
+
+		@Test
+		@DisplayName("trecho de nick com reverse alinha a página descendente")
+		void nickFragmentReverseAligns() throws Exception {
+			final var page = nickPage(50, "a", true);
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "a")
+					.param("limit", "50")
+					.param("reverse", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertPaginationMvcResult(result, page, true, 0, nickFollowing(page, "a", true));
+		}
+
+		@Test
+		@DisplayName("cursor de nick avança a segunda página")
+		void nickCursorSecondPage() throws Exception {
+			final var page1 = nickPage(2, "a", false);
+			assertThat(page1).hasSize(2);
+			final var last = page1.getLast();
+			final var page2 = nickPageAfter(2, last.getNick(), last.getId(), "a", false);
+			assertThat(page2).isNotEmpty();
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "a")
+					.param("limit", "2")
+					.param("lastSeenNick", last.getNick())
+					.param("lastSeenId", last.getId().toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertPaginationMvcResult(result, page2, false, nickPreceding(page2, "a", false), nickFollowing(page2, "a", false));
+		}
+
+		@Test
+		@DisplayName("cursor incompleto de nick é ignorado")
+		void incompleteNickCursorIsIgnored() throws Exception {
+			final var page = nickPage(2, "a", false);
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "a")
+					.param("limit", "2")
+					.param("lastSeenNick", "bruno")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertPaginationMvcResult(result, page, false, 0, nickFollowing(page, "a", false));
+		}
+
+		@Test
+		@DisplayName("lastSeenNick inválido no cursor completo retorna 400")
+		void invalidNickCursorReturns400() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "a")
+					.param("lastSeenNick", "Ada")
+					.param("lastSeenId", BRUNO_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "lastSeenNick", "well-formed nick");
+		}
+
+		@Test
+		@DisplayName("exact devolve o resumo do perfil, ignora cursor e reverse, e omite a sessão")
+		void exactNickReturnsSummary() throws Exception {
+			final var matches = profileRepository.findByNickEqual(
+					"bruno", true, VERIFY_EMAIL, true, READER, ALICE_ID, true, READER, true, false);
+			assertThat(matches).hasSize(1);
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "bruno")
+					.param("exact", "true")
+					.param("limit", "1")
+					.param("reverse", "true")
+					.param("lastSeenNick", "Ada")
+					.param("lastSeenId", BRUNO_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
+			assertProfileSummaryNode(body, matches.getFirst());
+		}
+
+		@Test
+		@DisplayName("exact do perfil da sessão retorna 404 sem corpo")
+		void exactSessionProfileReturns404() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "alice")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
+		}
+
+		@Test
+		@DisplayName("trecho sem resultado retorna 404 sem corpo")
+		void emptyNickFragmentReturns404() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "zzzzzz")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
+		}
+
+		@Test
+		@DisplayName("name com texto e nick retorna 400")
+		void nameAndNickConflict() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("name", "Silva")
+					.param("nick", "bruno")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "nick", "omitted when name is present");
+		}
+
+		@Test
+		@DisplayName("name com texto e exact retorna 400")
+		void nameAndExactConflict() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("name", "Silva")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "exact", "omitted when name is present");
+		}
+
+		@Test
+		@DisplayName("exact sem nick utilizável retorna 400")
+		void exactWithoutNickReturns400() throws Exception {
+			final MvcResult missing = mockMvc.perform(get(Routes.PROFILE)
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(missing, "nick", "must be present");
+			final MvcResult blank = mockMvc.perform(get(Routes.PROFILE)
+					.param("exact", "true")
+					.param("nick", "   ")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(blank, "nick", "must be present");
+		}
+
+		@Test
+		@DisplayName("exact inválido retorna 400")
+		void invalidExactReturns400() throws Exception {
+			final MvcResult result = mockMvc.perform(get(Routes.PROFILE)
+					.param("exact", "nope")
+					.param("nick", "bruno")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "exact", "must belong to type");
+		}
+
+		@Test
+		@DisplayName("READER com nick e type recebe 403")
+		void nonMasterNickAndTypeReturns403() throws Exception {
+			final var carla = IntegrationAuth.withSecurityAndBearer(webApplicationContext, CARLA_ID);
+			final MvcResult result = carla.perform(get(Routes.PROFILE)
+					.param("nick", "bruno")
+					.param("type", "READER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("type");
+		}
+
+		@Test
+		@DisplayName("POST grava nick e devolve o campo no detalhe")
+		void postPersistsNick() throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.PROFILE)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "name": "Zaida Nova",
+							  "nick": "zaida.nick",
+							  "birthday": "1990-01-01",
+							  "email": "zaida.nick@example.com",
+							  "password": "senhaSegura1"
+							}
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(n.get("nick").asText()).isEqualTo("zaida.nick");
+			assertThat(profileRepository.findByEmail("zaida.nick@example.com").orElseThrow().getNick())
+					.isEqualTo("zaida.nick");
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@CsvSource({
+				"Ada, well-formed nick",
+				"'', well-formed nick",
+				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, at most max"
+		})
+		@DisplayName("POST com nick inválido retorna 400")
+		void postInvalidNickReturns400(final String nick, final String message) throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.PROFILE)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "name": "Zaida Nova",
+							  "nick": "%s",
+							  "birthday": "1990-01-01",
+							  "email": "zaida.invalida@example.com",
+							  "password": "senhaSegura1"
+							}
+							""".formatted(nick))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "nick", message);
+		}
+
+		@Test
+		@DisplayName("POST com nick nulo retorna 400")
+		void postNullNickReturns400() throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.PROFILE)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "name": "Zaida Nova",
+							  "nick": null,
+							  "birthday": "1990-01-01",
+							  "email": "zaida.nula@example.com",
+							  "password": "senhaSegura1"
+							}
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "nick", "must not be null");
+		}
+
+		@Test
+		@DisplayName("POST com nick já registrado retorna 409")
+		void postDuplicateNickReturns409() throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.PROFILE)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "name": "Zaida Nova",
+							  "nick": "bruno",
+							  "birthday": "1990-01-01",
+							  "email": "zaida.bruno@example.com",
+							  "password": "senhaSegura1"
+							}
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isConflict())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("nick");
+			assertThat(n.get("nick").get(0).asText()).contains("unregistered");
+		}
+
+		@Test
+		@DisplayName("PUT do dono grava nick livre")
+		void putOwnerChangesNick() throws Exception {
+			final MvcResult result = mockMvc.perform(put(Routes.PROFILE + "/" + ALICE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "type": "MASTER",
+							  "name": "Alice Alves",
+							  "nick": "alice.nova",
+							  "description": "Uma pessoa criativa e dedicada.",
+							  "birthday": "1988-01-10",
+							  "twoFactor": true
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(n.get("nick").asText()).isEqualTo("alice.nova");
+			assertThat(profileRepository.findById(ALICE_ID).orElseThrow().getNick()).isEqualTo("alice.nova");
+		}
+
+		@Test
+		@DisplayName("PUT com nick já registrado retorna 409")
+		void putDuplicateNickReturns409() throws Exception {
+			final MvcResult result = mockMvc.perform(put(Routes.PROFILE + "/" + ALICE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "type": "MASTER",
+							  "name": "Alice Alves",
+							  "nick": "bruno",
+							  "description": "Uma pessoa criativa e dedicada.",
+							  "birthday": "1988-01-10",
+							  "twoFactor": true
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isConflict())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("nick");
+			assertThat(profileRepository.findById(ALICE_ID).orElseThrow().getNick()).isEqualTo("alice");
+		}
+
+		@Test
+		@DisplayName("PUT de nick alheio retorna 403 antes do 409")
+		void putForeignNickReturns403BeforeConflict() throws Exception {
+			final MvcResult result = mockMvc.perform(put(Routes.PROFILE + "/" + CARLA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "type": "READER",
+							  "name": "Carla Pereira",
+							  "nick": "bruno",
+							  "description": "Líder de projeto com foco em inovação.",
+							  "birthday": "1975-09-05",
+							  "twoFactor": false
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("id");
+			assertThat(n.get("id").get(0).asText()).contains("authenticated profile");
+			assertThat(profileRepository.findById(CARLA_ID).orElseThrow().getNick()).isEqualTo("carla");
+		}
+
+		@Test
+		@DisplayName("PUT com nick mal formado retorna 400 antes do 403")
+		void putInvalidNickReturns400BeforeForbidden() throws Exception {
+			final MvcResult result = mockMvc.perform(put(Routes.PROFILE + "/" + CARLA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "type": "READER",
+							  "name": "Carla Pereira",
+							  "nick": "Ada",
+							  "description": "Líder de projeto com foco em inovação.",
+							  "birthday": "1975-09-05",
+							  "twoFactor": false
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "nick", "well-formed nick");
+		}
+
+		@Test
+		@DisplayName("PATCH omite nick e mantém o vigente")
+		void patchOmitsNick() throws Exception {
+			final MvcResult result = mockMvc.perform(patch(Routes.PROFILE + "/" + ALICE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "description": "Descrição só no patch de nick."
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(n.get("nick").asText()).isEqualTo("alice");
+			assertThat(profileRepository.findById(ALICE_ID).orElseThrow().getNick()).isEqualTo("alice");
+		}
+
+		@Test
+		@DisplayName("PATCH com nick nulo retorna 400")
+		void patchNullNickReturns400() throws Exception {
+			final MvcResult result = mockMvc.perform(patch(Routes.PROFILE + "/" + ALICE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "nick": null
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(result, "nick", "must not be null");
+		}
+
+		@Test
+		@DisplayName("PATCH do dono grava nick livre")
+		void patchOwnerChangesNick() throws Exception {
+			final MvcResult result = mockMvc.perform(patch(Routes.PROFILE + "/" + ALICE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "nick": "alice.patch"
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(result)).get("nick").asText()).isEqualTo("alice.patch");
+			assertThat(profileRepository.findById(ALICE_ID).orElseThrow().getNick()).isEqualTo("alice.patch");
+		}
+
+		@Test
+		@DisplayName("PATCH de nick alheio retorna 403")
+		void patchForeignNickReturns403() throws Exception {
+			final MvcResult result = mockMvc.perform(patch(Routes.PROFILE + "/" + CARLA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "nick": "carla.nova"
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("id");
+			assertThat(profileRepository.findById(CARLA_ID).orElseThrow().getNick()).isEqualTo("carla");
+		}
+
+		@Test
+		@DisplayName("READER altera o próprio nick")
+		void readerChangesOwnNick() throws Exception {
+			final var carla = IntegrationAuth.withSecurityAndBearer(webApplicationContext, CARLA_ID);
+			final MvcResult result = carla.perform(patch(Routes.PROFILE + "/" + CARLA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{
+							  "nick": "carla.nova"
+							}""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(result)).get("nick").asText()).isEqualTo("carla.nova");
 		}
 	}
 }

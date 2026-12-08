@@ -1,6 +1,8 @@
 CREATE INDEX IF NOT EXISTS profile_email_index ON profile USING GIN (email gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS profile_name_purified_index ON profile USING GIN (name_purified gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS profile_name_purified_id_index ON profile(name_purified, id);
+CREATE INDEX IF NOT EXISTS profile_nick_index ON profile USING GIN (nick gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS profile_nick_id_index ON profile(nick, id);
 CREATE INDEX IF NOT EXISTS checker_type_index ON checker(type);
 DROP INDEX IF EXISTS checker_updated_at_index;
 CREATE INDEX IF NOT EXISTS checker_profile_id_index ON checker(profile_id);

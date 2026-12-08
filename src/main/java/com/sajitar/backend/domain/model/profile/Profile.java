@@ -16,6 +16,7 @@ public record Profile(
         @With UUID id,
         @With Type type,
         @With String name,
+        @With String nick,
         String description,
         LocalDate birthday,
         @With String email,
@@ -28,6 +29,7 @@ public record Profile(
     public static Profile create(
             final Type type,
             final String name,
+            final String nick,
             final String description,
             final LocalDate birthday,
             final String email,
@@ -36,6 +38,7 @@ public record Profile(
                 ID_GENERATOR.generate(),
                 type,
                 name,
+                nick,
                 description,
                 birthday,
                 email,
