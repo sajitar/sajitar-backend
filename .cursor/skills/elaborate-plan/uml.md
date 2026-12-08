@@ -1,10 +1,8 @@
 # Catálogo UML
 
-Este arquivo é o catálogo da skill.
-O recurso `Sample` é fictício.
-A prosa segue a ASD-STE100 em português.
-Cada seção mostra um tipo UML 2.x.
-A skill copia o tipo que mostra uma relação nova.
+Este arquivo é o catálogo da skill. O recurso `Sample` é fictício. A prosa segue a ASD-STE100 em português.
+
+Cada seção deste arquivo mostra um tipo UML 2.x. A skill escolhe a seção do plano. A skill copia o tipo que mostra uma relação nova. A seção do plano pode ficar sem diagrama. O critério fica em [SKILL.md](SKILL.md).
 
 ## Class
 
