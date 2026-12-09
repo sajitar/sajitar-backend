@@ -5,6 +5,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.sajitar.backend.adapter.in.web.Routes;
 import com.sajitar.backend.adapter.in.web.contract.ValidationErrorResponse;
+import com.sajitar.backend.domain.model.token.Session;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -49,6 +51,7 @@ public interface NoteApi {
     ResponseEntity<NoteResponse> postNote(
             @Parameter(description = "Identificador do perfil dono da nota")
             @RequestParam(required = false) UUID profileId,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session,
             @Valid @RequestBody CreateNoteRequest request);
 
     @Operation(
@@ -66,6 +69,7 @@ public interface NoteApi {
     ResponseEntity<NoteResponse> putNote(
             @Parameter(description = "Identificador da nota", example = "019c3000-a111-7000-8000-111111111111")
             @PathVariable UUID id,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session,
             @Valid @RequestBody UpdateNoteRequest request);
 
     @Operation(
@@ -84,6 +88,7 @@ public interface NoteApi {
     ResponseEntity<NoteResponse> patchNote(
             @Parameter(description = "Identificador da nota", example = "019c3000-a111-7000-8000-111111111111")
             @PathVariable UUID id,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session,
             @Valid @RequestBody PatchNoteRequest request);
 
     @Operation(
@@ -92,12 +97,15 @@ public interface NoteApi {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Nota excluída com sucesso"),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
+            @ApiResponse(responseCode = "403", description = "O perfil da sessão não é o perfil da nota",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Nota não encontrada")
     })
     @DeleteMapping("/{id}")
     ResponseEntity<Void> deleteNote(
             @Parameter(description = "Identificador da nota", example = "019c3000-a111-7000-8000-111111111111")
-            @PathVariable UUID id);
+            @PathVariable UUID id,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
     @Operation(summary = "Obter nota por id", description = "Retorna a nota completa.")
     @ApiResponses({

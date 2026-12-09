@@ -20,6 +20,7 @@ import com.sajitar.backend.application.usecase.note.ListNotesUseCase;
 import com.sajitar.backend.application.usecase.note.PatchNoteUseCase;
 import com.sajitar.backend.application.usecase.note.UpdateNoteUseCase;
 import com.sajitar.backend.domain.model.note.Note;
+import com.sajitar.backend.domain.model.token.Session;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,23 +41,29 @@ public class NoteController implements NoteApi {
     private final ListNotesUseCase listNotes;
 
     @Override
-    public ResponseEntity<NoteResponse> postNote(final UUID profileId, final CreateNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(createNote.execute(request.toCommand(profileId))));
+    public ResponseEntity<NoteResponse> postNote(
+            final UUID profileId, final Session session, final CreateNoteRequest request) {
+        return ResponseEntity.ok(NoteResponse.from(
+                createNote.execute(request.toCommand(profileId), session.profileId())));
     }
 
     @Override
-    public ResponseEntity<NoteResponse> putNote(final UUID id, final UpdateNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(updateNote.execute(request.toCommand(id))));
+    public ResponseEntity<NoteResponse> putNote(
+            final UUID id, final Session session, final UpdateNoteRequest request) {
+        return ResponseEntity.ok(NoteResponse.from(
+                updateNote.execute(request.toCommand(id), session.profileId())));
     }
 
     @Override
-    public ResponseEntity<NoteResponse> patchNote(final UUID id, final PatchNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(patchNote.execute(request.toCommand(id))));
+    public ResponseEntity<NoteResponse> patchNote(
+            final UUID id, final Session session, final PatchNoteRequest request) {
+        return ResponseEntity.ok(NoteResponse.from(
+                patchNote.execute(request.toCommand(id), session.profileId())));
     }
 
     @Override
-    public ResponseEntity<Void> deleteNote(final UUID id) {
-        deleteNote.execute(new DeleteNoteCommand(id));
+    public ResponseEntity<Void> deleteNote(final UUID id, final Session session) {
+        deleteNote.execute(new DeleteNoteCommand(id), session.profileId());
         return ResponseEntity.noContent().build();
     }
 

@@ -40,6 +40,8 @@ import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
+import com.sajitar.backend.domain.exception.ForbiddenNoteException;
+import com.sajitar.backend.domain.exception.ForbiddenNoteProfileException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileVerifiedException;
 import com.sajitar.backend.domain.exception.InvalidCheckerTypeException;
@@ -559,6 +561,46 @@ class WebExceptionHandlerTest {
         LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
 
         final var response = handler.handle(new ForbiddenProfileUpdateException());
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody()).containsOnlyKeys("id");
+        assertThat(response.getBody().get("id")).containsExactly(expected);
+    }
+
+    static Stream<Arguments> forbiddenNoteProfileMessages() {
+        return Stream.of(
+                Arguments.of("en", "must be the authenticated profile"),
+                Arguments.of("pt", "deve ser o perfil autenticado"),
+                Arguments.of("es", "debe ser el perfil autenticado"));
+    }
+
+    @ParameterizedTest(name = "lang={0}")
+    @MethodSource("forbiddenNoteProfileMessages")
+    @DisplayName("403 de perfil da nota proibido traduz a chave")
+    void forbiddenNoteProfileFollowsLocale(final String lang, final String expected) {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
+
+        final var response = handler.handle(new ForbiddenNoteProfileException());
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody()).containsOnlyKeys("profileId");
+        assertThat(response.getBody().get("profileId")).containsExactly(expected);
+    }
+
+    static Stream<Arguments> forbiddenNoteMessages() {
+        return Stream.of(
+                Arguments.of("en", "must be the authenticated profile"),
+                Arguments.of("pt", "deve ser o perfil autenticado"),
+                Arguments.of("es", "debe ser el perfil autenticado"));
+    }
+
+    @ParameterizedTest(name = "lang={0}")
+    @MethodSource("forbiddenNoteMessages")
+    @DisplayName("403 de nota alheia traduz a chave")
+    void forbiddenNoteFollowsLocale(final String lang, final String expected) {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
+
+        final var response = handler.handle(new ForbiddenNoteException());
 
         assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
         assertThat(response.getBody()).containsOnlyKeys("id");

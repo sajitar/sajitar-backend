@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.sajitar.backend.application.command.note.UpdateNoteCommand;
+import com.sajitar.backend.domain.exception.ForbiddenNoteException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
 import com.sajitar.backend.domain.model.note.Note;
 import com.sajitar.backend.domain.port.note.NoteRepository;
@@ -48,7 +49,8 @@ class UpdateNoteUseCaseTest {
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         final var saved = useCase.execute(
-                new UpdateNoteCommand(existing.id(), Note.Type.PRIVATE, existing.content()));
+                new UpdateNoteCommand(existing.id(), Note.Type.PRIVATE, existing.content()),
+                NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved.id()).isEqualTo(existing.id());
         assertThat(saved.profileId()).isEqualTo(existing.profileId());
@@ -67,7 +69,8 @@ class UpdateNoteUseCaseTest {
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         final var saved = useCase.execute(
-                new UpdateNoteCommand(existing.id(), existing.type(), "Texto novo."));
+                new UpdateNoteCommand(existing.id(), existing.type(), "Texto novo."),
+                NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved.type()).isEqualTo(existing.type());
         assertThat(saved.content()).isEqualTo("Texto novo.");
@@ -80,7 +83,8 @@ class UpdateNoteUseCaseTest {
         final var existing = NoteUseCaseFixture.persistedPublic();
         when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
 
-        final var saved = useCase.execute(NoteUseCaseFixture.identicalUpdateCommand());
+        final var saved = useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved).isEqualTo(existing);
         verify(notes, never()).save(any());
@@ -91,7 +95,9 @@ class UpdateNoteUseCaseTest {
     void throwsWhenMissing() {
         when(notes.findById(NoteUseCaseFixture.ID)).thenReturn(Optional.empty());
 
-        final var thrown = catchThrowable(() -> useCase.execute(NoteUseCaseFixture.identicalUpdateCommand()));
+        final var thrown = catchThrowable(() -> useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(),
+                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
 
         assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
         verify(notes, never()).save(any());
@@ -101,7 +107,9 @@ class UpdateNoteUseCaseTest {
     @DisplayName("type nulo: não consulta o repositório")
     void rejectsNullType() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new UpdateNoteCommand(NoteUseCaseFixture.ID, null, NoteUseCaseFixture.CONTENT)));
+                () -> useCase.execute(
+                        new UpdateNoteCommand(NoteUseCaseFixture.ID, null, NoteUseCaseFixture.CONTENT),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
@@ -113,7 +121,9 @@ class UpdateNoteUseCaseTest {
     @DisplayName("content em branco: não consulta o repositório")
     void rejectsBlankContent() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new UpdateNoteCommand(NoteUseCaseFixture.ID, Note.Type.PUBLIC, "")));
+                () -> useCase.execute(
+                        new UpdateNoteCommand(NoteUseCaseFixture.ID, Note.Type.PUBLIC, ""),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(notes, never()).findById(any());
@@ -123,7 +133,9 @@ class UpdateNoteUseCaseTest {
     @DisplayName("content nulo: não consulta o repositório")
     void rejectsNullContent() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new UpdateNoteCommand(NoteUseCaseFixture.ID, Note.Type.PUBLIC, null)));
+                () -> useCase.execute(
+                        new UpdateNoteCommand(NoteUseCaseFixture.ID, Note.Type.PUBLIC, null),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(notes, never()).findById(any());
@@ -133,12 +145,28 @@ class UpdateNoteUseCaseTest {
     @DisplayName("Id nulo: não consulta o repositório")
     void rejectsNullId() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new UpdateNoteCommand(null, Note.Type.PUBLIC, NoteUseCaseFixture.CONTENT)));
+                () -> useCase.execute(
+                        new UpdateNoteCommand(null, Note.Type.PUBLIC, NoteUseCaseFixture.CONTENT),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
         assertThat(violation.getConstraintDescriptor().getAnnotation().annotationType()).isEqualTo(NotNull.class);
         verify(notes, never()).findById(any(UUID.class));
+    }
+
+    @Test
+    @DisplayName("Nota de outro perfil, inclusive MASTER, lança ForbiddenNoteException")
+    void rejectsForeignNoteEvenForMaster() {
+        final var existing = NoteUseCaseFixture.persistedPublic();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(),
+                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
+
+        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
+        verify(notes, never()).save(any());
     }
 
 }
