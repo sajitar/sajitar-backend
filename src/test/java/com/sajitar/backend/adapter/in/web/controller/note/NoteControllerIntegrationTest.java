@@ -362,19 +362,19 @@ class NoteControllerIntegrationTest {
 		@DisplayName("POST PUBLIC cria nota")
 		void postPublicReturns200() throws Exception {
 			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", CARLA_ID.toString())
+					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PUBLIC", "content": "Carla public" }
+							{ "type": "PUBLIC", "content": "Alice public" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertNoteKeys(n);
-			assertThat(n.get("profileId").asText()).isEqualTo(CARLA_ID.toString());
+			assertThat(n.get("profileId").asText()).isEqualTo(ALICE_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
-			assertThat(n.get("content").asText()).isEqualTo("Carla public");
+			assertThat(n.get("content").asText()).isEqualTo("Alice public");
 			assertThat(n.get("id").asText()).isNotBlank();
 		}
 
@@ -382,25 +382,25 @@ class NoteControllerIntegrationTest {
 		@DisplayName("POST segunda nota PUBLIC do mesmo perfil retorna 200")
 		void postSecondPublicForSameProfileReturns200() throws Exception {
 			mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", CARLA_ID.toString())
+					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PUBLIC", "content": "Carla public one" }
+							{ "type": "PUBLIC", "content": "Alice public one extra" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk());
 			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", CARLA_ID.toString())
+					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PUBLIC", "content": "Carla public two" }
+							{ "type": "PUBLIC", "content": "Alice public two extra" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
-			assertThat(n.get("content").asText()).isEqualTo("Carla public two");
+			assertThat(n.get("content").asText()).isEqualTo("Alice public two extra");
 		}
 
 		@Test
@@ -418,8 +418,8 @@ class NoteControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST com perfil inexistente retorna 404 com corpo")
-		void postUnknownProfileReturns404() throws Exception {
+		@DisplayName("POST com profileId de outro perfil retorna 403")
+		void postForeignProfileReturns403() throws Exception {
 			final var result = mockMvc.perform(post(Routes.NOTE)
 					.param("profileId", UNKNOWN_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
@@ -427,11 +427,11 @@ class NoteControllerIntegrationTest {
 							{ "type": "PUBLIC", "content": "x" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
-					.andExpect(status().isNotFound())
+					.andExpect(status().isForbidden())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(jsonObjectKeys(n)).containsExactly("profileId");
-			assertThat(n.get("profileId").get(0).asText()).contains("available");
+			assertThat(n.get("profileId").get(0).asText()).contains("authenticated profile");
 		}
 
 		@Test
@@ -510,24 +510,24 @@ class NoteControllerIntegrationTest {
 		@Test
 		@DisplayName("PUT troca type e content e preserva id e profileId")
 		void putTypeAndContentChange() throws Exception {
-			final var before = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
-			final MvcResult result = mockMvc.perform(put(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final var before = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
+			final MvcResult result = mockMvc.perform(put(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PRIVATE", "content": "Bruno privated" }
+							{ "type": "PRIVATE", "content": "Alice privated" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertNoteKeys(n);
-			assertThat(n.get("id").asText()).isEqualTo(BRUNO_PUBLIC_ID.toString());
+			assertThat(n.get("id").asText()).isEqualTo(ALICE_PUBLIC_ONE_ID.toString());
 			assertThat(n.get("profileId").asText()).isEqualTo(before.getProfileId().toString());
 			assertThat(n.get("type").asText()).isEqualTo("PRIVATE");
-			assertThat(n.get("content").asText()).isEqualTo("Bruno privated");
-			final var after = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
+			assertThat(n.get("content").asText()).isEqualTo("Alice privated");
+			final var after = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
 			assertThat(after.getType().name()).isEqualTo("PRIVATE");
-			assertThat(after.getContent()).isEqualTo("Bruno privated");
+			assertThat(after.getContent()).isEqualTo("Alice privated");
 		}
 
 		@Test
@@ -547,18 +547,38 @@ class NoteControllerIntegrationTest {
 		@Test
 		@DisplayName("PUT idêntico não grava")
 		void putIdenticalDoesNotPersist() throws Exception {
-			final var before = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
-			final MvcResult result = mockMvc.perform(put(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final var before = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
+			final MvcResult result = mockMvc.perform(put(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PUBLIC", "content": "Bruno public" }
+							{ "type": "PUBLIC", "content": "Alice public one" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
-			assertThat(n.get("content").asText()).isEqualTo("Bruno public");
+			assertThat(n.get("content").asText()).isEqualTo("Alice public one");
+			final var after = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
+			assertThat(after.getType()).isEqualTo(before.getType());
+			assertThat(after.getContent()).isEqualTo(before.getContent());
+		}
+
+		@Test
+		@DisplayName("PUT de nota de outro perfil retorna 403")
+		void putForeignNoteReturns403() throws Exception {
+			final var before = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
+			final var result = mockMvc.perform(put(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "Bruno privated" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("id");
+			assertThat(n.get("id").get(0).asText()).contains("authenticated profile");
 			final var after = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
 			assertThat(after.getType()).isEqualTo(before.getType());
 			assertThat(after.getContent()).isEqualTo(before.getContent());
@@ -581,7 +601,7 @@ class NoteControllerIntegrationTest {
 		@Test
 		@DisplayName("PATCH altera type")
 		void patchTypeChange() throws Exception {
-			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{ "type": "PROTECTED" }
@@ -591,31 +611,31 @@ class NoteControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo("PROTECTED");
-			assertThat(n.get("content").asText()).isEqualTo("Bruno public");
-			assertThat(n.get("id").asText()).isEqualTo(BRUNO_PUBLIC_ID.toString());
+			assertThat(n.get("content").asText()).isEqualTo("Alice public one");
+			assertThat(n.get("id").asText()).isEqualTo(ALICE_PUBLIC_ONE_ID.toString());
 		}
 
 		@Test
 		@DisplayName("PATCH altera content")
 		void patchContentChange() throws Exception {
-			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "content": "Bruno atualizado" }
+							{ "content": "Alice atualizada" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
-			assertThat(n.get("content").asText()).isEqualTo("Bruno atualizado");
+			assertThat(n.get("content").asText()).isEqualTo("Alice atualizada");
 		}
 
 		@Test
 		@DisplayName("PATCH vazio devolve o estado atual")
 		void patchEmptyKeepsState() throws Exception {
-			final var before = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
-			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final var before = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
+			final MvcResult result = mockMvc.perform(patch(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("{}")
 					.accept(MediaType.APPLICATION_JSON))
@@ -624,6 +644,24 @@ class NoteControllerIntegrationTest {
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo(before.getType().name());
 			assertThat(n.get("content").asText()).isEqualTo(before.getContent());
+			final var after = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
+			assertThat(after.getType()).isEqualTo(before.getType());
+			assertThat(after.getContent()).isEqualTo(before.getContent());
+		}
+
+		@Test
+		@DisplayName("PATCH de nota de outro perfil retorna 403")
+		void patchForeignNoteReturns403() throws Exception {
+			final var before = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
+			final var result = mockMvc.perform(patch(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{}")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("id");
+			assertThat(n.get("id").get(0).asText()).contains("authenticated profile");
 			final var after = noteRepository.findById(BRUNO_PUBLIC_ID).orElseThrow();
 			assertThat(after.getType()).isEqualTo(before.getType());
 			assertThat(after.getContent()).isEqualTo(before.getContent());
@@ -685,11 +723,16 @@ class NoteControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("DELETE retorna 204")
-		void deleteReturns204() throws Exception {
-			mockMvc.perform(delete(Routes.NOTE + "/" + BRUNO_PUBLIC_ID))
-					.andExpect(status().isNoContent());
-			assertThat(noteRepository.findById(BRUNO_PUBLIC_ID)).isEmpty();
+		@DisplayName("DELETE de nota de outro perfil retorna 403")
+		void deleteForeignNoteReturns403() throws Exception {
+			final var result = mockMvc.perform(delete(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(n)).containsExactly("id");
+			assertThat(n.get("id").get(0).asText()).contains("authenticated profile");
+			assertThat(noteRepository.findById(BRUNO_PUBLIC_ID)).isPresent();
 		}
 
 		@Test

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.sajitar.backend.application.command.note.CreateNoteCommand;
+import com.sajitar.backend.domain.exception.ForbiddenNoteProfileException;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
 import com.sajitar.backend.domain.model.note.Note;
 import com.sajitar.backend.domain.port.note.NoteRepository;
@@ -51,7 +53,7 @@ class CreateNoteUseCaseTest {
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var saved = useCase.execute(command);
+        final var saved = useCase.execute(command, NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved.type()).isEqualTo(Note.Type.PUBLIC);
         assertThat(saved.profileId()).isEqualTo(command.profileId());
@@ -70,8 +72,8 @@ class CreateNoteUseCaseTest {
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var first = useCase.execute(command);
-        final var second = useCase.execute(command);
+        final var first = useCase.execute(command, NoteUseCaseFixture.PROFILE_ID);
+        final var second = useCase.execute(command, NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(first.type()).isEqualTo(Note.Type.PUBLIC);
         assertThat(second.type()).isEqualTo(Note.Type.PUBLIC);
@@ -86,7 +88,7 @@ class CreateNoteUseCaseTest {
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var saved = useCase.execute(command);
+        final var saved = useCase.execute(command, NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved.type()).isEqualTo(Note.Type.PROTECTED);
         assertThat(saved.content()).isEqualTo("Protegida.");
@@ -98,7 +100,7 @@ class CreateNoteUseCaseTest {
         final var command = NoteUseCaseFixture.validCreateCommand();
         when(profiles.findById(command.profileId())).thenReturn(Optional.empty());
 
-        final var thrown = catchThrowable(() -> useCase.execute(command));
+        final var thrown = catchThrowable(() -> useCase.execute(command, NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ProfileUnavailableException.class);
         verify(notes, never()).save(any());
@@ -108,7 +110,9 @@ class CreateNoteUseCaseTest {
     @DisplayName("profileId nulo: não consulta repositórios")
     void rejectsNullProfileId() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new CreateNoteCommand(null, Note.Type.PUBLIC, NoteUseCaseFixture.CONTENT)));
+                () -> useCase.execute(
+                        new CreateNoteCommand(null, Note.Type.PUBLIC, NoteUseCaseFixture.CONTENT),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
@@ -121,8 +125,9 @@ class CreateNoteUseCaseTest {
     @DisplayName("type nulo: não consulta repositórios")
     void rejectsNullType() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new CreateNoteCommand(
-                        NoteUseCaseFixture.PROFILE_ID, null, NoteUseCaseFixture.CONTENT)));
+                () -> useCase.execute(
+                        new CreateNoteCommand(NoteUseCaseFixture.PROFILE_ID, null, NoteUseCaseFixture.CONTENT),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findById(any());
@@ -133,8 +138,9 @@ class CreateNoteUseCaseTest {
     @DisplayName("content em branco: não consulta repositórios")
     void rejectsBlankContent() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new CreateNoteCommand(
-                        NoteUseCaseFixture.PROFILE_ID, Note.Type.PUBLIC, "")));
+                () -> useCase.execute(
+                        new CreateNoteCommand(NoteUseCaseFixture.PROFILE_ID, Note.Type.PUBLIC, ""),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findById(any());
@@ -145,10 +151,24 @@ class CreateNoteUseCaseTest {
     @DisplayName("content nulo: não consulta repositórios")
     void rejectsNullContent() {
         final var thrown = catchThrowable(
-                () -> useCase.execute(new CreateNoteCommand(
-                        NoteUseCaseFixture.PROFILE_ID, Note.Type.PUBLIC, null)));
+                () -> useCase.execute(
+                        new CreateNoteCommand(NoteUseCaseFixture.PROFILE_ID, Note.Type.PUBLIC, null),
+                        NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
+        verify(profiles, never()).findById(any());
+        verify(notes, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("profileId de outro perfil, inclusive MASTER, lança ForbiddenNoteProfileException")
+    void rejectsForeignProfileEvenForMaster() {
+        final var command = NoteUseCaseFixture.validCreateCommand();
+        final var viewerProfileId = UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed");
+
+        final var thrown = catchThrowable(() -> useCase.execute(command, viewerProfileId));
+
+        assertThat(thrown).isInstanceOf(ForbiddenNoteProfileException.class);
         verify(profiles, never()).findById(any());
         verify(notes, never()).save(any());
     }

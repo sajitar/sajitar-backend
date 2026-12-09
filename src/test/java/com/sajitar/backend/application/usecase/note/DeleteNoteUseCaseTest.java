@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.sajitar.backend.application.command.note.DeleteNoteCommand;
+import com.sajitar.backend.domain.exception.ForbiddenNoteException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
 import com.sajitar.backend.domain.port.note.NoteRepository;
 
@@ -44,7 +45,7 @@ class DeleteNoteUseCaseTest {
         final var existing = NoteUseCaseFixture.persistedPublic();
         when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
 
-        useCase.execute(new DeleteNoteCommand(existing.id()));
+        useCase.execute(new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.PROFILE_ID);
 
         verify(notes).deleteById(existing.id());
     }
@@ -55,7 +56,7 @@ class DeleteNoteUseCaseTest {
         final var existing = NoteUseCaseFixture.persistedProtected();
         when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
 
-        useCase.execute(new DeleteNoteCommand(existing.id()));
+        useCase.execute(new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.PROFILE_ID);
 
         verify(notes).deleteById(existing.id());
     }
@@ -65,7 +66,9 @@ class DeleteNoteUseCaseTest {
     void throwsWhenMissing() {
         when(notes.findById(NoteUseCaseFixture.ID)).thenReturn(Optional.empty());
 
-        final var thrown = catchThrowable(() -> useCase.execute(new DeleteNoteCommand(NoteUseCaseFixture.ID)));
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new DeleteNoteCommand(NoteUseCaseFixture.ID),
+                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
 
         assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
         verify(notes, never()).deleteById(any());
@@ -74,12 +77,27 @@ class DeleteNoteUseCaseTest {
     @Test
     @DisplayName("Id nulo: não consulta o repositório")
     void rejectsNullId() {
-        final var thrown = catchThrowable(() -> useCase.execute(new DeleteNoteCommand(null)));
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new DeleteNoteCommand(null), NoteUseCaseFixture.PROFILE_ID));
 
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
         assertThat(violation.getConstraintDescriptor().getAnnotation().annotationType()).isEqualTo(NotNull.class);
         verify(notes, never()).findById(any(UUID.class));
+    }
+
+    @Test
+    @DisplayName("Nota de outro perfil, inclusive MASTER, lança ForbiddenNoteException")
+    void rejectsForeignNoteEvenForMaster() {
+        final var existing = NoteUseCaseFixture.persistedPublic();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new DeleteNoteCommand(existing.id()),
+                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
+
+        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
+        verify(notes, never()).deleteById(any());
     }
 
 }

@@ -22,6 +22,12 @@ Toda rota exige `Authorization: Bearer` com access token.
 O access nasce em [`POST /tokens/sessions`](tokens.md).
 Um Bearer ausente responde 401 `{token}`.
 Um Bearer inválido responde 401 `{token}`.
+A escrita aceita só o perfil da sessão.
+POST compara o `profileId` da query com o perfil da sessão.
+PUT, PATCH e DELETE comparam o `profileId` da nota com o perfil da sessão.
+Um perfil diferente responde 403.
+`MASTER` segue a mesma comparação.
+`GET /notes/{id}` e `GET /notes` aceitam qualquer access válido.
 
 ## Tipo e conteúdo
 
@@ -53,7 +59,9 @@ PUT e PATCH mantêm o registro quando o valor novo é igual ao atual.
 O `profileId` vai na query.
 O corpo traz `type` e `content`.
 A omissão de `profileId` responde 400 `{profileId}`.
-Um perfil ausente responde 404 `{profileId}`.
+Um `profileId` diferente do perfil da sessão responde 403 `{profileId}`.
+Esse 403 sai antes da consulta do perfil.
+Um perfil ausente responde 404 `{profileId}` quando o `profileId` é o da sessão.
 
 ### GET `/notes/{id}`
 
@@ -79,6 +87,8 @@ Uma página vazia responde 404 sem corpo.
 
 O `id` fica só na URL.
 O corpo exige `type` e `content`.
+Uma nota de outro perfil responde 403 `{id}`.
+`MASTER` recebe o mesmo 403.
 Uma nota ausente responde 404 sem corpo.
 
 ### PATCH `/notes/{id}`
@@ -89,11 +99,15 @@ A omissão de `type` mantém o tipo.
 `type` nulo mantém o tipo.
 `"content": null` responde 400 `{content}`.
 `content` em branco responde 400 `{content}`.
+Uma nota de outro perfil responde 403 `{id}`.
+`MASTER` recebe o mesmo 403.
 Uma nota ausente responde 404 sem corpo.
 
 ### DELETE `/notes/{id}`
 
 A rota remove a nota do `id`.
+Uma nota de outro perfil responde 403 `{id}`.
+`MASTER` recebe o mesmo 403.
 Uma nota ausente responde 404 sem corpo.
 
 ## Erros
@@ -102,6 +116,7 @@ Uma nota ausente responde 404 sem corpo.
 | --- | --- |
 | 400 | Validação, tipo desconhecido ou UUID inválido. O corpo é um mapa de campo para mensagens. |
 | 401 | Bearer ausente ou inválido. O corpo é `{token}`. |
+| 403 | O perfil da sessão não é o perfil da nota. O POST traz `{profileId}`. PUT, PATCH e DELETE trazem `{id}`. |
 | 404 | Nota ausente, página vazia, ou perfil ausente no POST. O POST traz `{profileId}`. Os outros 404 não trazem corpo. |
 
 O OpenAPI e a collection Postman repetem estes contratos.

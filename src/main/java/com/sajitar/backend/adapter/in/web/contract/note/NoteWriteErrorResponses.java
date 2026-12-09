@@ -20,6 +20,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
         @ApiResponse(
                 responseCode = "400",
                 description = "Query ou corpo inválido (validação de domínio ou tipo desconhecido)",
+                content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "403",
+                description = "O perfil da sessão não é o perfil da nota",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
 })
 public @interface NoteWriteErrorResponses {
