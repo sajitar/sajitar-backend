@@ -30,7 +30,6 @@ import com.sajitar.backend.domain.exception.ForbiddenRelationshipException;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenNoteException;
-import com.sajitar.backend.domain.exception.ForbiddenNoteProfileException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
@@ -163,8 +162,6 @@ public class WebExceptionHandler {
             case ForbiddenRelationshipException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));
             case ForbiddenRelationshipBlockException forbidden -> ResponseEntity.status(FORBIDDEN)
-                    .body(translateAll(forbidden.content()));
-            case ForbiddenNoteProfileException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));
             case ForbiddenNoteException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));

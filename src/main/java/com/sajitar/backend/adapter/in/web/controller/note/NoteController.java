@@ -11,6 +11,7 @@ import com.sajitar.backend.adapter.in.web.contract.note.NotePageResponse;
 import com.sajitar.backend.adapter.in.web.contract.note.NoteResponse;
 import com.sajitar.backend.adapter.in.web.contract.note.PatchNoteRequest;
 import com.sajitar.backend.adapter.in.web.contract.note.UpdateNoteRequest;
+import com.sajitar.backend.application.command.note.CreateNoteCommand;
 import com.sajitar.backend.application.command.note.DeleteNoteCommand;
 import com.sajitar.backend.application.query.note.ListNotesQuery;
 import com.sajitar.backend.application.usecase.note.CreateNoteUseCase;
@@ -41,10 +42,9 @@ public class NoteController implements NoteApi {
     private final ListNotesUseCase listNotes;
 
     @Override
-    public ResponseEntity<NoteResponse> postNote(
-            final UUID profileId, final Session session, final CreateNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(
-                createNote.execute(request.toCommand(profileId), session.profileId())));
+    public ResponseEntity<NoteResponse> postNote(final Session session, final CreateNoteRequest request) {
+        return ResponseEntity.ok(NoteResponse.from(createNote.execute(new CreateNoteCommand(
+                session.profileId(), Note.Type.parse(request.type()), request.content()))));
     }
 
     @Override

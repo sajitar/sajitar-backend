@@ -1378,7 +1378,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/notes?lang={{lang}}&profileId={{profileId}}",
+							"raw": "{{baseUrl}}/notes?lang={{lang}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1389,15 +1389,10 @@
 								{
 									"key": "lang",
 									"value": "{{lang}}"
-								},
-								{
-									"key": "profileId",
-									"value": "{{profileId}}",
-									"description": "Profile dono da note (obrigatório)"
 								}
 							]
 						},
-						"description": "Cria uma nota para o profile da query. Corpo: `type` e `content` (`profileId` só na query). Tipos: PUBLIC, PROTECTED e PRIVATE. Um perfil pode ter várias notas do mesmo tipo. Resposta 200 com id, profileId, type e content."
+						"description": "Cria a nota no perfil da sessão. Corpo: `type` e `content`. A query `profileId` fica sem efeito. Tipos: PUBLIC, PROTECTED e PRIVATE. Um perfil pode ter várias notas do mesmo tipo. Resposta 200 com id, profileId, type e content."
 					},
 					"response": []
 				},

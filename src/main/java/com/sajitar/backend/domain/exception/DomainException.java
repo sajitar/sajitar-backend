@@ -14,7 +14,7 @@ public abstract sealed class DomainException extends RuntimeException
         ProfileUnavailableException, InvalidCheckerTypeException, InvalidProfileTypeException,
         ForbiddenProfileTypeException, ForbiddenProfileVerifiedException, ForbiddenProfileDetailsException,
         ForbiddenProfileDeletionException, ForbiddenProfileUpdateException,
-        NoteNotFoundException, ForbiddenNoteProfileException, ForbiddenNoteException,
+        NoteNotFoundException, ForbiddenNoteException,
         InvalidNoteTypeException, RelationshipNotFoundException, InvalidRelationshipTypeException,
         DuplicateRelationshipException, UnverifiedRelationshipException, ForbiddenRelationshipException,
         ForbiddenRelationshipBlockException, InvalidCredentialsException, EmailNotVerifiedException,
