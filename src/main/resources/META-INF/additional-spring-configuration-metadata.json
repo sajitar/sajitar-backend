@@ -21,6 +21,26 @@
             "name": "sajitar.security.jwt",
             "type": "com.sajitar.backend.configuration.JwtProperties",
             "sourceType": "com.sajitar.backend.configuration.JwtProperties"
+        },
+        {
+            "name": "sajitar.security.attempt",
+            "type": "com.sajitar.backend.configuration.AttemptProperties",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
+        },
+        {
+            "name": "sajitar.schema",
+            "type": "com.sajitar.backend.configuration.SchemaProperties",
+            "sourceType": "com.sajitar.backend.configuration.SchemaProperties"
+        },
+        {
+            "name": "sajitar.profile",
+            "type": "com.sajitar.backend.configuration.ProfilePurgeProperties",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.mail",
+            "type": "com.sajitar.backend.configuration.MailProperties",
+            "sourceType": "com.sajitar.backend.configuration.MailProperties"
         }
     ],
     "properties": [
@@ -83,6 +103,94 @@
             "type": "java.lang.String",
             "description": "Claim aud exigida na emissão e na validação dos tokens.",
             "sourceType": "com.sajitar.backend.configuration.JwtProperties"
+        },
+        {
+            "name": "sajitar.schema.before",
+            "type": "java.lang.String",
+            "description": "Scripts SQL executados antes do ddl-auto do Hibernate.",
+            "sourceType": "com.sajitar.backend.configuration.SchemaProperties"
+        },
+        {
+            "name": "sajitar.schema.ddl-auto",
+            "type": "java.lang.String",
+            "description": "Modo hbm2ddl repassado ao Hibernate.",
+            "sourceType": "com.sajitar.backend.configuration.SchemaProperties"
+        },
+        {
+            "name": "sajitar.schema.after",
+            "type": "java.lang.String",
+            "description": "Scripts SQL executados depois do ddl-auto do Hibernate.",
+            "sourceType": "com.sajitar.backend.configuration.SchemaProperties"
+        },
+        {
+            "name": "sajitar.profile.unverified-max-age-minutes",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.profile.change-password-max-age-minutes",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.profile.change-email-max-age-minutes",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.profile.delete-profile-max-age-minutes",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.profile.sessions-max-age-minutes",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.profile.unverified-purge-zone",
+            "type": "java.lang.String",
+            "sourceType": "com.sajitar.backend.configuration.ProfilePurgeProperties"
+        },
+        {
+            "name": "sajitar.mail.host",
+            "type": "java.lang.String",
+            "sourceType": "com.sajitar.backend.configuration.MailProperties"
+        },
+        {
+            "name": "sajitar.mail.port",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.MailProperties"
+        },
+        {
+            "name": "sajitar.mail.from",
+            "type": "java.lang.String",
+            "sourceType": "com.sajitar.backend.configuration.MailProperties"
+        },
+        {
+            "name": "sajitar.security.attempt.credentials-max",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
+        },
+        {
+            "name": "sajitar.security.attempt.credentials-window-seconds",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
+        },
+        {
+            "name": "sajitar.security.attempt.refresh-max",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
+        },
+        {
+            "name": "sajitar.security.attempt.refresh-window-seconds",
+            "type": "java.lang.Integer",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
+        },
+        {
+            "name": "sajitar.security.attempt.trust-forwarded-for",
+            "type": "java.lang.Boolean",
+            "sourceType": "com.sajitar.backend.configuration.AttemptProperties"
         }
     ]
 }

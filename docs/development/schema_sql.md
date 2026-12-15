@@ -42,20 +42,33 @@ A aplicação não usa `hbm2ddl.import_files`.
 
 A lista before é a mesma nos seis perfis não produtivos.
 
-1. `util/functions.sql` cria as extensões, a função `purify` e a função `term_draft_requires_all_types`.
-2. `util/enums.sql` cria `profile_type`, `checker_type`, `note_type` e `term_type` quando o tipo está ausente. O tipo existente permanece.
+1. `util/functions.sql` cria as extensões, a função `purify`, a função `term_draft_requires_all_types` e a função `relationship_hide_on_profile_type`.
+2. `util/enums.sql` cria `profile_type`, `checker_type`, `note_type`, `term_type` e `relationship_type` quando o tipo está ausente. O tipo existente permanece.
 
 ## Scripts after
 
 | Perfil Spring | Arquivos, nesta ordem |
 | --- | --- |
-| `LOCAL`, `LOCAL-TEST`, `CI`, `DOCKER` e `DOCKER-TEST` | `util/columns.sql`, `util/uniques.sql`, `util/indexes.sql`, `settlement/profile.sql`, `settlement/checker.sql`, `settlement/note.sql`, `settlement/term.sql` |
+| `LOCAL`, `LOCAL-TEST`, `CI`, `DOCKER` e `DOCKER-TEST` | `util/columns.sql`, `util/uniques.sql`, `util/indexes.sql`, `settlement/profile.sql`, `settlement/relationship.sql`, `settlement/checker.sql`, `settlement/note.sql`, `settlement/term.sql` |
 | `DEMO` | `util/columns.sql`, `util/uniques.sql`, `util/indexes.sql`, `demo/profile.sql`, `demo/note.sql`, `demo/term.sql` |
 
 `util/columns.sql` cria colunas geradas, CHECKs e FKs.
 `util/columns.sql` liga o gatilho `term_draft_requires_all_types` à tabela `term_detail`.
 O mesmo arquivo cria a FK `term_detail.term_id` para `term(id)` com `ON DELETE CASCADE`.
 O mesmo arquivo cria a FK `profile.term_id` para `term(id)` com `ON DELETE SET NULL`.
+
+`util/columns.sql` cria o CHECK `relationship_distinct_ends_check`.
+Esse CHECK exige `origin_id` diferente de `target_id`.
+O mesmo arquivo cria a FK de `relationship.origin_id` para `profile(id)`.
+Essa FK usa `ON DELETE CASCADE`.
+O mesmo arquivo cria a FK de `relationship.target_id` para `profile(id)`.
+Essa FK usa `ON DELETE CASCADE`.
+
+O mesmo arquivo liga o gatilho `relationship_hide_on_profile_type` à tabela `profile`.
+O gatilho corre após o UPDATE de `type`.
+O gatilho grava `hide` true nos vínculos desse perfil quando `type` entra em `READER`.
+O gatilho grava `hide` false nos vínculos desse perfil quando `type` sai de `READER`.
+
 `util/uniques.sql` cria a unicidade do e-mail do perfil.
 O mesmo arquivo cria a unicidade do par `profile_id` e `type` do checker.
 O repositório não coloca essas unicidades em anotações JPA.
@@ -80,5 +93,14 @@ O quarto `id` fica em rascunho só em EN.
 `demo/term.sql` grava um `id` publicado antigo e um `id` vigente em EN, PT e ES.
 A publicação insere a linha com `draft` true e depois faz `UPDATE` para `draft` false.
 Cada `id` entra em `term` antes das linhas de `term_detail`.
+
+`settlement/relationship.sql` grava quatro vínculos.
+Um vínculo é `PENDING`.
+Um vínculo é `ACCEPTED`.
+Um vínculo é `BLOCKED`.
+
+Um dos vínculos `ACCEPTED` nasce com `hide` true.
+Esse vínculo tem um extremo `READER`.
+O arquivo corre depois de `settlement/profile.sql`.
 
 Ver também [comandos e perfis Spring](commands.md).

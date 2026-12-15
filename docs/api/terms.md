@@ -175,4 +175,4 @@ Um `id` que não é UUID responde 400 `{id}`.
 O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `TermControllerIntegrationTest`.
 
-Ver também [notes](notes.md), [profiles](profiles.md), [tokens](tokens.md) e [comandos](../development/commands.md).
+Ver também [notes](notes.md), [profiles](profiles.md), [relationships](relationships.md), [tokens](tokens.md) e [comandos](../development/commands.md).

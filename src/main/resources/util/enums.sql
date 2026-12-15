@@ -29,3 +29,10 @@ EXCEPTION
     WHEN duplicate_object THEN NULL;
 END
 $$;;
+DO $$
+BEGIN
+    CREATE TYPE relationship_type AS ENUM ('PENDING', 'ACCEPTED', 'BLOCKED');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END
+$$;;

@@ -48,6 +48,7 @@ class SchemaAfterConfigurationTest {
                 "util/uniques.sql",
                 "util/indexes.sql",
                 "settlement/profile.sql",
+                "settlement/relationship.sql",
                 "settlement/checker.sql",
                 "settlement/note.sql",
                 "settlement/term.sql");

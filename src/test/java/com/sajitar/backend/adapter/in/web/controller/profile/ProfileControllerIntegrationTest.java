@@ -61,8 +61,11 @@ import com.sajitar.backend.adapter.out.persistence.checker.CheckerJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.checker.CheckerJpaRepository;
 import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaRepository;
+import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipId;
+import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipJpaRepository;
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.settlement.relationship.RelationshipSettlementFixture;
 import com.sajitar.backend.settlement.token.SessionSettlementFixture;
 
 import jakarta.persistence.EntityManager;
@@ -84,6 +87,9 @@ class ProfileControllerIntegrationTest {
 
 	@Autowired
 	private ProfileJpaRepository profileRepository;
+
+	@Autowired
+	private RelationshipJpaRepository relationshipRepository;
 
 	@Autowired
 	private CheckerJpaRepository checkerRepository;
@@ -4631,6 +4637,131 @@ class ProfileControllerIntegrationTest {
 					.andExpect(status().isOk())
 					.andReturn();
 			assertThat(objectMapper.readTree(responseBodyUtf8(result)).get("nick").asText()).isEqualTo("carla.nova");
+		}
+	}
+
+	@Nested
+	@Transactional
+	@DisplayName("bloqueio e hide")
+	class BlockedProfile {
+
+		@Test
+		@DisplayName("parte bloqueada recebe 404 no resumo, no detalhe e no exact")
+		void blockedPartyDoesNotSeeBlocker() throws Exception {
+			final var natalia = IntegrationAuth.withSecurityAndBearer(
+					webApplicationContext, RelationshipSettlementFixture.NATALIA_ID);
+			final MvcResult summary = natalia.perform(get(Routes.PROFILE + "/" + RelationshipSettlementFixture.PATRICIA_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(summary);
+
+			final MvcResult details = natalia.perform(get(Routes.PROFILE + "/"
+					+ RelationshipSettlementFixture.PATRICIA_ID + "/details")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(details);
+
+			final MvcResult exact = natalia.perform(get(Routes.PROFILE)
+					.param("nick", "patricia")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(exact);
+		}
+
+		@Test
+		@DisplayName("MASTER vê o bloqueador e a origem do bloqueio vê o alvo")
+		void masterAndOriginStillSeeTheEnds() throws Exception {
+			final MvcResult master = mockMvc.perform(get(Routes.PROFILE + "/" + RelationshipSettlementFixture.PATRICIA_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(master)).get("id").asText())
+					.isEqualTo(RelationshipSettlementFixture.PATRICIA_ID.toString());
+
+			final var patricia = IntegrationAuth.withSecurityAndBearer(
+					webApplicationContext, RelationshipSettlementFixture.PATRICIA_ID);
+			final MvcResult target = patricia.perform(get(Routes.PROFILE + "/" + RelationshipSettlementFixture.NATALIA_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(target)).get("nick").asText()).isEqualTo("natalia");
+
+			final MvcResult exact = mockMvc.perform(get(Routes.PROFILE)
+					.param("nick", "patricia")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(exact)).get("id").asText())
+					.isEqualTo(RelationshipSettlementFixture.PATRICIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("lista e contagem omitem o bloqueador para a parte bloqueada")
+		void listOmitsBlockerFromContentAndCounts() throws Exception {
+			final var natalia = IntegrationAuth.withSecurityAndBearer(
+					webApplicationContext, RelationshipSettlementFixture.NATALIA_ID);
+			final var otavio = IntegrationAuth.withSecurityAndBearer(
+					webApplicationContext, RelationshipSettlementFixture.OTAVIO_ID);
+
+			final MvcResult blockedViewer = natalia.perform(get(Routes.PROFILE)
+					.param("name", "Queiroz")
+					.param("limit", "1")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final MvcResult otherViewer = otavio.perform(get(Routes.PROFILE)
+					.param("name", "Queiroz")
+					.param("limit", "1")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode blockedPage = objectMapper.readTree(responseBodyUtf8(blockedViewer));
+			final JsonNode otherPage = objectMapper.readTree(responseBodyUtf8(otherViewer));
+			assertThat(blockedPage.get("content").get(0).get("id").asText())
+					.isEqualTo(otherPage.get("content").get(0).get("id").asText());
+			assertThat(blockedPage.get("content").get(0).get("id").asText())
+					.isNotEqualTo(RelationshipSettlementFixture.PATRICIA_ID.toString());
+			assertThat(otherPage.get("followingElements").asLong())
+					.isEqualTo(blockedPage.get("followingElements").asLong() + 1);
+		}
+
+		@Test
+		@DisplayName("gatilho grava hide ao entrar e ao sair de READER")
+		void triggerUpdatesHideWhenProfileTypeChanges() throws Exception {
+			final var bruno = IntegrationAuth.withSecurityAndBearer(webApplicationContext, BRUNO_ID);
+			bruno.perform(patch(Routes.PROFILE + "/" + RelationshipSettlementFixture.PATRICIA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{ \"type\": \"READER\" }")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk());
+			entityManager.flush();
+			entityManager.clear();
+
+			assertThat(hide(RelationshipSettlementFixture.OTAVIO_ID, RelationshipSettlementFixture.PATRICIA_ID)).isTrue();
+			assertThat(hide(RelationshipSettlementFixture.PATRICIA_ID, RelationshipSettlementFixture.NATALIA_ID)).isTrue();
+			assertThat(hide(RelationshipSettlementFixture.NATALIA_ID, RelationshipSettlementFixture.OTAVIO_ID)).isFalse();
+			assertThat(hide(CARLA_ID, DANIEL_ID)).isTrue();
+
+			bruno.perform(patch(Routes.PROFILE + "/" + RelationshipSettlementFixture.PATRICIA_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{ \"type\": \"WRITER\" }")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk());
+			entityManager.flush();
+			entityManager.clear();
+
+			assertThat(hide(RelationshipSettlementFixture.OTAVIO_ID, RelationshipSettlementFixture.PATRICIA_ID)).isFalse();
+			assertThat(hide(RelationshipSettlementFixture.PATRICIA_ID, RelationshipSettlementFixture.NATALIA_ID)).isFalse();
+			assertThat(hide(CARLA_ID, DANIEL_ID)).isTrue();
+		}
+
+		private boolean hide(final java.util.UUID originId, final java.util.UUID targetId) {
+			return relationshipRepository.findById(new RelationshipId(originId, targetId)).orElseThrow().isHide();
 		}
 	}
 }

@@ -44,15 +44,25 @@ Só um caller `MASTER` grava outro `type`.
 
 ## Visibilidade
 
-`GET /profiles/{id}` esconde dois casos de quem não é `MASTER`.
+`GET /profiles/{id}` esconde três casos de quem não é `MASTER`.
 O perfil com checker `VERIFY_EMAIL` responde 404 sem corpo.
 O `READER` de outro perfil responde 404 sem corpo.
+O perfil que bloqueou o caller responde 404 sem corpo.
 O próprio `READER` vê o próprio resumo.
 O 404 não distingue perfil ausente de perfil oculto.
+
+O bloqueio é um vínculo `BLOCKED`.
+O perfil oculto é a origem desse vínculo.
+O caller é o alvo desse vínculo.
+`MASTER` continua vendo a origem.
+A origem do bloqueio continua vendo o alvo.
 
 `GET /profiles/{id}/details` mostra o perfil ao dono.
 Um caller `MASTER` também vê os detalhes.
 Outro caller responde 403 `{id}`.
+O perfil que bloqueou o caller responde 404 sem corpo.
+Esse 404 sai antes do 403.
+
 O detalhe inclui `termId` quando o perfil aceitou um termo.
 `termId` nulo fica de fora do JSON.
 O resumo e a lista não incluem `termId`.
@@ -61,6 +71,9 @@ O resumo e a lista não incluem `termId`.
 A lista omite o perfil da sessão em `content` e nas contagens.
 Quem não é `MASTER` não vê perfil com `VERIFY_EMAIL`.
 Quem não é `MASTER` não vê `READER` alheio.
+Quem não é `MASTER` não vê o perfil que o bloqueou.
+O bloqueio também sai de `content`, das contagens e de `exact`.
+
 PUT e PATCH carregam o perfil pelo `id`.
 PUT e PATCH não aplicam essas omissões.
 
@@ -357,7 +370,7 @@ Valor que não é booleano responde 400 `{verified}`.
 | 403 `{type}` | `type` diferente do vigente por quem não é `MASTER`, ou `type` na lista |
 | 403 `{verified}` | `verified` na lista por quem não é `MASTER` |
 | 403 `{id}` | Detalhes de outro perfil, `name`, `nick`, `description` ou `birthday` de outro perfil, ou DELETE de outro id |
-| 404 | Perfil ausente, perfil oculto no GET ou página vazia. Sem corpo. |
+| 404 | Perfil ausente, página vazia, ou perfil oculto no GET. O oculto inclui `VERIFY_EMAIL`, `READER` alheio e a origem de um `BLOCKED` contra o caller. Sem corpo. |
 | 409 `{email}` | E-mail já registrado na criação ou na troca |
 | 409 `{nick}` | `nick` já registrado |
 | 429 `{credentials}` | Limite do escopo `CREDENTIALS`, com `Retry-After` |
@@ -366,4 +379,4 @@ Valor que não é booleano responde 400 `{verified}`.
 O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `ProfileControllerIntegrationTest`.
 
-Ver também [tokens](tokens.md), [notes](notes.md), [terms](terms.md) e [comandos](../development/commands.md).
+Ver também [relationships](relationships.md), [tokens](tokens.md), [notes](notes.md), [terms](terms.md) e [comandos](../development/commands.md).

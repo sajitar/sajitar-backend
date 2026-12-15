@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.NotNull;
@@ -33,11 +34,14 @@ class GetProfileDetailsUseCaseTest {
     @Mock
     private ProfileRepository profiles;
 
+    @Mock
+    private RelationshipRepository relationships;
+
     private GetProfileDetailsUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new GetProfileDetailsUseCase(profiles, ProfileUseCaseFixture.VALIDATOR);
+        useCase = new GetProfileDetailsUseCase(profiles, relationships, ProfileUseCaseFixture.VALIDATOR);
     }
 
     @Test
@@ -79,6 +83,18 @@ class GetProfileDetailsUseCaseTest {
         when(profiles.findById(VIEWER)).thenReturn(Optional.of(ProfileUseCaseFixture.persistedMaster(VIEWER)));
 
         assertThat(useCase.execute(profile.id(), VIEWER)).contains(profile);
+        verify(relationships, never()).blocks(any(), any());
+    }
+
+    @Test
+    @DisplayName("Parte bloqueada recebe vazio antes do 403")
+    void blockedPartyReceivesEmptyBeforeForbidden() {
+        final var profile = ProfileUseCaseFixture.persistedProfile().withType(Profile.Type.WRITER);
+        when(profiles.findById(profile.id())).thenReturn(Optional.of(profile));
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(profile.withId(VIEWER)));
+        when(relationships.blocks(profile.id(), VIEWER)).thenReturn(true);
+
+        assertThat(useCase.execute(profile.id(), VIEWER)).isEmpty();
     }
 
     @Test

@@ -274,9 +274,11 @@ public interface ProfileApi {
     @Operation(
             summary = "Obter perfil por id",
             description = """
-                    Retorna a visão resumida (id, type, nome e descrição) de um perfil. \
+                    Retorna a visão resumida (id, type, nome, nick e descrição) de um perfil. \
                     Perfil com checker VERIFY_EMAIL é 404 para quem não tem tipo MASTER. \
-                    Perfil READER alheio também é 404; o próprio READER vê o resumo.""")
+                    Perfil READER alheio também é 404; o próprio READER vê o resumo. \
+                    A origem de um vínculo BLOCKED contra o caller também é 404 para quem não é MASTER. \
+                    MASTER continua vendo esse perfil.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
@@ -298,7 +300,7 @@ public interface ProfileApi {
             description = """
                     Retorna os detalhes completos de um perfil, incluindo e-mail, data de nascimento, twoFactor e termId quando o vínculo existe. \
                     Só o dono ou um caller MASTER vê os detalhes. Quem não é MASTER e pede outro perfil \
-                    recebe 403.""")
+                    recebe 403. Se esse perfil bloqueou o caller, a resposta é 404 sem corpo, antes do 403.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
@@ -333,7 +335,8 @@ public interface ProfileApi {
                     Caller MASTER pode filtrar por `verified` (true = sem checker VERIFY_EMAIL, false = só com \
                     o checker); omitido lista os dois conjuntos. Quem não é MASTER e envia `verified` recebe 403. \
                     Quem não tem tipo MASTER não vê perfis com checker VERIFY_EMAIL nem READER alheio. \
-                    O GET por id do próprio perfil permanece.""")
+                    Também não vê a origem de um vínculo BLOCKED contra si, nem em content, nem nas contagens, \
+                    nem com exact=true. O GET por id do próprio perfil permanece.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",

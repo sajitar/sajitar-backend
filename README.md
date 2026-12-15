@@ -14,13 +14,14 @@ A escrita dos Markdown segue [docs/policies/escrita_ste100.md](docs/policies/esc
 | [Comandos](docs/development/commands.md) | Perfis Spring, Docker Compose, imagem de demonstração, Maven, `verify`, `spring-boot:run` e URLs |
 | [API `/tokens`](docs/api/tokens.md) | Sessão, emissão e rotação de JWT |
 | [API `/profiles`](docs/api/profiles.md) | Contrato HTTP de perfil |
+| [API `/relationships`](docs/api/relationships.md) | Contrato HTTP de vínculo |
 | [API `/notes`](docs/api/notes.md) | Contrato HTTP de nota |
 | [API `/terms`](docs/api/terms.md) | Contrato HTTP de termos de uso |
 | [Schema SQL](docs/development/schema_sql.md) | Cadeia `util/*` e `settlement/*` em volta do DDL |
 | [Política de branches](docs/policies/branch_policy.md) | `develop`, prefixos e CI |
 | [Política de testes](docs/policies/test_policy.md) | Níveis de teste, cobertura e ISO/IEC 29119 |
 | [Escrita técnica](docs/policies/escrita_ste100.md) | Regras ASD-STE100 adaptadas ao português |
-| [Collection Postman](docs/api/sajitar.postman_collection.json) | Import no Postman para `/tokens`, `/profiles`, `/notes` e `/terms` |
+| [Collection Postman](docs/api/sajitar.postman_collection.json) | Import no Postman para `/tokens`, `/profiles`, `/relationships`, `/notes` e `/terms` |
 
 ## Branches
 

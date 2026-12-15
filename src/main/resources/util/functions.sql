@@ -36,3 +36,23 @@ BEGIN
   RETURN NEW;
 END;
 $$;;
+
+-- hide do vínculo quando profile.type entra ou sai de READER
+CREATE OR REPLACE FUNCTION relationship_hide_on_profile_type()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.type = 'READER'::profile_type THEN
+    UPDATE relationship
+       SET hide = TRUE
+     WHERE origin_id = NEW.id OR target_id = NEW.id;
+  ELSIF OLD.type = 'READER'::profile_type THEN
+    UPDATE relationship
+       SET hide = FALSE
+     WHERE hide
+       AND (origin_id = NEW.id OR target_id = NEW.id);
+  END IF;
+  RETURN NEW;
+END;
+$$;;

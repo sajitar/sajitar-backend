@@ -33,37 +33,42 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.sajitar.backend.configuration.LocaleConfiguration;
+import com.sajitar.backend.domain.exception.DuplicateRelationshipException;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
-import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
-import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
+import com.sajitar.backend.domain.exception.ForbiddenNoteException;
+import com.sajitar.backend.domain.exception.ForbiddenNoteProfileException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
-import com.sajitar.backend.domain.exception.ForbiddenNoteException;
-import com.sajitar.backend.domain.exception.ForbiddenNoteProfileException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileUpdateException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileVerifiedException;
+import com.sajitar.backend.domain.exception.ForbiddenRelationshipBlockException;
+import com.sajitar.backend.domain.exception.ForbiddenRelationshipException;
 import com.sajitar.backend.domain.exception.InvalidCheckerTypeException;
 import com.sajitar.backend.domain.exception.InvalidCheckerVerificationException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.InvalidNoteTypeException;
+import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
 import com.sajitar.backend.domain.exception.InvalidProfileTypeException;
 import com.sajitar.backend.domain.exception.InvalidRefreshTokenException;
+import com.sajitar.backend.domain.exception.InvalidRelationshipTypeException;
 import com.sajitar.backend.domain.exception.InvalidTermIdException;
 import com.sajitar.backend.domain.exception.MailUnavailableException;
+import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
+import com.sajitar.backend.domain.exception.RelationshipNotFoundException;
 import com.sajitar.backend.domain.exception.SessionNotFoundException;
 import com.sajitar.backend.domain.exception.SessionStoreUnavailableException;
 import com.sajitar.backend.domain.exception.TermRequiredException;
 import com.sajitar.backend.domain.exception.TooManyAttemptsException;
 import com.sajitar.backend.domain.exception.TwoFactorRequiredException;
+import com.sajitar.backend.domain.exception.UnverifiedRelationshipException;
 import com.sajitar.backend.domain.validation.profile.Name;
 
 import jakarta.validation.ConstraintViolationException;
-
 @DisplayName("WebExceptionHandler")
 class WebExceptionHandlerTest {
 
@@ -667,6 +672,49 @@ class WebExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
         assertThat(response.getBody()).containsOnlyKeys("name");
         assertThat(response.getBody().get("name")).containsExactly("must be a well-formed name");
+    }
+
+    @Test
+    @DisplayName("404 de vínculo inexistente não tem corpo e 409 de par duplicado também não")
+    void relationshipNotFoundAndDuplicateHaveEmptyBody() {
+        assertThat(handler.handle(new RelationshipNotFoundException()).getStatusCode()).isEqualTo(NOT_FOUND);
+        assertThat(handler.handle(new RelationshipNotFoundException()).getBody()).isNull();
+        assertThat(handler.handle(new DuplicateRelationshipException()).getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(handler.handle(new DuplicateRelationshipException()).getBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("400 de type desconhecido interpola o valor e type rejeitado usa a outra chave")
+    void invalidRelationshipTypeFollowsTheKey() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+        final var unknown = handler.handle(InvalidRelationshipTypeException.unknown("FRIEND"));
+        final var rejected = handler.handle(InvalidRelationshipTypeException.rejected("PENDING"));
+
+        assertThat(unknown.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(unknown.getBody().get("type")).containsExactly("value not found 'FRIEND' from 'Relationship.Type'");
+        assertThat(rejected.getBody().get("type")).containsExactly("must be an allowed type");
+    }
+
+    @Test
+    @DisplayName("400 de VERIFY_EMAIL, 403 de READER e 403 de bloqueio traduzem os campos")
+    void relationshipForbiddenAndUnverifiedFollowLocale() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+        final var unverified = handler.handle(UnverifiedRelationshipException.of(true, true));
+        final var reader = handler.handle(ForbiddenRelationshipException.reader());
+        final var ends = handler.handle(ForbiddenRelationshipException.notEndpoint());
+        final var block = handler.handle(new ForbiddenRelationshipBlockException());
+
+        assertThat(unverified.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(unverified.getBody()).containsOnlyKeys("originId", "targetId");
+        assertThat(unverified.getBody().get("originId")).containsExactly("must be a verified profile");
+        assertThat(reader.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(reader.getBody().get("originId")).containsExactly("must not be a reader");
+        assertThat(ends.getBody()).containsOnlyKeys("originId", "targetId");
+        assertThat(ends.getBody().get("targetId")).containsExactly("must be an endpoint of the relationship");
+        assertThat(block.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(block.getBody().get("targetId")).containsExactly("must not block a master");
     }
 
 }
