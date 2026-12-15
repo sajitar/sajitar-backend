@@ -39,3 +39,13 @@ ALTER TABLE term_detail ADD CONSTRAINT term_detail_term_id_fkey FOREIGN KEY (ter
 
 ALTER TABLE profile DROP CONSTRAINT IF EXISTS profile_term_id_fkey;
 ALTER TABLE profile ADD CONSTRAINT profile_term_id_fkey FOREIGN KEY (term_id) REFERENCES term (id) ON DELETE SET NULL;
+
+ALTER TABLE relationship ALTER COLUMN hide SET DEFAULT FALSE;
+ALTER TABLE relationship DROP CONSTRAINT IF EXISTS relationship_distinct_ends_check;
+ALTER TABLE relationship ADD CONSTRAINT relationship_distinct_ends_check CHECK (origin_id <> target_id);
+ALTER TABLE relationship DROP CONSTRAINT IF EXISTS relationship_origin_id_fkey;
+ALTER TABLE relationship ADD CONSTRAINT relationship_origin_id_fkey FOREIGN KEY (origin_id) REFERENCES profile (id) ON DELETE CASCADE;
+ALTER TABLE relationship DROP CONSTRAINT IF EXISTS relationship_target_id_fkey;
+ALTER TABLE relationship ADD CONSTRAINT relationship_target_id_fkey FOREIGN KEY (target_id) REFERENCES profile (id) ON DELETE CASCADE;
+DROP TRIGGER IF EXISTS relationship_hide_on_profile_type ON profile;
+CREATE TRIGGER relationship_hide_on_profile_type AFTER UPDATE OF type ON profile FOR EACH ROW EXECUTE FUNCTION relationship_hide_on_profile_type();

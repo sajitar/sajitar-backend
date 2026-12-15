@@ -10,6 +10,7 @@ import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.checker.CheckerRepository;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +24,8 @@ public class GetProfileUseCase {
 
     private final CheckerRepository checkers;
 
+    private final RelationshipRepository relationships;
+
     private final Validator validator;
 
     public Optional<Profile> execute(final UUID id, final UUID viewerProfileId) {
@@ -33,6 +36,9 @@ public class GetProfileUseCase {
         }
         if (isMaster(viewerProfileId)) {
             return found;
+        }
+        if (relationships.blocks(id, viewerProfileId)) {
+            return Optional.empty();
         }
         if (found.get().type() == Profile.Type.READER && !id.equals(viewerProfileId)) {
             return Optional.empty();

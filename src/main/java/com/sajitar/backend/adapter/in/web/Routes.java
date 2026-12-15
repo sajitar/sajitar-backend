@@ -10,4 +10,6 @@ public interface Routes {
 
     String TERM = "/terms";
 
+    String RELATIONSHIP = "/relationships";
+
 }

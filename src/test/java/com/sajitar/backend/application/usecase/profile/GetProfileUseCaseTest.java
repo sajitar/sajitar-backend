@@ -21,6 +21,7 @@ import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.checker.CheckerRepository;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.NotNull;
@@ -37,11 +38,14 @@ class GetProfileUseCaseTest {
     @Mock
     private CheckerRepository checkers;
 
+    @Mock
+    private RelationshipRepository relationships;
+
     private GetProfileUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new GetProfileUseCase(profiles, checkers, ProfileUseCaseFixture.VALIDATOR);
+        useCase = new GetProfileUseCase(profiles, checkers, relationships, ProfileUseCaseFixture.VALIDATOR);
     }
 
     @Test
@@ -64,6 +68,7 @@ class GetProfileUseCaseTest {
 
         assertThat(useCase.execute(profile.id(), VIEWER)).contains(profile);
         verify(checkers, never()).findByProfileIdAndType(any(), any());
+        verify(relationships, never()).blocks(any(), any());
     }
 
     @Test
@@ -144,6 +149,18 @@ class GetProfileUseCaseTest {
                 .thenReturn(Optional.of(Checker.create(profile.id(), Checker.Type.VERIFY_EMAIL)));
 
         assertThat(useCase.execute(profile.id(), profile.id())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Parte bloqueada não vê o bloqueador e não consulta o checker")
+    void blockedPartyDoesNotSeeBlocker() {
+        final var profile = ProfileUseCaseFixture.persistedProfile().withType(Profile.Type.WRITER);
+        when(profiles.findById(profile.id())).thenReturn(Optional.of(profile));
+        when(profiles.findById(VIEWER)).thenReturn(Optional.of(profile.withId(VIEWER)));
+        when(relationships.blocks(profile.id(), VIEWER)).thenReturn(true);
+
+        assertThat(useCase.execute(profile.id(), VIEWER)).isEmpty();
+        verify(checkers, never()).findByProfileIdAndType(any(), any());
     }
 
     @Test

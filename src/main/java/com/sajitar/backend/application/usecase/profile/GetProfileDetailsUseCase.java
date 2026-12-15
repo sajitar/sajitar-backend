@@ -9,6 +9,7 @@ import com.sajitar.backend.application.Constraints;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 public class GetProfileDetailsUseCase {
 
     private final ProfileRepository profiles;
+
+    private final RelationshipRepository relationships;
 
     private final Validator validator;
 
@@ -33,6 +36,9 @@ public class GetProfileDetailsUseCase {
         }
         if (isMaster(viewerProfileId)) {
             return found;
+        }
+        if (relationships.blocks(id, viewerProfileId)) {
+            return Optional.empty();
         }
         throw new ForbiddenProfileDetailsException();
     }

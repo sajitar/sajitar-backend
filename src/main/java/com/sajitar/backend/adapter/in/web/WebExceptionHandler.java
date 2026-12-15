@@ -23,7 +23,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.sajitar.backend.domain.exception.DomainException;
+import com.sajitar.backend.domain.exception.DuplicateRelationshipException;
 import com.sajitar.backend.domain.exception.DuplicateTermTypeException;
+import com.sajitar.backend.domain.exception.ForbiddenRelationshipBlockException;
+import com.sajitar.backend.domain.exception.ForbiddenRelationshipException;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenNoteException;
@@ -38,6 +41,7 @@ import com.sajitar.backend.domain.exception.InvalidCheckerTypeException;
 import com.sajitar.backend.domain.exception.InvalidCheckerVerificationException;
 import com.sajitar.backend.domain.exception.InvalidCredentialsException;
 import com.sajitar.backend.domain.exception.InvalidNoteTypeException;
+import com.sajitar.backend.domain.exception.InvalidRelationshipTypeException;
 import com.sajitar.backend.domain.exception.InvalidProfileSearchException;
 import com.sajitar.backend.domain.exception.InvalidProfileTypeException;
 import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
@@ -48,6 +52,7 @@ import com.sajitar.backend.domain.exception.InvalidTermLangException;
 import com.sajitar.backend.domain.exception.InvalidTermTypeException;
 import com.sajitar.backend.domain.exception.MailUnavailableException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
+import com.sajitar.backend.domain.exception.RelationshipNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
 import com.sajitar.backend.domain.exception.SessionNotFoundException;
@@ -57,6 +62,7 @@ import com.sajitar.backend.domain.exception.TermRequiredException;
 import com.sajitar.backend.domain.exception.TermTypeAbsentException;
 import com.sajitar.backend.domain.exception.TooManyAttemptsException;
 import com.sajitar.backend.domain.exception.TwoFactorRequiredException;
+import com.sajitar.backend.domain.exception.UnverifiedRelationshipException;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
@@ -148,6 +154,16 @@ public class WebExceptionHandler {
             case ProfileNotFoundException _ -> ResponseEntity.notFound().build();
             case SessionNotFoundException _ -> ResponseEntity.notFound().build();
             case NoteNotFoundException _ -> ResponseEntity.notFound().build();
+            case RelationshipNotFoundException _ -> ResponseEntity.notFound().build();
+            case DuplicateRelationshipException _ -> ResponseEntity.status(CONFLICT).build();
+            case InvalidRelationshipTypeException invalid -> ResponseEntity.badRequest()
+                    .body(Map.of("type", List.of(translate(invalid.messageKey(), invalid.rejectedValue()))));
+            case UnverifiedRelationshipException unverified -> ResponseEntity.badRequest()
+                    .body(translateAll(unverified.content()));
+            case ForbiddenRelationshipException forbidden -> ResponseEntity.status(FORBIDDEN)
+                    .body(translateAll(forbidden.content()));
+            case ForbiddenRelationshipBlockException forbidden -> ResponseEntity.status(FORBIDDEN)
+                    .body(translateAll(forbidden.content()));
             case ForbiddenNoteProfileException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));
             case ForbiddenNoteException forbidden -> ResponseEntity.status(FORBIDDEN)

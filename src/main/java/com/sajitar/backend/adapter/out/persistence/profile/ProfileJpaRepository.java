@@ -32,7 +32,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) asc
             limit :limit
             """)
@@ -55,7 +55,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) asc
             limit :limit
             """)
@@ -79,7 +79,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) desc
             limit :limit
             """)
@@ -102,7 +102,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) desc
             limit :limit
             """)
@@ -128,7 +128,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) asc
             limit :limit
             """)
@@ -155,7 +155,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) asc
             limit :limit
             """)
@@ -182,7 +182,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) desc
             limit :limit
             """)
@@ -209,7 +209,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (name_purified, id) desc
             limit :limit
             """)
@@ -238,7 +238,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindAllAscendingAfter(
             final @Param("lastSeenName") String lastSeenName,
@@ -260,7 +260,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindAllDescendingAfter(
             final @Param("lastSeenName") String lastSeenName,
@@ -283,7 +283,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindByNameContainingIgnoreCase(
             final @Param("name") String name,
@@ -307,7 +307,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindByNameContainingIgnoreCaseAscendingAfter(
             final @Param("lastSeenName") String lastSeenName,
@@ -333,7 +333,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindByNameContainingIgnoreCaseDescendingAfter(
             final @Param("lastSeenName") String lastSeenName,
@@ -356,7 +356,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 select 1 from checker c
                 where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
             ))
-            and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+            and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     List<ProfileJpaEntity> findByNickEqual(
             final @Param("nick") String nick,
@@ -378,7 +378,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (nick, id) asc
             limit :limit
             """)
@@ -405,7 +405,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (nick, id) asc
             limit :limit
             """)
@@ -432,7 +432,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (nick, id) desc
             limit :limit
             """)
@@ -459,7 +459,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             order by (nick, id) desc
             limit :limit
             """)
@@ -488,7 +488,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindByNickContainingAscendingAfter(
             final @Param("lastSeenNick") String lastSeenNick,
@@ -514,7 +514,7 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                     select 1 from checker c
                     where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)
                 ))
-                and (:includeReaders or type <> CAST(:reader AS profile_type)) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
+                and (:includeReaders or type <> CAST(:reader AS profile_type)) and (:includeReaders or not exists (select 1 from relationship r where r.origin_id = profile.id and r.target_id = :viewerId and r.type = CAST('BLOCKED' AS relationship_type))) and id <> :viewerId and (:unfilteredType or type = CAST(:type AS profile_type)) and (:unfilteredVerified or (exists (select 1 from checker c where c.profile_id = profile.id and c.type = CAST(:verifyEmail AS checker_type)) = (not :verified)))
             """)
     long countForFindByNickContainingDescendingAfter(
             final @Param("lastSeenNick") String lastSeenNick,
