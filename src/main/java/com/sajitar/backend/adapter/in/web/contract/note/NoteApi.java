@@ -37,20 +37,21 @@ public interface NoteApi {
 
     @Operation(
             summary = "Criar nota",
-            description = "Cria uma nota para o perfil informado na query. Corpo: type e content. Tipos: PUBLIC, PROTECTED e PRIVATE. Um perfil pode ter várias notas do mesmo tipo.")
+            description = "Cria uma nota no perfil da sessão. Corpo: type e content. Tipos: PUBLIC, PROTECTED e PRIVATE. Um perfil pode ter várias notas do mesmo tipo. A query profileId fica sem efeito.")
     @ApiResponse(
             responseCode = "200",
             description = "Nota criada com sucesso",
             content = @Content(schema = @Schema(implementation = NoteResponse.class)))
     @ApiResponse(
-            responseCode = "404",
-            description = "Perfil informado na query não existe",
+            responseCode = "400",
+            description = "Corpo inválido (validação de domínio ou tipo desconhecido)",
             content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
-    @NoteWriteErrorResponses
+    @ApiResponse(
+            responseCode = "404",
+            description = "Perfil da sessão ausente",
+            content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
     @PostMapping
     ResponseEntity<NoteResponse> postNote(
-            @Parameter(description = "Identificador do perfil dono da nota")
-            @RequestParam(required = false) UUID profileId,
             @Parameter(hidden = true) @AuthenticationPrincipal Session session,
             @Valid @RequestBody CreateNoteRequest request);
 

@@ -1,11 +1,7 @@
 package com.sajitar.backend.adapter.in.web.contract.note;
 
-import java.util.UUID;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.sajitar.backend.adapter.in.web.ScalarAsStringDeserializer;
-import com.sajitar.backend.application.command.note.CreateNoteCommand;
-import com.sajitar.backend.domain.model.note.Note;
 import com.sajitar.backend.domain.validation.note.Content;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,9 +18,5 @@ public record CreateNoteRequest(
         @Schema(description = "Texto da nota (obrigatório, até 1000 caracteres)", example = "Uma nota pública.")
         @Content
         String content) {
-
-    public CreateNoteCommand toCommand(final UUID profileId) {
-        return new CreateNoteCommand(profileId, Note.Type.parse(type), content);
-    }
 
 }

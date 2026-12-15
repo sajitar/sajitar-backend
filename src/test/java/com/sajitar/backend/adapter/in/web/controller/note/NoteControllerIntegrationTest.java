@@ -359,10 +359,9 @@ class NoteControllerIntegrationTest {
 	class WriteNotes {
 
 		@Test
-		@DisplayName("POST PUBLIC cria nota")
+		@DisplayName("POST PUBLIC sem profileId cria nota no perfil da sessão")
 		void postPublicReturns200() throws Exception {
 			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{ "type": "PUBLIC", "content": "Alice public" }
@@ -382,7 +381,6 @@ class NoteControllerIntegrationTest {
 		@DisplayName("POST segunda nota PUBLIC do mesmo perfil retorna 200")
 		void postSecondPublicForSameProfileReturns200() throws Exception {
 			mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{ "type": "PUBLIC", "content": "Alice public one extra" }
@@ -390,7 +388,6 @@ class NoteControllerIntegrationTest {
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk());
 			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
-					.param("profileId", ALICE_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
 							{ "type": "PUBLIC", "content": "Alice public two extra" }
@@ -404,34 +401,40 @@ class NoteControllerIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("POST sem profileId retorna 400")
-		void postWithoutProfileIdReturns400() throws Exception {
-			final var result = mockMvc.perform(post(Routes.NOTE)
-					.contentType(MediaType.APPLICATION_JSON)
-					.content("""
-							{ "type": "PUBLIC", "content": "x" }
-							""")
-					.accept(MediaType.APPLICATION_JSON))
-					.andExpect(status().isBadRequest())
-					.andReturn();
-			assertBadRequestSingleProperty(result, "profileId", "must not be null");
-		}
-
-		@Test
-		@DisplayName("POST com profileId de outro perfil retorna 403")
-		void postForeignProfileReturns403() throws Exception {
-			final var result = mockMvc.perform(post(Routes.NOTE)
+		@DisplayName("POST com profileId de outro perfil grava no perfil da sessão")
+		void postIgnoresForeignProfileId() throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
 					.param("profileId", UNKNOWN_ID.toString())
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("""
-							{ "type": "PUBLIC", "content": "x" }
+							{ "type": "PUBLIC", "content": "Ignora o outro perfil" }
 							""")
 					.accept(MediaType.APPLICATION_JSON))
-					.andExpect(status().isForbidden())
+					.andExpect(status().isOk())
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(n)).containsExactly("profileId");
-			assertThat(n.get("profileId").get(0).asText()).contains("authenticated profile");
+			assertNoteKeys(n);
+			assertThat(n.get("profileId").asText()).isEqualTo(ALICE_ID.toString());
+			assertThat(n.get("content").asText()).isEqualTo("Ignora o outro perfil");
+		}
+
+		@Test
+		@DisplayName("POST com profileId inválido grava no perfil da sessão")
+		void postIgnoresInvalidProfileId() throws Exception {
+			final MvcResult result = mockMvc.perform(post(Routes.NOTE)
+					.param("profileId", "nao-e-uuid")
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "Ignora a query inválida" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
+			assertNoteKeys(n);
+			assertThat(n.get("profileId").asText()).isEqualTo(ALICE_ID.toString());
+			assertThat(n.get("type").asText()).isEqualTo("PRIVATE");
+			assertThat(n.get("content").asText()).isEqualTo("Ignora a query inválida");
 		}
 
 		@Test

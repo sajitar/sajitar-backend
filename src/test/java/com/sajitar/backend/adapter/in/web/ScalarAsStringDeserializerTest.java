@@ -135,8 +135,8 @@ class ScalarAsStringDeserializerTest {
     void noteStringTypeIsParsed() {
         final var request = mapper().readValue("{\"type\":\"PUBLIC\",\"content\":\"Uma nota.\"}", CreateNoteRequest.class);
         assertThat(request.type()).isEqualTo("PUBLIC");
-        assertThat(request.toCommand(SharedProfileId.ID).type()).isEqualTo(Note.Type.PUBLIC);
-        assertThat(request.toCommand(SharedProfileId.ID).content()).isEqualTo("Uma nota.");
+        assertThat(request.content()).isEqualTo("Uma nota.");
+        assertThat(Note.Type.parse(request.type())).isEqualTo(Note.Type.PUBLIC);
     }
 
     @Test
@@ -144,7 +144,7 @@ class ScalarAsStringDeserializerTest {
     void noteNumberTypeIsReadAsString() {
         final var request = mapper().readValue("{\"type\":2,\"content\":\"Privada.\"}", CreateNoteRequest.class);
         assertThat(request.type()).isEqualTo("2");
-        final var thrown = catchThrowable(() -> request.toCommand(SharedProfileId.ID));
+        final var thrown = catchThrowable(() -> Note.Type.parse(request.type()));
         assertThat(thrown).isInstanceOf(InvalidNoteTypeException.class);
         assertThat(((InvalidNoteTypeException) thrown).rejectedValue()).isEqualTo("2");
     }
