@@ -43,22 +43,23 @@ public class NoteController implements NoteApi {
 
     @Override
     public ResponseEntity<NoteResponse> postNote(final Session session, final CreateNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(createNote.execute(new CreateNoteCommand(
-                session.profileId(), Note.Type.parse(request.type()), request.content()))));
+        final var created = createNote.execute(new CreateNoteCommand(
+                session.profileId(), Note.Type.parse(request.type()), request.content()));
+        return ResponseEntity.ok(NoteResponse.from(created.note(), created.master()));
     }
 
     @Override
     public ResponseEntity<NoteResponse> putNote(
             final UUID id, final Session session, final UpdateNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(
-                updateNote.execute(request.toCommand(id), session.profileId())));
+        final var updated = updateNote.execute(request.toCommand(id), session.profileId());
+        return ResponseEntity.ok(NoteResponse.from(updated.note(), updated.master()));
     }
 
     @Override
     public ResponseEntity<NoteResponse> patchNote(
             final UUID id, final Session session, final PatchNoteRequest request) {
-        return ResponseEntity.ok(NoteResponse.from(
-                patchNote.execute(request.toCommand(id), session.profileId())));
+        final var updated = patchNote.execute(request.toCommand(id), session.profileId());
+        return ResponseEntity.ok(NoteResponse.from(updated.note(), updated.master()));
     }
 
     @Override
@@ -68,8 +69,9 @@ public class NoteController implements NoteApi {
     }
 
     @Override
-    public ResponseEntity<NoteResponse> getNote(final UUID id) {
-        return ResponseEntity.of(getNote.execute(id).map(NoteResponse::from));
+    public ResponseEntity<NoteResponse> getNote(final UUID id, final Session session) {
+        return ResponseEntity.of(getNote.execute(id, session.profileId())
+                .map(visible -> NoteResponse.from(visible.note(), visible.master())));
     }
 
     @Override
@@ -78,15 +80,18 @@ public class NoteController implements NoteApi {
             final String type,
             final UUID lastSeenId,
             final int limit,
-            final boolean reverse) {
+            final boolean reverse,
+            final Session session) {
         final var query = new ListNotesQuery(
                 profileId,
                 type == null ? null : Note.Type.parse(type),
                 lastSeenId,
                 limit,
                 reverse);
-        final var page = listNotes.execute(query);
-        return page.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(NotePageResponse.from(page));
+        final var listed = listNotes.execute(query, session.profileId());
+        return listed.page().isEmpty()
+                ? ResponseEntity.notFound().build()
+                : ResponseEntity.ok(NotePageResponse.from(listed.page(), listed.master()));
     }
 
 }

@@ -19,19 +19,22 @@ class NotePersistenceMapperTest {
                 UUID.fromString("019c3000-a111-7000-8000-111111111111"),
                 UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ec"),
                 Note.Type.PRIVATE,
-                "Alice privated");
+                "Alice privated",
+                true);
 
         final var entity = NotePersistenceMapper.toEntity(domain);
         assertThat(entity.getId()).isEqualTo(domain.id());
         assertThat(entity.getProfileId()).isEqualTo(domain.profileId());
         assertThat(entity.getType()).isEqualTo(Note.Type.PRIVATE);
         assertThat(entity.getContent()).isEqualTo("Alice privated");
+        assertThat(entity.isHide()).isTrue();
 
         final var back = NotePersistenceMapper.toDomain(entity);
         assertThat(back.id()).isEqualTo(domain.id());
         assertThat(back.profileId()).isEqualTo(domain.profileId());
         assertThat(back.type()).isEqualTo(domain.type());
         assertThat(back.content()).isEqualTo(domain.content());
+        assertThat(back.hide()).isTrue();
     }
 
 }

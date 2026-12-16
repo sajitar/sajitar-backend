@@ -56,3 +56,23 @@ BEGIN
   RETURN NEW;
 END;
 $$;;
+
+-- hide da nota quando profile.type entra ou sai de READER
+CREATE OR REPLACE FUNCTION note_hide_on_profile_type()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.type = 'READER'::profile_type THEN
+    UPDATE note
+       SET hide = TRUE
+     WHERE profile_id = NEW.id;
+  ELSIF OLD.type = 'READER'::profile_type THEN
+    UPDATE note
+       SET hide = FALSE
+     WHERE hide
+       AND profile_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$;;

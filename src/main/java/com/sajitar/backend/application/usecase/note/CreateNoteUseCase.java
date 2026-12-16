@@ -6,6 +6,7 @@ import com.sajitar.backend.application.Constraints;
 import com.sajitar.backend.application.command.note.CreateNoteCommand;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
 import com.sajitar.backend.domain.model.note.Note;
+import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.note.NoteRepository;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
 
@@ -22,10 +23,15 @@ public class CreateNoteUseCase {
 
     private final Validator validator;
 
-    public Note execute(final CreateNoteCommand command) {
+    public VisibleNote execute(final CreateNoteCommand command) {
         Constraints.requireValid(validator, command);
-        profiles.findById(command.profileId()).orElseThrow(ProfileUnavailableException::new);
-        return notes.save(Note.create(command.profileId(), command.type(), command.content()));
+        final var profile = profiles.findById(command.profileId()).orElseThrow(ProfileUnavailableException::new);
+        final var saved = notes.save(Note.create(
+                command.profileId(),
+                command.type(),
+                command.content(),
+                profile.type() == Profile.Type.READER));
+        return new VisibleNote(saved, profile.type().includes(Profile.Type.MASTER));
     }
 
 }

@@ -11,6 +11,8 @@ import com.sajitar.backend.domain.exception.ForbiddenNoteException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
 import com.sajitar.backend.domain.model.note.Note;
 import com.sajitar.backend.domain.port.note.NoteRepository;
+import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +23,23 @@ public class UpdateNoteUseCase {
 
     private final NoteRepository notes;
 
+    private final ProfileRepository profiles;
+
+    private final RelationshipRepository relationships;
+
     private final Validator validator;
 
-    public Note execute(final UpdateNoteCommand command, final UUID viewerProfileId) {
+    public VisibleNote execute(final UpdateNoteCommand command, final UUID viewerProfileId) {
         Constraints.requireValid(validator, command);
         final var existing = notes.findById(command.id()).orElseThrow(NoteNotFoundException::new);
+        final var master = NoteVisibility.master(profiles, viewerProfileId);
+        if (!NoteVisibility.visible(relationships, existing, viewerProfileId, master)) {
+            throw new NoteNotFoundException();
+        }
         if (!existing.profileId().equals(viewerProfileId)) {
             throw new ForbiddenNoteException();
         }
-        return persistIfChanged(existing, command.type(), command.content());
+        return new VisibleNote(persistIfChanged(existing, command.type(), command.content()), master);
     }
 
     private Note persistIfChanged(final Note existing, final Note.Type nextType, final String nextContent) {

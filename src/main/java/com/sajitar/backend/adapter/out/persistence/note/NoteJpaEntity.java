@@ -48,6 +48,9 @@ public class NoteJpaEntity implements Serializable {
     @Column(nullable = false, length = 1000)
     private String content;
 
+    @Column(nullable = false)
+    private boolean hide;
+
     @PrePersist
     void assignIdIfAbsent() {
         if (id == null) {

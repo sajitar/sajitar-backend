@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +42,15 @@ import com.sajitar.backend.adapter.in.web.Routes;
 import com.sajitar.backend.adapter.in.web.controller.IntegrationAuth;
 import com.sajitar.backend.adapter.out.persistence.note.NoteJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.note.NoteJpaRepository;
+import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaEntity;
+import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipId;
+import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipJpaEntity;
+import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.validation.note.Content;
+import com.sajitar.backend.settlement.profile.ProfileSettlementFixture;
+import com.sajitar.backend.settlement.relationship.RelationshipSettlementFixture;
+
+import jakarta.persistence.EntityManager;
 
 /**
  * Integração do {@link NoteController} com a massa
@@ -56,6 +65,9 @@ class NoteControllerIntegrationTest {
 
 	@Autowired
 	private NoteJpaRepository noteRepository;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -81,7 +93,12 @@ class NoteControllerIntegrationTest {
 	}
 
 	private void assertNoteKeys(final JsonNode node) {
+		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "profileId", "type", "content", "hide");
+	}
+
+	private void assertNoteWithoutHide(final JsonNode node) {
 		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "profileId", "type", "content");
+		assertThat(node.has("hide")).isFalse();
 	}
 
 	private void assertNoteNode(final JsonNode node, final NoteJpaEntity expected) {
@@ -90,6 +107,7 @@ class NoteControllerIntegrationTest {
 		assertThat(node.get("profileId").asText()).isEqualTo(expected.getProfileId().toString());
 		assertThat(node.get("type").asText()).isEqualTo(expected.getType().name());
 		assertThat(node.get("content").asText()).isEqualTo(expected.getContent());
+		assertThat(node.get("hide").booleanValue()).isEqualTo(expected.isHide());
 	}
 
 	private void assertBadRequestSingleProperty(final MvcResult result, final String propertyKey,
@@ -371,6 +389,7 @@ class NoteControllerIntegrationTest {
 					.andReturn();
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertNoteKeys(n);
+			assertThat(n.get("hide").booleanValue()).isFalse();
 			assertThat(n.get("profileId").asText()).isEqualTo(ALICE_ID.toString());
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
 			assertThat(n.get("content").asText()).isEqualTo("Alice public");
@@ -753,6 +772,386 @@ class NoteControllerIntegrationTest {
 					.andExpect(status().isNotFound())
 					.andReturn();
 			assertNoContentBody(result);
+		}
+	}
+
+	@Nested
+	@Transactional
+	@DisplayName("Visibilidade de leitura")
+	class ReadVisibility {
+
+		@Test
+		@DisplayName("PUBLIC entre dois perfis sem bloqueio e sem hide omite hide")
+		void publicNoteIsVisibleWithoutHide() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final JsonNode created = postNote(natalia, "PUBLIC", "Natalia public");
+			assertNoteWithoutHide(created);
+			final var id = UUID.fromString(created.get("id").asText());
+
+			final MvcResult result = otavio.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
+			assertNoteWithoutHide(body);
+			assertThat(body.get("content").asText()).isEqualTo("Natalia public");
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isFalse();
+		}
+
+		@Test
+		@DisplayName("PROTECTED fica visível ao originId com ACCEPTED e hide falso")
+		void protectedNoteIsVisibleToAcceptedOrigin() throws Exception {
+			final var patricia = bearer(RelationshipSettlementFixture.PATRICIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final var id = noteId(postNote(patricia, "PROTECTED", "Patricia protected"));
+
+			final MvcResult result = otavio.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertNoteWithoutHide(objectMapper.readTree(responseBodyUtf8(result)));
+		}
+
+		@Test
+		@DisplayName("PROTECTED fica oculta sem o par da seção de visibilidade")
+		void protectedNoteStaysHiddenWithoutAcceptedPair() throws Exception {
+			final var patricia = bearer(RelationshipSettlementFixture.PATRICIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final var daniel = bearer(ProfileSettlementFixture.DANIEL_ID);
+			final var protectedId = noteId(postNote(patricia, "PROTECTED", "Patricia protected"));
+			final var oppositeId = noteId(postNote(otavio, "PROTECTED", "Otavio protected"));
+
+			assertNotFound(daniel, protectedId);
+			assertNotFound(patricia, oppositeId);
+
+			final var pair = entityManager.find(
+					RelationshipJpaEntity.class,
+					new RelationshipId(
+							RelationshipSettlementFixture.OTAVIO_ID,
+							RelationshipSettlementFixture.PATRICIA_ID));
+			pair.setHide(true);
+			entityManager.flush();
+			entityManager.clear();
+			assertNotFound(otavio, protectedId);
+		}
+
+		@Test
+		@DisplayName("PRIVATE fica visível só ao autor e a quem inclui MASTER")
+		void privateNoteIsVisibleOnlyToAuthorAndMaster() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final JsonNode created = postNote(natalia, "PRIVATE", "Natalia private");
+			final var id = noteId(created);
+			assertNoteWithoutHide(created);
+
+			assertNotFound(otavio, id);
+			final MvcResult own = natalia.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertNoteWithoutHide(objectMapper.readTree(responseBodyUtf8(own)));
+			final MvcResult master = mockMvc.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(master));
+			assertNoteKeys(body);
+			assertThat(body.get("hide").booleanValue()).isFalse();
+		}
+
+		@Test
+		@DisplayName("o autor lê e grava a própria nota com hide verdadeiro")
+		void authorReadsAndWritesHiddenNote() throws Exception {
+			final var carla = bearer(CARLA_ID);
+			final JsonNode created = postNote(carla, "PUBLIC", "Carla public");
+			final var id = noteId(created);
+			assertNoteWithoutHide(created);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isTrue();
+
+			final MvcResult own = carla.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertNoteWithoutHide(objectMapper.readTree(responseBodyUtf8(own)));
+			final MvcResult updated = carla.perform(put(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "Carla privated" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertNoteWithoutHide(objectMapper.readTree(responseBodyUtf8(updated)));
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isTrue();
+			assertThat(noteRepository.findById(id).orElseThrow().getContent()).isEqualTo("Carla privated");
+
+			final MvcResult master = mockMvc.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(master));
+			assertThat(body.get("hide").booleanValue()).isTrue();
+			assertThat(body.get("type").asText()).isEqualTo("PRIVATE");
+		}
+
+		@Test
+		@DisplayName("hide verdadeiro esconde qualquer type de quem não inclui MASTER")
+		void hiddenNoteIsInvisibleToForeignReader() throws Exception {
+			final var carla = bearer(CARLA_ID);
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var publicId = noteId(postNote(carla, "PUBLIC", "Carla public"));
+			final var protectedId = noteId(postNote(carla, "PROTECTED", "Carla protected"));
+			final var privateId = noteId(postNote(carla, "PRIVATE", "Carla private"));
+
+			assertNotFound(natalia, publicId);
+			assertNotFound(natalia, protectedId);
+			assertNotFound(natalia, privateId);
+			final var list = natalia.perform(get(Routes.NOTE)
+					.param("profileId", CARLA_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(list);
+		}
+
+		@Test
+		@DisplayName("os dois extremos de BLOCKED não veem a nota alheia")
+		void blockedPairHidesNotesBothWays() throws Exception {
+			final var patricia = bearer(RelationshipSettlementFixture.PATRICIA_ID);
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var patriciaId = noteId(postNote(patricia, "PUBLIC", "Patricia public"));
+			final var nataliaId = noteId(postNote(natalia, "PUBLIC", "Natalia public"));
+
+			assertNotFound(natalia, patriciaId);
+			assertNotFound(patricia, nataliaId);
+			patricia.perform(get(Routes.NOTE + "/" + patriciaId).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk());
+			natalia.perform(get(Routes.NOTE + "/" + nataliaId).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk());
+			final MvcResult master = mockMvc.perform(get(Routes.NOTE + "/" + patriciaId).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(master)).get("hide").booleanValue()).isFalse();
+		}
+
+		@Test
+		@DisplayName("escrita de nota visível e alheia responde 403 inclusive para MASTER")
+		void visibleForeignWriteReturns403() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final var id = noteId(postNote(natalia, "PUBLIC", "Natalia public"));
+
+			assertForbidden(otavio.perform(put(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "Otavio" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn());
+			assertForbidden(otavio.perform(patch(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{}")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn());
+			assertForbidden(otavio.perform(delete(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn());
+			assertForbidden(mockMvc.perform(put(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "Alice" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn());
+			assertThat(noteRepository.findById(id).orElseThrow().getContent()).isEqualTo("Natalia public");
+		}
+
+		@Test
+		@DisplayName("escrita de nota invisível ou ausente responde 404 sem corpo")
+		void invisibleOrMissingWriteReturns404() throws Exception {
+			final var patricia = bearer(RelationshipSettlementFixture.PATRICIA_ID);
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var otavio = bearer(RelationshipSettlementFixture.OTAVIO_ID);
+			final var blockedId = noteId(postNote(patricia, "PUBLIC", "Patricia public"));
+			final var privateId = noteId(postNote(otavio, "PRIVATE", "Otavio private"));
+
+			assertNotFoundWrite(natalia, blockedId);
+			assertNotFoundWrite(natalia, privateId);
+			final var missing = natalia.perform(put(Routes.NOTE + "/" + UNKNOWN_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PUBLIC", "content": "x" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(missing);
+			assertThat(noteRepository.findById(blockedId)).isPresent();
+			assertThat(noteRepository.findById(privateId)).isPresent();
+		}
+
+		@Test
+		@DisplayName("hide extra no corpo não altera o valor gravado")
+		void extraHideIsIgnored() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var carla = bearer(CARLA_ID);
+			final JsonNode writer = postRaw(natalia, """
+					{ "type": "PUBLIC", "content": "Natalia", "hide": true }
+					""");
+			final JsonNode reader = postRaw(carla, """
+					{ "type": "PUBLIC", "content": "Carla", "hide": false }
+					""");
+
+			assertNoteWithoutHide(writer);
+			assertNoteWithoutHide(reader);
+			assertThat(noteRepository.findById(noteId(writer)).orElseThrow().isHide()).isFalse();
+			assertThat(noteRepository.findById(noteId(reader)).orElseThrow().isHide()).isTrue();
+		}
+
+		@Test
+		@DisplayName("a lista e as contagens usam o conjunto visível")
+		void listUsesVisibleSet() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final MvcResult page = natalia.perform(get(Routes.NOTE).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode root = objectMapper.readTree(responseBodyUtf8(page));
+			assertThat(root.get("content").size()).isEqualTo(3);
+			assertNoteWithoutHide(root.get("content").get(0));
+			assertThat(root.get("content").get(0).get("id").asText()).isEqualTo(ALICE_PUBLIC_ONE_ID.toString());
+			assertThat(root.get("content").get(1).get("id").asText()).isEqualTo(ALICE_PUBLIC_TWO_ID.toString());
+			assertThat(root.get("content").get(2).get("id").asText()).isEqualTo(BRUNO_PUBLIC_ID.toString());
+
+			final MvcResult cursor = natalia.perform(get(Routes.NOTE)
+					.param("lastSeenId", ALICE_PUBLIC_ONE_ID.toString())
+					.param("limit", "1")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode limited = objectMapper.readTree(responseBodyUtf8(cursor));
+			assertThat(limited.get("content").size()).isEqualTo(1);
+			assertThat(limited.get("content").get(0).get("id").asText()).isEqualTo(ALICE_PUBLIC_TWO_ID.toString());
+			assertThat(limited.get("precedingElements").asLong()).isEqualTo(1);
+			assertThat(limited.get("followingElements").asLong()).isEqualTo(1);
+
+			final MvcResult alice = natalia.perform(get(Routes.NOTE)
+					.param("profileId", ALICE_ID.toString())
+					.param("type", "PUBLIC")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(objectMapper.readTree(responseBodyUtf8(alice)).get("content").size()).isEqualTo(2);
+			final var empty = natalia.perform(get(Routes.NOTE)
+					.param("profileId", ALICE_ID.toString())
+					.param("type", "PRIVATE")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(empty);
+		}
+
+		@Test
+		@DisplayName("o gatilho grava hide na entrada e na saída de READER")
+		void triggerHidesNotesWhenProfileEntersAndLeavesReader() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var id = noteId(postNote(natalia, "PUBLIC", "Natalia public"));
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isFalse();
+
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.READER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isTrue();
+
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.WRITER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isFalse();
+		}
+
+		@Test
+		@DisplayName("troca entre MASTER e WRITER não altera hide")
+		void typeSwapBetweenMasterAndWriterKeepsHide() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final var id = noteId(postNote(natalia, "PUBLIC", "Natalia public"));
+
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.MASTER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isFalse();
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.WRITER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isFalse();
+
+			setHide(id, true);
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.MASTER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isTrue();
+			changeType(RelationshipSettlementFixture.NATALIA_ID, Profile.Type.WRITER);
+			assertThat(noteRepository.findById(id).orElseThrow().isHide()).isTrue();
+		}
+
+		private MockMvc bearer(final UUID profileId) {
+			return IntegrationAuth.withSecurityAndBearer(webApplicationContext, profileId);
+		}
+
+		private JsonNode postNote(final MockMvc caller, final String type, final String content) throws Exception {
+			return postRaw(caller, "{\"type\":\"" + type + "\",\"content\":\"" + content + "\"}");
+		}
+
+		private JsonNode postRaw(final MockMvc caller, final String body) throws Exception {
+			final MvcResult result = caller.perform(post(Routes.NOTE)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(body)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			return objectMapper.readTree(responseBodyUtf8(result));
+		}
+
+		private UUID noteId(final JsonNode node) {
+			return UUID.fromString(node.get("id").asText());
+		}
+
+		private void assertNotFound(final MockMvc caller, final UUID id) throws Exception {
+			final var result = caller.perform(get(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
+		}
+
+		private void assertForbidden(final MvcResult result) throws Exception {
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(body)).containsExactly("id");
+		}
+
+		private void assertNotFoundWrite(final MockMvc caller, final UUID id) throws Exception {
+			final var put = caller.perform(put(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "alheia" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(put);
+			final var patched = caller.perform(patch(Routes.NOTE + "/" + id)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{}")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(patched);
+			final var deleted = caller.perform(delete(Routes.NOTE + "/" + id).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(deleted);
+		}
+
+		private void changeType(final UUID profileId, final Profile.Type type) {
+			final var profile = entityManager.find(ProfileJpaEntity.class, profileId);
+			if (type == Profile.Type.MASTER) {
+				profile.setTwoFactor(true);
+			}
+			profile.setType(type);
+			entityManager.flush();
+			entityManager.clear();
+		}
+
+		private void setHide(final UUID noteId, final boolean hide) {
+			final var note = entityManager.find(NoteJpaEntity.class, noteId);
+			note.setHide(hide);
+			entityManager.flush();
+			entityManager.clear();
 		}
 	}
 

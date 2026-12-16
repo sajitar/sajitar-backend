@@ -19,8 +19,8 @@ public record ListNotesQuery(
         return lastSeenId != null;
     }
 
-    public NotePageCriteria toCriteria() {
-        return new NotePageCriteria(profileId, type, lastSeenId, limit, reverse);
+    public NotePageCriteria toCriteria(final UUID viewerId, final boolean master) {
+        return new NotePageCriteria(profileId, type, lastSeenId, limit, reverse, viewerId, master);
     }
 
 }

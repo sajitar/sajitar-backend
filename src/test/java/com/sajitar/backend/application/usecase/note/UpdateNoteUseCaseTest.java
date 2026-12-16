@@ -22,7 +22,10 @@ import com.sajitar.backend.application.command.note.UpdateNoteCommand;
 import com.sajitar.backend.domain.exception.ForbiddenNoteException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
 import com.sajitar.backend.domain.model.note.Note;
+import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.note.NoteRepository;
+import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.relationship.RelationshipRepository;
 
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.NotNull;
@@ -34,15 +37,21 @@ class UpdateNoteUseCaseTest {
     @Mock
     private NoteRepository notes;
 
+    @Mock
+    private ProfileRepository profiles;
+
+    @Mock
+    private RelationshipRepository relationships;
+
     private UpdateNoteUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new UpdateNoteUseCase(notes, NoteUseCaseFixture.VALIDATOR);
+        useCase = new UpdateNoteUseCase(notes, profiles, relationships, NoteUseCaseFixture.VALIDATOR);
     }
 
     @Test
-    @DisplayName("Troca de tipo persiste com o type novo e id/profileId iguais")
+    @DisplayName("Troca de tipo persiste com o type novo e preserva hide")
     void appliesTypeChange() {
         final var existing = NoteUseCaseFixture.persistedPublic();
         when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
@@ -52,13 +61,35 @@ class UpdateNoteUseCaseTest {
                 new UpdateNoteCommand(existing.id(), Note.Type.PRIVATE, existing.content()),
                 NoteUseCaseFixture.PROFILE_ID);
 
-        assertThat(saved.id()).isEqualTo(existing.id());
-        assertThat(saved.profileId()).isEqualTo(existing.profileId());
-        assertThat(saved.type()).isEqualTo(Note.Type.PRIVATE);
-        assertThat(saved.content()).isEqualTo(existing.content());
+        assertThat(saved.master()).isFalse();
+        assertThat(saved.note().id()).isEqualTo(existing.id());
+        assertThat(saved.note().profileId()).isEqualTo(existing.profileId());
+        assertThat(saved.note().type()).isEqualTo(Note.Type.PRIVATE);
+        assertThat(saved.note().content()).isEqualTo(existing.content());
+        assertThat(saved.note().hide()).isFalse();
         final var captor = ArgumentCaptor.forClass(Note.class);
         verify(notes).save(captor.capture());
         assertThat(captor.getValue().id()).isEqualTo(existing.id());
+        assertThat(captor.getValue().hide()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Autor com hide verdadeiro grava e preserva hide")
+    void authorKeepsHideTrue() {
+        final var existing = NoteUseCaseFixture.persisted(Note.Type.PUBLIC, true);
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findById(NoteUseCaseFixture.PROFILE_ID))
+                .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.MASTER)));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var saved = useCase.execute(
+                new UpdateNoteCommand(existing.id(), Note.Type.PRIVATE, "Texto novo."),
+                NoteUseCaseFixture.PROFILE_ID);
+
+        assertThat(saved.master()).isTrue();
+        assertThat(saved.note().hide()).isTrue();
+        assertThat(saved.note().type()).isEqualTo(Note.Type.PRIVATE);
+        assertThat(saved.note().content()).isEqualTo("Texto novo.");
     }
 
     @Test
@@ -72,8 +103,9 @@ class UpdateNoteUseCaseTest {
                 new UpdateNoteCommand(existing.id(), existing.type(), "Texto novo."),
                 NoteUseCaseFixture.PROFILE_ID);
 
-        assertThat(saved.type()).isEqualTo(existing.type());
-        assertThat(saved.content()).isEqualTo("Texto novo.");
+        assertThat(saved.note().type()).isEqualTo(existing.type());
+        assertThat(saved.note().content()).isEqualTo("Texto novo.");
+        assertThat(saved.note().hide()).isFalse();
         verify(notes).save(any(Note.class));
     }
 
@@ -86,7 +118,7 @@ class UpdateNoteUseCaseTest {
         final var saved = useCase.execute(
                 NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.PROFILE_ID);
 
-        assertThat(saved).isEqualTo(existing);
+        assertThat(saved.note()).isEqualTo(existing);
         verify(notes, never()).save(any());
     }
 
@@ -97,9 +129,51 @@ class UpdateNoteUseCaseTest {
 
         final var thrown = catchThrowable(() -> useCase.execute(
                 NoteUseCaseFixture.identicalUpdateCommand(),
-                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
+                NoteUseCaseFixture.VIEWER_ID));
 
         assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
+        verify(notes, never()).save(any());
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Nota invisível responde 404 antes do 403")
+    void hiddenForeignNoteIsNotFound() {
+        final var existing = NoteUseCaseFixture.persisted(Note.Type.PRIVATE, false);
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.VIEWER_ID));
+
+        assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
+        verify(notes, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Nota visível e alheia responde 403")
+    void rejectsVisibleForeignNote() {
+        final var existing = NoteUseCaseFixture.persistedPublic();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.VIEWER_ID));
+
+        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
+        verify(notes, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("MASTER vê a nota alheia e recebe 403")
+    void masterReceivesForbiddenOnForeignNote() {
+        final var existing = NoteUseCaseFixture.persisted(Note.Type.PRIVATE, true);
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findById(NoteUseCaseFixture.VIEWER_ID))
+                .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.MASTER)));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.VIEWER_ID));
+
+        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
         verify(notes, never()).save(any());
     }
 
@@ -153,20 +227,6 @@ class UpdateNoteUseCaseTest {
         final var violation = ((ConstraintViolationException) thrown).getConstraintViolations().iterator().next();
         assertThat(violation.getConstraintDescriptor().getAnnotation().annotationType()).isEqualTo(NotNull.class);
         verify(notes, never()).findById(any(UUID.class));
-    }
-
-    @Test
-    @DisplayName("Nota de outro perfil, inclusive MASTER, lança ForbiddenNoteException")
-    void rejectsForeignNoteEvenForMaster() {
-        final var existing = NoteUseCaseFixture.persistedPublic();
-        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
-
-        final var thrown = catchThrowable(() -> useCase.execute(
-                NoteUseCaseFixture.identicalUpdateCommand(),
-                UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ed")));
-
-        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
-        verify(notes, never()).save(any());
     }
 
 }
