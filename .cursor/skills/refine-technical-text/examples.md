@@ -1,46 +1,35 @@
 # Exemplos
 
-Entrada informal e saída esperada (trecho). A skill **sempre** lê regras, skills e código pertinentes neste repositório antes de redigir, mesmo quando o texto do usuário não cita o projeto.
+A skill lê regras, skills e código pertinentes antes de redigir. O rascunho sai em tópicos frasais e fica em `docs/plains/drafts/<name>.md`.
 
 ## API — resposta de escrita de perfil
 
-**Entrada (usuário):**  
-“atualizar um usuário via PUT ou PATCH a requisição deve retorná-lo em detalhes no corpo de resposta, tal qual é ao obter um GET do perfil em detalhes.” (+ depois: incluir POST)
+**Entrada:** atualizar um usuário via PUT ou PATCH deve devolver o perfil em detalhes, como o GET de detalhes. Depois: incluir o POST.
 
-**Saída (normativo, trecho):**  
-Status perfil: `POST`/`PUT`/`PATCH` de perfil → **200** + **`ProfileDetailsResponse`** (`id`, `type`, `name`, `description`, `birthday`, `email`, `twoFactor`, `termId` omitido se nulo), equivalente ao **`GET /profiles/{id}/details`**.
+**Arquivo:** `docs/plains/drafts/profile-write-details.md`
 
-**Correções típicas:** usuário → perfil; resumo atual → `ProfileDetailsResponse` em vez de `ProfileSummaryResponse`.
+```markdown
+## Resposta da escrita de perfil
 
----
+- **POST**, **PUT** e **PATCH** de perfil respondem **200** com **`ProfileDetailsResponse`**.
+  - O corpo equivale a **`GET /profiles/{id}/details`**.
+  - O JSON traz `id`, `type`, `name`, `description`, `birthday`, `email` e `twoFactor`.
+  - `termId` nulo fica de fora.
+```
 
-## Skill — nome de arquivo vs idioma do corpo
+**Na conversa:** o termo usuário vira perfil. A resposta de escrita é `ProfileDetailsResponse`.
 
-**Entrada (usuário):**  
-Primeiro: planos em inglês. Depois: “me expressei mal, só os nomes dos markdown em inglês.”
+## Retificação
 
-**Saída (normativo, trecho):**  
-**Nome do arquivo** — Grave em `docs/plains/<name>.md` com `<name>` em inglês (kebab-case, ASCII).  
-**Prosa do documento** — ASD-STE100 em português, como em `elaborate-plan/examples.md`.
+**Entrada:** o nome do markdown em inglês. O corpo permanece em português.
 
-**Nota:** não exigir corpo em inglês após a retificação.
+**Arquivo:** o mesmo rascunho, com o basename ajustado.
 
----
+- O basename fica em inglês, em kebab-case, só com ASCII.
+- A prosa do arquivo permanece em português, em tópicos frasais.
 
-## Skill — diagramas UML e perguntas
+## Pedido de implementação na mesma mensagem
 
-**Entrada (usuário):**  
-Skill de planos pode usar diagramas UML; exemplos de todos os tipos; opções recomendadas nas perguntas.
+**Entrada:** reescreva este requisito e implemente no controller.
 
-**Saída (trecho):**  
-Diagramas UML em `mermaid`, escolha pela skill sem perguntar ao usuário; catálogo em `uml.md` com os treze tipos UML 2.x; em `AskQuestion`, sufixo **`(Recommended)`** na opção sugerida (preferencialmente a primeira).
-
----
-
-## Pedido fora de escopo na mesma mensagem
-
-**Entrada:**  
-“Reescreva este requisito e já implementa no controller.”
-
-**Comportamento:**  
-Entrega só a redação refinada; recusa implementação nesta skill e indica Agent ou fluxo normal de desenvolvimento.
+**Comportamento:** grava só o rascunho em `docs/plains/drafts/`. Recusa a implementação nesta skill e indica `elaborate-plan` ou `ship-implementation`.
