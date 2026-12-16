@@ -1,11 +1,11 @@
 ---
 name: refine-technical-text
 description: >-
-  Reescreve texto informal em tópicos frasais no estilo de notes-update.md e
-  grava o rascunho em docs/plains/drafts. Consulta regras, skills e código
-  pertinentes antes de redigir. Não implementa o que o texto descreve. Use
-  quando o usuário pedir para melhorar, reescrever, formalizar ou tornar
-  técnico um trecho, requisito, issue ou norma, ou nomear esta skill.
+  Reescreve texto informal em tópicos frasais e grava o rascunho em
+  docs/plains/drafts. Consulta regras, skills e código pertinentes antes de
+  redigir. Não implementa o que o texto descreve. Use quando o usuário pedir
+  para melhorar, reescrever, formalizar ou tornar técnico um trecho,
+  requisito, issue ou norma, ou nomear esta skill.
 disable-model-invocation: true
 ---
 
@@ -19,7 +19,7 @@ O rascunho é uma ideia em elaboração. Não é documentação do projeto. Não
 
 ```mermaid
 flowchart TD
-    pedido[Texto do usuário] --> contexto[Ler regras, skills, código e o modelo de estilo]
+    pedido[Texto do usuário] --> contexto[Ler regras, skills e código pertinentes]
     contexto --> ambiguo{Há ambiguidade material?}
     ambiguo -->|Sim| nota[Nota curta na conversa]
     ambiguo -->|Não| redação[Redigir tópicos frasais]
@@ -32,15 +32,15 @@ flowchart TD
 
 1. Identifique o assunto do texto.
 2. Leia o que for pertinente neste repositório. Comece por `.cursor/rules/sajitar-backend.mdc` e `.cursor/skills/`. Aprofunde em `docs/api/`, `docs/policies/`, contratos e código só na medida em que o assunto exigir.
-3. Leia `notes-update.md` na raiz quando o arquivo existir. O rascunho imita esse texto.
-4. Substitua o termo vago pelo vocabulário do projeto quando o assunto tocar este backend. Texto genérico não ganha rota, tipo ou status que o pedido não menciona.
-5. Preserve a intenção do autor. Correção de mal-entendido fica na conversa, fora do rascunho, salvo instrução explícita do usuário.
-6. Escreva em português, salvo pedido contrário.
-7. Não amplie o escopo. Não acrescente requisito novo.
+3. Substitua o termo vago pelo vocabulário do projeto quando o assunto tocar este backend. Texto genérico não ganha rota, tipo ou status que o pedido não menciona.
+4. Preserve a intenção do autor. Correção de mal-entendido fica na conversa, fora do rascunho, salvo instrução explícita do usuário.
+5. Escreva em português, salvo pedido contrário.
+6. Não amplie o escopo. Não acrescente requisito novo.
+7. Siga o estilo desta skill e de [examples.md](examples.md).
 
 ## Estilo
 
-O corpo segue o texto de `notes-update.md`.
+O corpo segue as regras abaixo. O modelo está em [examples.md](examples.md).
 
 - O arquivo abre com um título `##` que nomeia o assunto.
 - O corpo é uma lista de tópicos frasais.
