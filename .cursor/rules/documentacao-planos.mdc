@@ -1,0 +1,27 @@
+---
+description: Escrita de rascunhos e planos em docs/plains pelas skills elaborate-draft-plan e elaborate-plan
+globs: "docs/plains/**/*.md"
+alwaysApply: false
+---
+
+# Planos e rascunhos
+
+Arquivos em `docs/plains/` são planos ou rascunhos de plano. Não são documentação de API nem políticas do projeto.
+
+## Rascunhos (`docs/plains/drafts`)
+
+Ao criar ou editar um Markdown em `docs/plains/drafts/`, siga a escrita da skill [.cursor/skills/elaborate-draft-plan/SKILL.md](.cursor/skills/elaborate-draft-plan/SKILL.md) e os exemplos em [.cursor/skills/elaborate-draft-plan/examples.md](.cursor/skills/elaborate-draft-plan/examples.md).
+
+Não aplique [.cursor/rules/documentacao-ste100.mdc](.cursor/rules/documentacao-ste100.mdc) nem [docs/policies/escrita_ste100.md](docs/policies/escrita_ste100.md) a esses rascunhos.
+
+## Planos confirmados (`docs/plains`)
+
+Ao criar ou editar um Markdown em `docs/plains/` fora de `drafts/`, siga a escrita da skill [.cursor/skills/elaborate-plan/SKILL.md](.cursor/skills/elaborate-plan/SKILL.md), com molde em [.cursor/skills/elaborate-plan/examples.md](.cursor/skills/elaborate-plan/examples.md) e diagramas em [.cursor/skills/elaborate-plan/uml.md](.cursor/skills/elaborate-plan/uml.md).
+
+A prosa do plano obedece à ASD-STE100 conforme a própria skill indica. Não substitua o molde nem as seções da skill pela regra STE100 genérica.
+
+## Limites
+
+Esses arquivos descrevem trabalho futuro. Não os trate como contrato de API nem como fonte de verdade sobre o comportamento vigente do código.
+
+Em divergência entre o plano ou o rascunho e o código, vale o código.

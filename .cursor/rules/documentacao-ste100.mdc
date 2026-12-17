@@ -10,6 +10,6 @@ Ao criar ou editar um Markdown de documentação, siga [docs/policies/escrita_st
 
 Aplique a norma na prosa. Mantenha rotas, campos JSON, comandos, caminhos e condições.
 
-Não aplique esta regra a código Java, ao YAML da aplicação nem a `.cursor/rules/sajitar-backend.mdc`.
+Não aplique esta regra a código Java, ao YAML da aplicação, a `.cursor/rules/sajitar-backend.mdc` nem a arquivos em `docs/plains/` (use `.cursor/rules/documentacao-planos.mdc`).
 
 Em divergência entre o Markdown e o código, vale o código.
