@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "403",
-                description = "O perfil da sessão não é o perfil da nota",
+                description = "O perfil da sessão vê a nota e não é o autor",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
 })
 public @interface NoteWriteErrorResponses {

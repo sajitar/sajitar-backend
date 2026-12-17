@@ -18,9 +18,9 @@ public record NotePageResponse(
         @Schema(description = "Indica se a ordenação é descendente")
         boolean reverse) {
 
-    public static NotePageResponse from(final Page<Note> page) {
+    public static NotePageResponse from(final Page<Note> page, final boolean master) {
         return new NotePageResponse(
-                page.content().stream().map(NoteResponse::from).toList(),
+                page.content().stream().map(note -> NoteResponse.from(note, master)).toList(),
                 page.precedingElements(),
                 page.followingElements(),
                 page.reverse());

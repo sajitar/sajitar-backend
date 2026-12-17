@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.sajitar.backend.application.command.note.CreateNoteCommand;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
 import com.sajitar.backend.domain.model.note.Note;
+import com.sajitar.backend.domain.model.profile.Profile;
 import com.sajitar.backend.domain.port.note.NoteRepository;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
 
@@ -45,22 +46,53 @@ class CreateNoteUseCaseTest {
     }
 
     @Test
-    @DisplayName("Persiste PUBLIC quando o perfil existe")
-    void persistsPublic() {
+    @DisplayName("READER grava hide verdadeiro e omite a flag master")
+    void persistsPublicForReader() {
         final var command = NoteUseCaseFixture.validCreateCommand();
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var saved = useCase.execute(command);
+        final var created = useCase.execute(command);
 
-        assertThat(saved.type()).isEqualTo(Note.Type.PUBLIC);
-        assertThat(saved.profileId()).isEqualTo(command.profileId());
-        assertThat(saved.content()).isEqualTo(command.content());
+        assertThat(created.master()).isFalse();
+        assertThat(created.note().type()).isEqualTo(Note.Type.PUBLIC);
+        assertThat(created.note().profileId()).isEqualTo(command.profileId());
+        assertThat(created.note().content()).isEqualTo(command.content());
+        assertThat(created.note().hide()).isTrue();
         final var captor = ArgumentCaptor.forClass(Note.class);
         verify(notes).save(captor.capture());
         assertThat(captor.getValue().profileId()).isEqualTo(command.profileId());
+        assertThat(captor.getValue().hide()).isTrue();
         assertThat(captor.getValue().id()).isNotNull();
         verify(notes, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("WRITER grava hide falso")
+    void persistsHideFalseForWriter() {
+        final var command = NoteUseCaseFixture.validCreateCommand();
+        when(profiles.findById(command.profileId()))
+                .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.WRITER)));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var created = useCase.execute(command);
+
+        assertThat(created.master()).isFalse();
+        assertThat(created.note().hide()).isFalse();
+    }
+
+    @Test
+    @DisplayName("MASTER grava hide falso e devolve a flag master")
+    void persistsHideFalseForMaster() {
+        final var command = NoteUseCaseFixture.validCreateCommand();
+        when(profiles.findById(command.profileId()))
+                .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.MASTER)));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var created = useCase.execute(command);
+
+        assertThat(created.master()).isTrue();
+        assertThat(created.note().hide()).isFalse();
     }
 
     @Test
@@ -70,11 +102,13 @@ class CreateNoteUseCaseTest {
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var first = useCase.execute(command);
-        final var second = useCase.execute(command);
+        final var first = useCase.execute(command).note();
+        final var second = useCase.execute(command).note();
 
         assertThat(first.type()).isEqualTo(Note.Type.PUBLIC);
+        assertThat(first.hide()).isTrue();
         assertThat(second.type()).isEqualTo(Note.Type.PUBLIC);
+        assertThat(second.hide()).isTrue();
         verify(notes, times(2)).save(any(Note.class));
     }
 
@@ -86,10 +120,11 @@ class CreateNoteUseCaseTest {
         when(profiles.findById(command.profileId())).thenReturn(Optional.of(NoteUseCaseFixture.availableProfile()));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final var saved = useCase.execute(command);
+        final var saved = useCase.execute(command).note();
 
         assertThat(saved.type()).isEqualTo(Note.Type.PROTECTED);
         assertThat(saved.content()).isEqualTo("Protegida.");
+        assertThat(saved.hide()).isTrue();
     }
 
     @Test

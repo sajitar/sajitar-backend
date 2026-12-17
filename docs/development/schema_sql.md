@@ -42,7 +42,7 @@ A aplicação não usa `hbm2ddl.import_files`.
 
 A lista before é a mesma nos seis perfis não produtivos.
 
-1. `util/functions.sql` cria as extensões, a função `purify`, a função `term_draft_requires_all_types` e a função `relationship_hide_on_profile_type`.
+1. `util/functions.sql` cria as extensões, a função `purify`, a função `term_draft_requires_all_types`, a função `relationship_hide_on_profile_type` e a função `note_hide_on_profile_type`.
 2. `util/enums.sql` cria `profile_type`, `checker_type`, `note_type`, `term_type` e `relationship_type` quando o tipo está ausente. O tipo existente permanece.
 
 ## Scripts after
@@ -68,6 +68,12 @@ O mesmo arquivo liga o gatilho `relationship_hide_on_profile_type` à tabela `pr
 O gatilho corre após o UPDATE de `type`.
 O gatilho grava `hide` true nos vínculos desse perfil quando `type` entra em `READER`.
 O gatilho grava `hide` false nos vínculos desse perfil quando `type` sai de `READER`.
+
+O mesmo arquivo liga o gatilho `note_hide_on_profile_type` à tabela `profile`.
+O gatilho corre após o UPDATE de `type`.
+O gatilho grava `hide` true nas notas desse perfil quando `type` entra em `READER`.
+O gatilho grava `hide` false nas notas com `hide` true quando `type` sai de `READER`.
+Uma troca entre `MASTER` e `WRITER` não altera `note.hide`.
 
 `util/uniques.sql` cria a unicidade do e-mail do perfil.
 O mesmo arquivo cria a unicidade do par `profile_id` e `type` do checker.

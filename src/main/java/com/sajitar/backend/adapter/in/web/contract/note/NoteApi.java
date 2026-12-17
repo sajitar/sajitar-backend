@@ -37,7 +37,7 @@ public interface NoteApi {
 
     @Operation(
             summary = "Criar nota",
-            description = "Cria uma nota no perfil da sessão. Corpo: type e content. Tipos: PUBLIC, PROTECTED e PRIVATE. Um perfil pode ter várias notas do mesmo tipo. A query profileId fica sem efeito.")
+            description = "Cria uma nota no perfil da sessão. Corpo: type e content. hide fica de fora do corpo. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. Quem inclui MASTER recebe hide na resposta.")
     @ApiResponse(
             responseCode = "200",
             description = "Nota criada com sucesso",
@@ -58,13 +58,16 @@ public interface NoteApi {
     @Operation(
             summary = "Atualizar nota",
             description = """
-                    Substitui type e content. Sem mudança real o servidor não grava. \
+                    Substitui type e content. A validação do corpo corre antes da leitura. \
+                    Nota ausente ou invisível responde 404 sem corpo. \
+                    Nota visível de outro autor responde 403 {id}, inclusive MASTER. \
+                    O PUT preserva hide. Sem mudança real o servidor não grava. \
                     O identificador vem exclusivamente da URL.""")
     @ApiResponse(
             responseCode = "200",
             description = "Nota atualizada com sucesso",
             content = @Content(schema = @Schema(implementation = NoteResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Nota não encontrada")
+    @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
     @NoteWriteErrorResponses
     @PutMapping("/{id}")
     ResponseEntity<NoteResponse> putNote(
@@ -76,14 +79,17 @@ public interface NoteApi {
     @Operation(
             summary = "Atualizar nota parcialmente",
             description = """
-                    Atualiza type e/ou content. Campo omitido permanece inalterado; content nulo ou em branco retorna 400. \
-                    Sem mudança real o servidor não grava. \
+                    Atualiza type e/ou content. A validação do corpo corre antes da leitura. \
+                    Campo omitido permanece inalterado. content nulo ou em branco retorna 400. \
+                    Nota ausente ou invisível responde 404 sem corpo. \
+                    Nota visível de outro autor responde 403 {id}, inclusive MASTER. \
+                    O PATCH preserva hide. Sem mudança real o servidor não grava. \
                     O identificador vem exclusivamente da URL.""")
     @ApiResponse(
             responseCode = "200",
             description = "Nota atualizada com sucesso",
             content = @Content(schema = @Schema(implementation = NoteResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Nota não encontrada")
+    @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
     @NoteWriteErrorResponses
     @PatchMapping("/{id}")
     ResponseEntity<NoteResponse> patchNote(
@@ -94,13 +100,15 @@ public interface NoteApi {
 
     @Operation(
             summary = "Excluir nota",
-            description = "Remove a nota identificada pela URL. O identificador não pode ser alterado.")
+            description = """
+                    Remove a nota visível do autor. Nota ausente ou invisível responde 404 sem corpo. \
+                    Nota visível de outro autor responde 403 {id}, inclusive MASTER.""")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Nota excluída com sucesso"),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
-            @ApiResponse(responseCode = "403", description = "O perfil da sessão não é o perfil da nota",
+            @ApiResponse(responseCode = "403", description = "A nota é visível e o perfil da sessão não é o autor",
                     content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Nota não encontrada")
+            @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
     })
     @DeleteMapping("/{id}")
     ResponseEntity<Void> deleteNote(
@@ -108,28 +116,34 @@ public interface NoteApi {
             @PathVariable UUID id,
             @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
-    @Operation(summary = "Obter nota por id", description = "Retorna a nota completa.")
+    @Operation(
+            summary = "Obter nota por id",
+            description = """
+                    Retorna a nota visível ao perfil da sessão. \
+                    Quem inclui MASTER recebe hide. Quem não inclui MASTER omite hide. \
+                    Nota ausente ou invisível responde 404 sem corpo.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
                     description = "Nota encontrada",
                     content = @Content(schema = @Schema(implementation = NoteResponse.class))),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
-            @ApiResponse(responseCode = "404", description = "Nota não encontrada")
+            @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
     })
     @GetMapping("/{id}")
     ResponseEntity<NoteResponse> getNote(
             @Parameter(description = "Identificador da nota", example = "019c3000-a111-7000-8000-111111111111")
-            @PathVariable UUID id);
+            @PathVariable UUID id,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
     @Operation(
             summary = "Listar notas",
             description = """
-                    Lista notas com paginação por cursor (`lastSeenId`, `limit`, `reverse`). \
-                    `profileId` é opcional: informado, restringe a página às notas do perfil; \
-                    omitido, lista notas de todos os perfis. \
-                    `type` é filtro opcional; a resposta continua sendo página. \
-                    A página JSON contém só `content`, `precedingElements`, `followingElements` e `reverse`.""")
+                    Lista o conjunto visível ao perfil da sessão. \
+                    profileId, type, lastSeenId, limit e reverse permanecem. \
+                    O filtro type restringe esse conjunto. As contagens usam o mesmo corte. \
+                    Página vazia responde 404 sem corpo. \
+                    Quem inclui MASTER recebe hide em cada item.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
@@ -140,7 +154,7 @@ public interface NoteApi {
     })
     @GetMapping
     ResponseEntity<NotePageResponse> getNotes(
-            @Parameter(description = "Identificador do perfil; filtro opcional — omitido lista notas de todos os perfis")
+            @Parameter(description = "Identificador do perfil; filtro opcional — omitido lista o conjunto visível de todos os perfis")
             @RequestParam(required = false) UUID profileId,
             @Parameter(description = "Filtro opcional de tipo; a resposta continua sendo página")
             @RequestParam(required = false) String type,
@@ -149,6 +163,7 @@ public interface NoteApi {
             @Parameter(description = "Tamanho máximo da página (1–100)", example = "100")
             @RequestParam(defaultValue = "100", required = false) int limit,
             @Parameter(description = "Ordenação descendente quando true", example = "false")
-            @RequestParam(defaultValue = "false", required = false) boolean reverse);
+            @RequestParam(defaultValue = "false", required = false) boolean reverse,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
 }

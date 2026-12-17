@@ -30,6 +30,8 @@ ALTER TABLE note ADD CONSTRAINT note_profile_id_fkey FOREIGN KEY (profile_id) RE
 ALTER TABLE note ALTER COLUMN content SET NOT NULL;
 ALTER TABLE note DROP CONSTRAINT IF EXISTS note_content_length_check;
 ALTER TABLE note ADD CONSTRAINT note_content_length_check CHECK (char_length(content) <= 1000);
+ALTER TABLE note ADD COLUMN IF NOT EXISTS hide BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE note ALTER COLUMN hide SET DEFAULT FALSE;
 
 DROP TRIGGER IF EXISTS term_draft_requires_all_types ON term;
 DROP TRIGGER IF EXISTS term_draft_requires_all_types ON term_detail;
@@ -49,3 +51,5 @@ ALTER TABLE relationship DROP CONSTRAINT IF EXISTS relationship_target_id_fkey;
 ALTER TABLE relationship ADD CONSTRAINT relationship_target_id_fkey FOREIGN KEY (target_id) REFERENCES profile (id) ON DELETE CASCADE;
 DROP TRIGGER IF EXISTS relationship_hide_on_profile_type ON profile;
 CREATE TRIGGER relationship_hide_on_profile_type AFTER UPDATE OF type ON profile FOR EACH ROW EXECUTE FUNCTION relationship_hide_on_profile_type();
+DROP TRIGGER IF EXISTS note_hide_on_profile_type ON profile;
+CREATE TRIGGER note_hide_on_profile_type AFTER UPDATE OF type ON profile FOR EACH ROW EXECUTE FUNCTION note_hide_on_profile_type();

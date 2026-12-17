@@ -8,7 +8,7 @@ import lombok.experimental.UtilityClass;
 final class NotePersistenceMapper {
 
     static Note toDomain(final NoteJpaEntity entity) {
-        return new Note(entity.getId(), entity.getProfileId(), entity.getType(), entity.getContent());
+        return new Note(entity.getId(), entity.getProfileId(), entity.getType(), entity.getContent(), entity.isHide());
     }
 
     static NoteJpaEntity toEntity(final Note note) {
@@ -17,6 +17,7 @@ final class NotePersistenceMapper {
                 .profileId(note.profileId())
                 .type(note.type())
                 .content(note.content())
+                .hide(note.hide())
                 .build();
     }
 

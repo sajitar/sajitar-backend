@@ -22,6 +22,8 @@ final class NoteUseCaseFixture {
 
     static final UUID PROFILE_ID = UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ec");
 
+    static final UUID VIEWER_ID = UUID.fromString("0198d979-b161-7000-58c8-f0adba7416cd");
+
     static final String CONTENT = "Uma nota.";
 
     static CreateNoteCommand validCreateCommand() {
@@ -37,7 +39,7 @@ final class NoteUseCaseFixture {
     }
 
     static Note persistedPublic() {
-        return new Note(ID, PROFILE_ID, Note.Type.PUBLIC, CONTENT);
+        return new Note(ID, PROFILE_ID, Note.Type.PUBLIC, CONTENT, false);
     }
 
     static Note persistedProtected() {
@@ -45,21 +47,30 @@ final class NoteUseCaseFixture {
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440001"),
                 PROFILE_ID,
                 Note.Type.PROTECTED,
-                "Outra nota.");
+                "Outra nota.",
+                false);
     }
 
-    static Profile availableProfile() {
+    static Note persisted(final Note.Type type, final boolean hide) {
+        return new Note(ID, PROFILE_ID, type, CONTENT, hide);
+    }
+
+    static Profile profile(final Profile.Type type) {
         return new Profile(
                 PROFILE_ID,
-                Profile.Type.READER,
+                type,
                 "Maria Silva",
                 "maria.silva",
                 "Uma pessoa criativa e dedicada.",
                 LocalDate.parse("1988-01-10"),
                 "user@example.com",
                 "$2a$10$hashedPasswordHashValue012345678901",
-                false,
+                type.includes(Profile.Type.MASTER),
                 null);
+    }
+
+    static Profile availableProfile() {
+        return profile(Profile.Type.READER);
     }
 
 }

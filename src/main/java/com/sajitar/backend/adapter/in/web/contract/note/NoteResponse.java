@@ -2,11 +2,13 @@ package com.sajitar.backend.adapter.in.web.contract.note;
 
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.sajitar.backend.domain.model.note.Note;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(name = "Note", description = "Representação de uma nota atribuída a um perfil.")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@Schema(name = "Note", description = "Nota visível ao perfil da sessão. Quem inclui MASTER recebe hide. Quem não inclui MASTER omite hide.")
 public record NoteResponse(
         @Schema(description = "Identificador único da nota", example = "019c3000-a111-7000-8000-111111111111")
         UUID id,
@@ -15,10 +17,17 @@ public record NoteResponse(
         @Schema(description = "Tipo da nota", example = "PUBLIC")
         Note.Type type,
         @Schema(description = "Texto da nota", example = "Alice public one")
-        String content) {
+        String content,
+        @Schema(description = "Ocultação sistêmica. Presente só para quem inclui MASTER.", example = "false")
+        Boolean hide) {
 
-    public static NoteResponse from(final Note note) {
-        return new NoteResponse(note.id(), note.profileId(), note.type(), note.content());
+    public static NoteResponse from(final Note note, final boolean master) {
+        return new NoteResponse(
+                note.id(),
+                note.profileId(),
+                note.type(),
+                note.content(),
+                master ? note.hide() : null);
     }
 
 }

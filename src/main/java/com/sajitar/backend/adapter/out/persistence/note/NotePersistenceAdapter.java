@@ -48,23 +48,32 @@ class NotePersistenceAdapter implements NoteRepository {
             if (criteria.reverse()) {
                 return criteria.hasCursor()
                         ? jpa.findPageByProfileIdAndTypeDescendingAfter(
-                                criteria.profileId(), type, criteria.lastSeenId(), criteria.limit())
-                        : jpa.findPageByProfileIdAndTypeDescending(criteria.profileId(), type, criteria.limit());
+                                criteria.profileId(), type, criteria.lastSeenId(),
+                                criteria.viewerId(), criteria.master(), criteria.limit())
+                        : jpa.findPageByProfileIdAndTypeDescending(
+                                criteria.profileId(), type, criteria.viewerId(), criteria.master(), criteria.limit());
             }
             return criteria.hasCursor()
                     ? jpa.findPageByProfileIdAndTypeAfter(
-                            criteria.profileId(), type, criteria.lastSeenId(), criteria.limit())
-                    : jpa.findPageByProfileIdAndType(criteria.profileId(), type, criteria.limit());
+                            criteria.profileId(), type, criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findPageByProfileIdAndType(
+                            criteria.profileId(), type, criteria.viewerId(), criteria.master(), criteria.limit());
         }
         if (criteria.reverse()) {
             return criteria.hasCursor()
                     ? jpa.findPageByProfileIdDescendingAfter(
-                            criteria.profileId(), criteria.lastSeenId(), criteria.limit())
-                    : jpa.findPageByProfileIdDescending(criteria.profileId(), criteria.limit());
+                            criteria.profileId(), criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findPageByProfileIdDescending(
+                            criteria.profileId(), criteria.viewerId(), criteria.master(), criteria.limit());
         }
         return criteria.hasCursor()
-                ? jpa.findPageByProfileIdAfter(criteria.profileId(), criteria.lastSeenId(), criteria.limit())
-                : jpa.findPageByProfileId(criteria.profileId(), criteria.limit());
+                ? jpa.findPageByProfileIdAfter(
+                        criteria.profileId(), criteria.lastSeenId(),
+                        criteria.viewerId(), criteria.master(), criteria.limit())
+                : jpa.findPageByProfileId(
+                        criteria.profileId(), criteria.viewerId(), criteria.master(), criteria.limit());
     }
 
     private List<NoteJpaEntity> findEntitiesGlobal(final NotePageCriteria criteria) {
@@ -72,21 +81,25 @@ class NotePersistenceAdapter implements NoteRepository {
             final var type = criteria.type().name();
             if (criteria.reverse()) {
                 return criteria.hasCursor()
-                        ? jpa.findPageByTypeDescendingAfter(type, criteria.lastSeenId(), criteria.limit())
-                        : jpa.findPageByTypeDescending(type, criteria.limit());
+                        ? jpa.findPageByTypeDescendingAfter(
+                                type, criteria.lastSeenId(), criteria.viewerId(), criteria.master(), criteria.limit())
+                        : jpa.findPageByTypeDescending(
+                                type, criteria.viewerId(), criteria.master(), criteria.limit());
             }
             return criteria.hasCursor()
-                    ? jpa.findPageByTypeAfter(type, criteria.lastSeenId(), criteria.limit())
-                    : jpa.findPageByType(type, criteria.limit());
+                    ? jpa.findPageByTypeAfter(
+                            type, criteria.lastSeenId(), criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findPageByType(type, criteria.viewerId(), criteria.master(), criteria.limit());
         }
         if (criteria.reverse()) {
             return criteria.hasCursor()
-                    ? jpa.findPageDescendingAfter(criteria.lastSeenId(), criteria.limit())
-                    : jpa.findPageDescending(criteria.limit());
+                    ? jpa.findPageDescendingAfter(
+                            criteria.lastSeenId(), criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findPageDescending(criteria.viewerId(), criteria.master(), criteria.limit());
         }
         return criteria.hasCursor()
-                ? jpa.findPageAfter(criteria.lastSeenId(), criteria.limit())
-                : jpa.findPage(criteria.limit());
+                ? jpa.findPageAfter(criteria.lastSeenId(), criteria.viewerId(), criteria.master(), criteria.limit())
+                : jpa.findPage(criteria.viewerId(), criteria.master(), criteria.limit());
     }
 
     @Override
@@ -101,24 +114,28 @@ class NotePersistenceAdapter implements NoteRepository {
         if (criteria.hasTypeFilter()) {
             final var type = criteria.type().name();
             return criteria.reverse()
-                    ? jpa.countByProfileIdAndTypeAndIdBefore(criteria.profileId(), type, criteria.lastSeenId())
-                    : jpa.countByProfileIdAndTypeAndIdAfter(criteria.profileId(), type, criteria.lastSeenId());
+                    ? jpa.countByProfileIdAndTypeAndIdBefore(
+                            criteria.profileId(), type, criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                    : jpa.countByProfileIdAndTypeAndIdAfter(
+                            criteria.profileId(), type, criteria.lastSeenId(), criteria.viewerId(), criteria.master());
         }
         return criteria.reverse()
-                ? jpa.countByProfileIdAndIdBefore(criteria.profileId(), criteria.lastSeenId())
-                : jpa.countByProfileIdAndIdAfter(criteria.profileId(), criteria.lastSeenId());
+                ? jpa.countByProfileIdAndIdBefore(
+                        criteria.profileId(), criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                : jpa.countByProfileIdAndIdAfter(
+                        criteria.profileId(), criteria.lastSeenId(), criteria.viewerId(), criteria.master());
     }
 
     private long countAfterCursorGlobal(final NotePageCriteria criteria) {
         if (criteria.hasTypeFilter()) {
             final var type = criteria.type().name();
             return criteria.reverse()
-                    ? jpa.countByTypeAndIdBefore(type, criteria.lastSeenId())
-                    : jpa.countByTypeAndIdAfter(type, criteria.lastSeenId());
+                    ? jpa.countByTypeAndIdBefore(type, criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                    : jpa.countByTypeAndIdAfter(type, criteria.lastSeenId(), criteria.viewerId(), criteria.master());
         }
         return criteria.reverse()
-                ? jpa.countByIdBefore(criteria.lastSeenId())
-                : jpa.countByIdAfter(criteria.lastSeenId());
+                ? jpa.countByIdBefore(criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                : jpa.countByIdAfter(criteria.lastSeenId(), criteria.viewerId(), criteria.master());
     }
 
 }

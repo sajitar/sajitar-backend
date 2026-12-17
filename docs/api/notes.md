@@ -4,6 +4,8 @@ A API grava e consulta notas de um perfil.
 Um perfil pode ter várias notas.
 Duas notas do mesmo perfil podem ter o mesmo `type`.
 A resposta traz `id`, `profileId`, `type` e `content`.
+Quem inclui `MASTER` também recebe `hide`.
+Quem não inclui `MASTER` omite `hide`.
 O servidor gera o `id`.
 `id` e `profileId` permanecem os da criação.
 
@@ -22,12 +24,40 @@ Toda rota exige `Authorization: Bearer` com access token.
 O access nasce em [`POST /tokens/sessions`](tokens.md).
 Um Bearer ausente responde 401 `{token}`.
 Um Bearer inválido responde 401 `{token}`.
-O POST grava a nota no perfil da sessão.
-A query `profileId` no POST fica sem efeito.
-PUT, PATCH e DELETE comparam o `profileId` da nota com o perfil da sessão.
-Um perfil diferente responde 403 `{id}`.
-`MASTER` recebe o mesmo 403.
-`GET /notes/{id}` e `GET /notes` aceitam qualquer access válido.
+A validação do Bearer responde 503 sem corpo quando o Redis está indisponível.
+
+## Campo `hide`
+
+`hide` é booleano.
+O POST grava `hide` verdadeiro quando o `type` do perfil é `READER`.
+A comparação usa igualdade com `READER`.
+`MASTER` grava `hide` falso.
+`WRITER` grava `hide` falso.
+O corpo de POST, PUT e PATCH não declara `hide`.
+Um `hide` extra no corpo é ignorado.
+PUT e PATCH preservam o `hide` gravado.
+
+O gatilho `note_hide_on_profile_type` corre após o UPDATE de `type` em `profile`.
+Quando o perfil entra em `READER`, cada nota desse perfil fica com `hide` verdadeiro.
+Quando o perfil sai de `READER`, a nota com `hide` verdadeiro fica com `hide` falso.
+Uma troca entre `MASTER` e `WRITER` não altera `note.hide`.
+O gatilho `relationship_hide_on_profile_type` permanece.
+
+## Visibilidade
+
+A primeira condição verdadeira decide a leitura.
+O autor vê a própria nota.
+Quem inclui `MASTER` vê a nota.
+`hide` verdadeiro oculta a nota alheia.
+Um `BLOCKED` entre o autor e o viewer oculta a nota alheia.
+O bloqueio vale nos dois sentidos.
+`PRIVATE` fica visível só ao autor e a quem inclui `MASTER`.
+`PUBLIC` sem bloqueio e sem `hide` fica visível.
+`PROTECTED` fica visível ao `originId` do par `ACCEPTED`.
+O autor da nota é o `targetId` desse par.
+O `hide` do vínculo é falso.
+Sem esse par, `PROTECTED` fica oculta.
+Um `ACCEPTED` no sentido oposto não reabre a nota.
 
 ## Tipo e conteúdo
 
@@ -62,20 +92,28 @@ A query `profileId` fica sem efeito.
 Um UUID de outro perfil fica sem efeito.
 Um valor que não é UUID fica sem efeito.
 O perfil da sessão ausente responde 404 `{profileId}`.
+O perfil `READER` grava `hide` verdadeiro.
+`MASTER` e `WRITER` gravam `hide` falso.
 
 ### GET `/notes/{id}`
 
-A rota devolve a nota do `id`.
+A rota devolve a nota visível do `id`.
 Uma nota ausente responde 404 sem corpo.
+Uma nota invisível responde 404 sem corpo.
+A resposta não distingue nota ausente de nota invisível.
+Quem inclui `MASTER` recebe `hide`.
+Quem não inclui `MASTER` omite `hide`.
 Um `id` que não é UUID responde 400 `{id}`.
 
 ### GET `/notes`
 
 A listagem pagina por cursor sobre o `id`.
 A query aceita `profileId`, `type`, `lastSeenId`, `limit` e `reverse`.
-`profileId` e `type` são filtros opcionais.
-Sem `profileId`, a página inclui notas de todos os perfis.
-O filtro `type` mantém a resposta como página.
+A página traz só o conjunto visível.
+O filtro `type` restringe esse conjunto.
+`precedingElements` conta esse conjunto.
+`followingElements` conta esse conjunto.
+Sem `profileId`, a página inclui o conjunto visível de todos os perfis.
 `limit` vale 100 quando a query o omite.
 `limit` vai de 1 até `sajitar.domain.validation.limit.max`.
 `reverse` vale `false` quando a query o omite.
@@ -87,9 +125,14 @@ Uma página vazia responde 404 sem corpo.
 
 O `id` fica só na URL.
 O corpo exige `type` e `content`.
-Uma nota de outro perfil responde 403 `{id}`.
-`MASTER` recebe o mesmo 403.
+A validação do corpo corre antes da leitura.
 Uma nota ausente responde 404 sem corpo.
+Uma nota invisível responde 404 sem corpo.
+Uma nota visível de outro autor responde 403 `{id}`.
+Quem inclui `MASTER` recebe esse 403 na nota alheia.
+O autor grava a própria nota com `hide` verdadeiro.
+O PUT preserva `hide`.
+Sem mudança real o servidor não grava.
 
 ### PATCH `/notes/{id}`
 
@@ -99,16 +142,22 @@ A omissão de `type` mantém o tipo.
 `type` nulo mantém o tipo.
 `"content": null` responde 400 `{content}`.
 `content` em branco responde 400 `{content}`.
-Uma nota de outro perfil responde 403 `{id}`.
-`MASTER` recebe o mesmo 403.
+A validação do corpo corre antes da leitura.
 Uma nota ausente responde 404 sem corpo.
+Uma nota invisível responde 404 sem corpo.
+Uma nota visível de outro autor responde 403 `{id}`.
+Quem inclui `MASTER` recebe esse 403 na nota alheia.
+O PATCH preserva `hide`.
+Sem mudança real o servidor não grava.
 
 ### DELETE `/notes/{id}`
 
-A rota remove a nota do `id`.
-Uma nota de outro perfil responde 403 `{id}`.
-`MASTER` recebe o mesmo 403.
+A rota remove a nota visível do autor.
 Uma nota ausente responde 404 sem corpo.
+Uma nota invisível responde 404 sem corpo.
+Uma nota visível de outro autor responde 403 `{id}`.
+Quem inclui `MASTER` recebe esse 403 na nota alheia.
+A exclusão ausente não devolve 204.
 
 ## Erros
 
@@ -116,10 +165,10 @@ Uma nota ausente responde 404 sem corpo.
 | --- | --- |
 | 400 | Validação, tipo desconhecido ou UUID inválido. O corpo é um mapa de campo para mensagens. |
 | 401 | Bearer ausente ou inválido. O corpo é `{token}`. |
-| 403 | PUT, PATCH e DELETE. O perfil da sessão difere do perfil da nota. O corpo é `{id}`. |
-| 404 | Nota ausente, página vazia, ou perfil da sessão ausente no POST. O POST traz `{profileId}`. Os outros 404 não trazem corpo. |
+| 403 | PUT, PATCH e DELETE de nota visível e alheia. O corpo é `{id}`. |
+| 404 | Nota ausente, nota invisível ou página vazia. O POST ausente traz `{profileId}`. Os outros 404 não trazem corpo. |
+| 503 | Redis indisponível na validação do Bearer. Sem corpo. |
 
-O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `NoteControllerIntegrationTest`.
 
 Ver também [profiles](profiles.md), [relationships](relationships.md), [tokens](tokens.md), [terms](terms.md) e [comandos](../development/commands.md).
