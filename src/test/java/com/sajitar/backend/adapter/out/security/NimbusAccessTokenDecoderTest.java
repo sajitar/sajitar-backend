@@ -31,6 +31,41 @@ class NimbusAccessTokenDecoderTest {
                 NOW.plusSeconds(3600));
 
         assertThat(decoder.accessId(token)).contains(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).contains(UUID.fromString(JwtTestTokens.PROFILE_ID));
+    }
+
+    @Test
+    @DisplayName("sub ausente ainda devolve o jti e deixa o profileId vazio")
+    void acceptsAccessWithoutSubject() {
+        final var token = JwtTestTokens.token(
+                JwtTestTokens.KEY,
+                JTI,
+                TokenUse.ACCESS.value(),
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(3600),
+                null);
+
+        assertThat(decoder.accessId(token)).contains(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("sub malformado ainda devolve o jti e deixa o profileId vazio")
+    void acceptsAccessWithMalformedSubject() {
+        final var token = JwtTestTokens.token(
+                JwtTestTokens.KEY,
+                JTI,
+                TokenUse.ACCESS.value(),
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(3600),
+                "nao-e-uuid");
+
+        assertThat(decoder.accessId(token)).contains(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).isEmpty();
     }
 
     @Test
@@ -40,13 +75,29 @@ class NimbusAccessTokenDecoderTest {
                 JwtPropertiesFixture.ISSUER, List.of(JwtPropertiesFixture.AUDIENCE), NOW, NOW.plusSeconds(3600));
 
         assertThat(decoder.accessId(token)).isEmpty();
+        assertThat(decoder.profileId(token)).isEmpty();
     }
 
     @Test
-    @DisplayName("Rejeita token sem a claim token_use")
-    void rejectsMissingTokenUse() {
+    @DisplayName("Rejeita token sem a claim type")
+    void rejectsMissingType() {
         final var token = JwtTestTokens.token(JwtTestTokens.KEY, JTI, null, JwtPropertiesFixture.ISSUER,
                 List.of(JwtPropertiesFixture.AUDIENCE), NOW, NOW.plusSeconds(3600));
+
+        assertThat(decoder.accessId(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Rejeita o JWT antigo com token_use")
+    void rejectsLegacyTokenUse() {
+        final var token = JwtTestTokens.tokenWithLegacyUse(
+                JwtTestTokens.KEY,
+                JTI,
+                "access",
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(3600));
 
         assertThat(decoder.accessId(token)).isEmpty();
     }
@@ -135,6 +186,7 @@ class NimbusAccessTokenDecoderTest {
     @DisplayName("Rejeita texto que nem é JWT")
     void rejectsMalformedToken() {
         assertThat(decoder.accessId("nao-e-um-jwt")).isEmpty();
+        assertThat(decoder.profileId("nao-e-um-jwt")).isEmpty();
     }
 
     private static String access(

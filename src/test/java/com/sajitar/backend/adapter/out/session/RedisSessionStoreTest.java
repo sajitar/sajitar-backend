@@ -73,7 +73,7 @@ class RedisSessionStoreTest {
     @DisplayName("Signin sem refresh grava só o access, que autentica pelo jti")
     void opensSessionWithAccessOnly() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
 
         store.open(session, access, null, null);
@@ -88,8 +88,8 @@ class RedisSessionStoreTest {
     @DisplayName("Signin com refresh liga os dois jti na mesma sessão")
     void opensSessionWithPair() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
 
         store.open(session, access, refresh, null);
@@ -101,9 +101,10 @@ class RedisSessionStoreTest {
     @Test
     @DisplayName("Token sem registro, de outro uso ou órfão não autentica")
     void rejectsUnknownAndForeignTokens() {
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
-        final var session = Session.open(UUID.randomUUID(), access.id(), refresh.id());
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, null);
 
         assertThat(profileOfAccess(store, UUID.randomUUID())).isEmpty();
@@ -153,12 +154,12 @@ class RedisSessionStoreTest {
     @DisplayName("Rotação troca o par vigente e derruba o access ligado ao refresh consumido")
     void rotatesCurrentPair() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, null);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
 
         final var outcome = store.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, null));
 
@@ -175,12 +176,12 @@ class RedisSessionStoreTest {
     @DisplayName("Retry dentro da graça devolve as claims do par sucessor sem gravar de novo")
     void replaysSuccessorWithinGrace() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, null);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
         store.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, null));
 
         final var outcome = store.replay(refresh.id());
@@ -201,12 +202,12 @@ class RedisSessionStoreTest {
                 JwtPropertiesFixture.MAX_SESSIONS_PER_PROFILE,
                 0));
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         withoutGrace.open(session, access, refresh, null);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
         withoutGrace.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, null));
 
         final var outcome = withoutGrace.replay(refresh.id());
@@ -221,16 +222,16 @@ class RedisSessionStoreTest {
     @DisplayName("Refresh desconhecido não rotaciona nada")
     void refusesUnknownRefresh() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, null);
 
         final var outcome = store.rotate(new RotationCommand(
                 UUID.randomUUID(),
                 session,
-                accessClaims(),
-                refreshClaims(),
+                accessClaims(profileId),
+                refreshClaims(profileId),
                 null));
 
         assertThat(outcome).isInstanceOf(RotationOutcome.Invalid.class);
@@ -247,11 +248,11 @@ class RedisSessionStoreTest {
     @DisplayName("O access vigente resolve a sessão inteira; sem par, o refresh vem nulo")
     void resolvesWholeSessionFromActiveAccess() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var paired = Session.open(profileId, access.id(), refresh.id());
         store.open(paired, access, refresh, null);
-        final var loneAccess = accessClaims();
+        final var loneAccess = accessClaims(profileId);
         final var lone = Session.open(profileId, loneAccess.id(), null);
         store.open(lone, loneAccess, null, null);
 
@@ -286,12 +287,12 @@ class RedisSessionStoreTest {
     @DisplayName("Signout encerra o lote, apaga tombstones e preserva as outras sessões")
     void closesRequestedSessions() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, null);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
         store.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, null));
         final var kept = open(store, profileId);
 
@@ -355,7 +356,7 @@ class RedisSessionStoreTest {
     @DisplayName("Signin grava o client e a listagem o devolve")
     void storesClientOnOpen() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         store.open(session, access, null, CHROME);
 
@@ -366,7 +367,7 @@ class RedisSessionStoreTest {
     @DisplayName("Sessão sem client omite o objeto na listagem")
     void listsSessionWithoutClient() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         store.open(session, access, null, null);
 
@@ -377,7 +378,7 @@ class RedisSessionStoreTest {
     @DisplayName("Client com os ausente e device nulo ainda entra na listagem")
     void storesPartialClient() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         final var partial = new Client("Chrome", null, null);
         store.open(session, access, null, partial);
@@ -390,7 +391,7 @@ class RedisSessionStoreTest {
     @DisplayName("Client sem name ainda entra na listagem")
     void storesClientWithoutName() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         final var partial = new Client(null, "Linux", Client.Device.TABLET);
         store.open(session, access, null, partial);
@@ -402,7 +403,7 @@ class RedisSessionStoreTest {
     @DisplayName("Client só com device ainda entra na listagem")
     void storesClientWithOnlyDevice() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         final var partial = new Client(null, null, Client.Device.MOBILE);
         store.open(session, access, null, partial);
@@ -414,12 +415,12 @@ class RedisSessionStoreTest {
     @DisplayName("Refresh sobrescreve o client da sessão")
     void rotateOverwritesClient() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, CHROME);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
 
         store.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, FIREFOX));
 
@@ -427,15 +428,120 @@ class RedisSessionStoreTest {
     }
 
     @Test
+    @DisplayName("profileId divergente no token impede autenticar o access")
+    void rejectsAccessWhenTokenProfileDiverges() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var session = Session.open(profileId, access.id(), null);
+        store.open(session, access, null, null);
+        redis.opsForHash().put("token:" + access.id(), "profileId", UUID.randomUUID().toString());
+
+        assertThat(store.findActiveAccess(access.id())).isEmpty();
+        assertThat(redis.hasKey("session:" + session.id())).isTrue();
+    }
+
+    @Test
+    @DisplayName("profileId divergente no refresh impede a rotação e conserva a sessão")
+    void rejectsRotationWhenCandidateProfileDiverges() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
+        store.open(session, access, refresh, null);
+
+        final var outcome = store.rotate(new RotationCommand(
+                refresh.id(),
+                session,
+                accessClaims(UUID.randomUUID()),
+                refreshClaims(profileId),
+                null));
+
+        assertThat(outcome).isInstanceOf(RotationOutcome.Invalid.class);
+        assertThat(store.findActiveRefresh(refresh.id())).contains(session);
+        assertThat(redis.hasKey("tomb:" + refresh.id())).isFalse();
+    }
+
+    @Test
+    @DisplayName("profileId divergente no registro do refresh impede a rotação")
+    void rejectsRotationWhenPresentedProfileDiverges() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
+        store.open(session, access, refresh, null);
+        redis.opsForHash().put("token:" + refresh.id(), "profileId", UUID.randomUUID().toString());
+
+        final var outcome = store.rotate(new RotationCommand(
+                refresh.id(),
+                session,
+                accessClaims(profileId),
+                refreshClaims(profileId),
+                null));
+
+        assertThat(outcome).isInstanceOf(RotationOutcome.Invalid.class);
+        assertThat(redis.hasKey("session:" + session.id())).isTrue();
+        assertThat(redis.hasKey("tomb:" + refresh.id())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Tombstone sem profileId recusa o retry da graça e conserva a sessão")
+    void rejectsReplayWhenTombstoneOmitsProfileId() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
+        store.open(session, access, refresh, null);
+        store.rotate(new RotationCommand(
+                refresh.id(), session, accessClaims(profileId), refreshClaims(profileId), null));
+        redis.opsForHash().delete("tomb:" + refresh.id(), "profileId");
+
+        assertThat(store.replay(refresh.id())).isInstanceOf(RotationOutcome.Invalid.class);
+        assertThat(redis.hasKey("session:" + session.id())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Tombstone com profileId divergente recusa o retry da graça")
+    void rejectsReplayWhenTombstoneProfileDiverges() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
+        store.open(session, access, refresh, null);
+        store.rotate(new RotationCommand(
+                refresh.id(), session, accessClaims(profileId), refreshClaims(profileId), null));
+        redis.opsForHash().put("tomb:" + refresh.id(), "profileId", UUID.randomUUID().toString());
+
+        assertThat(store.replay(refresh.id())).isInstanceOf(RotationOutcome.Invalid.class);
+        assertThat(redis.hasKey("session:" + session.id())).isTrue();
+    }
+
+    @Test
+    @DisplayName("replayed com profileId que não é UUID vira refresh inválido")
+    void rejectsReplayWhenProfileIdIsMalformed() {
+        final var profileId = UUID.randomUUID();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
+        final var session = Session.open(profileId, access.id(), refresh.id());
+        store.open(session, access, refresh, null);
+        store.rotate(new RotationCommand(
+                refresh.id(), session, accessClaims(profileId), refreshClaims(profileId), null));
+        redis.opsForHash().put("session:" + session.id(), "profileId", "nao-e-uuid");
+        redis.opsForHash().put("tomb:" + refresh.id(), "profileId", "nao-e-uuid");
+
+        assertThat(store.replay(refresh.id())).isInstanceOf(RotationOutcome.Invalid.class);
+        assertThat(redis.hasKey("session:" + session.id())).isTrue();
+    }
+
+    @Test
     @DisplayName("Refresh sem User-Agent apaga o client gravado")
     void rotateClearsClientWhenAbsent() {
         final var profileId = UUID.randomUUID();
-        final var access = accessClaims();
-        final var refresh = refreshClaims();
+        final var access = accessClaims(profileId);
+        final var refresh = refreshClaims(profileId);
         final var session = Session.open(profileId, access.id(), refresh.id());
         store.open(session, access, refresh, CHROME);
-        final var nextAccess = accessClaims();
-        final var nextRefresh = refreshClaims();
+        final var nextAccess = accessClaims(profileId);
+        final var nextRefresh = refreshClaims(profileId);
 
         store.rotate(new RotationCommand(refresh.id(), session, nextAccess, nextRefresh, null));
 
@@ -451,23 +557,25 @@ class RedisSessionStoreTest {
     }
 
     private static Session open(final RedisSessionStore store, final UUID profileId) {
-        final var access = accessClaims();
+        final var access = accessClaims(profileId);
         final var session = Session.open(profileId, access.id(), null);
         store.open(session, access, null, null);
         return session;
     }
 
-    private static TokenClaims accessClaims() {
+    private static TokenClaims accessClaims(final UUID profileId) {
         final var now = Instant.now();
-        return TokenClaims.create(TokenUse.ACCESS, now, now.plusSeconds(JwtPropertiesFixture.EXPIRATION_SECONDS));
+        return TokenClaims.create(
+                TokenUse.ACCESS, now, now.plusSeconds(JwtPropertiesFixture.EXPIRATION_SECONDS), profileId);
     }
 
-    private static TokenClaims refreshClaims() {
+    private static TokenClaims refreshClaims(final UUID profileId) {
         final var now = Instant.now();
         return TokenClaims.create(
                 TokenUse.REFRESH,
                 now,
-                now.plusSeconds(JwtPropertiesFixture.REFRESH_EXPIRATION_SECONDS));
+                now.plusSeconds(JwtPropertiesFixture.REFRESH_EXPIRATION_SECONDS),
+                profileId);
     }
 
 }

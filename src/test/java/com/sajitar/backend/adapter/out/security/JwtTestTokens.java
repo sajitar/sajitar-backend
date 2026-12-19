@@ -25,6 +25,8 @@ final class JwtTestTokens {
 
     static final SecretKey KEY = key(JwtPropertiesFixture.SECRET);
 
+    static final String PROFILE_ID = "550e8400-e29b-41d4-a716-446655440000";
+
     static SecretKey key(final String secret) {
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
@@ -36,11 +38,47 @@ final class JwtTestTokens {
     static String token(
             final SecretKey key,
             final String id,
+            final String type,
+            final String issuer,
+            final List<String> audience,
+            final Instant issuedAt,
+            final Instant expiresAt) {
+        return token(key, id, type, issuer, audience, issuedAt, expiresAt, PROFILE_ID);
+    }
+
+    static String token(
+            final SecretKey key,
+            final String id,
+            final String type,
+            final String issuer,
+            final List<String> audience,
+            final Instant issuedAt,
+            final Instant expiresAt,
+            final String subject) {
+        return encode(key, id, type, null, issuer, audience, issuedAt, expiresAt, subject);
+    }
+
+    static String tokenWithLegacyUse(
+            final SecretKey key,
+            final String id,
             final String tokenUse,
             final String issuer,
             final List<String> audience,
             final Instant issuedAt,
             final Instant expiresAt) {
+        return encode(key, id, null, tokenUse, issuer, audience, issuedAt, expiresAt, PROFILE_ID);
+    }
+
+    private static String encode(
+            final SecretKey key,
+            final String id,
+            final String type,
+            final String tokenUse,
+            final String issuer,
+            final List<String> audience,
+            final Instant issuedAt,
+            final Instant expiresAt,
+            final String subject) {
         final var claims = JwtClaimsSet.builder().issuer(issuer).issuedAt(issuedAt);
         if (id != null) {
             claims.id(id);
@@ -51,8 +89,14 @@ final class JwtTestTokens {
         if (expiresAt != null) {
             claims.expiresAt(expiresAt);
         }
+        if (type != null) {
+            claims.claim(JwtClaims.TYPE, type);
+        }
         if (tokenUse != null) {
-            claims.claim(JwtClaims.TOKEN_USE, tokenUse);
+            claims.claim("token_use", tokenUse);
+        }
+        if (subject != null) {
+            claims.subject(subject);
         }
         return encoder(key)
                 .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build()))

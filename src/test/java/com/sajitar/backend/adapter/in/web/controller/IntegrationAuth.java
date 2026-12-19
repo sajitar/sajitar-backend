@@ -55,9 +55,9 @@ public class IntegrationAuth {
         final var issuer = context.getBean(TokenIssuer.class);
         final var sessions = context.getBean(SessionStore.class);
         final var now = context.getBean(Clock.class).instant();
-        final var access = issuer.issueAccess(now);
+        final var access = issuer.issueAccess(now, profileId);
         final var opened = Session.open(profileId, access.id(), null);
-        final var refresh = withRefresh ? issuer.issueRefresh(now, opened.bornAt()) : null;
+        final var refresh = withRefresh ? issuer.issueRefresh(now, opened.bornAt(), profileId) : null;
         final var session = refresh == null ? opened : opened.withRefresh(refresh.id());
         sessions.open(session, access.claims(), refresh == null ? null : refresh.claims(), null);
         return new IssuedSession(session.id(), access, refresh);
@@ -66,7 +66,7 @@ public class IntegrationAuth {
     /** Refresh assinado e válido, porém sem registro de sessão no store. */
     public static String danglingRefreshToken(final WebApplicationContext context) {
         final var now = context.getBean(Clock.class).instant();
-        return context.getBean(TokenIssuer.class).issueRefresh(now, now).value();
+        return context.getBean(TokenIssuer.class).issueRefresh(now, now, UUID.randomUUID()).value();
     }
 
     private static final class BearerHeaderFilter extends OncePerRequestFilter {

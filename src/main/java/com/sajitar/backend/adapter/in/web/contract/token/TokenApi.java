@@ -31,8 +31,8 @@ public interface TokenApi {
     @Operation(
             summary = "Abrir sessão",
             description = """
-                    Valida e-mail e senha, cria uma sessão de login e devolve um access token. \
-                    O refresh só é emitido quando o corpo traz `refresh: true`. \
+                    Valida e-mail e senha, cria uma sessão de login e devolve `access.bearer`. \
+                    O refresh só é emitido quando o corpo traz `refresh: true`, em `refresh.bearer`. \
                     Se o perfil já estiver no teto de sessões ativas, a mais antiga é encerrada. \
                     Perfil com checker VERIFY_EMAIL exige `code` no corpo: ausente responde 403, mal formado 400, \
                     divergente 401 (o código vigente não muda); \
@@ -42,7 +42,7 @@ public interface TokenApi {
                     Endpoint público: o header Authorization é ignorado.""")
     @ApiResponse(
             responseCode = "200",
-            description = "Sessão aberta",
+            description = "Sessão aberta: só access.bearer, ou o par access.bearer e refresh.bearer",
             content = @Content(schema = @Schema(implementation = TokenResponse.class)))
     @SessionsErrorResponses
     @PostMapping("/sessions")
@@ -83,14 +83,15 @@ public interface TokenApi {
     @Operation(
             summary = "Rotacionar tokens",
             description = """
-                    Troca o refresh vigente por um par novo na mesma sessão: o refresh apresentado e o access ligado a ele \
-                    deixam de valer. Um retry dentro da janela de graça devolve o mesmo par sucessor; fora dela, o reuso \
+                    Troca o refresh vigente por um par novo na mesma sessão e devolve `access.bearer` e `refresh.bearer`: \
+                    o refresh apresentado e o access ligado a ele deixam de valer. \
+                    Um retry dentro da janela de graça devolve o mesmo par sucessor; fora dela, o reuso \
                     encerra a sessão e responde 401. Perfil com checker VERIFY_EMAIL interno responde 403. \
                     Limite de tentativas por endereço responde 429. \
                     Access JWT não é aceito aqui, nem no header Authorization, que é ignorado.""")
     @ApiResponse(
             responseCode = "200",
-            description = "Par novo emitido",
+            description = "Par novo emitido: access.bearer e refresh.bearer",
             content = @Content(schema = @Schema(implementation = TokenResponse.class)))
     @SessionsRefreshErrorResponses
     @PostMapping("/sessions/refresh")

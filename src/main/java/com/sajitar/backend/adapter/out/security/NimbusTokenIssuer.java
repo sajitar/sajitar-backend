@@ -3,6 +3,7 @@ package com.sajitar.backend.adapter.out.security;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -30,19 +31,24 @@ class NimbusTokenIssuer implements TokenIssuer {
     private final Clock clock;
 
     @Override
-    public IssuedToken issueAccess(final Instant issuedAt) {
+    public IssuedToken issueAccess(final Instant issuedAt, final UUID profileId) {
         final var claims = TokenClaims.create(
                 TokenUse.ACCESS,
                 issuedAt,
-                issuedAt.plusSeconds(properties.expirationSeconds()));
+                issuedAt.plusSeconds(properties.expirationSeconds()),
+                profileId);
         return sign(claims, issuedAt);
     }
 
     @Override
-    public IssuedToken issueRefresh(final Instant issuedAt, final Instant sessionBornAt) {
+    public IssuedToken issueRefresh(final Instant issuedAt, final Instant sessionBornAt, final UUID profileId) {
         final var idle = issuedAt.plusSeconds(properties.refreshExpirationSeconds());
         final var absolute = sessionBornAt.plusSeconds(properties.sessionMaxSeconds());
-        final var claims = TokenClaims.create(TokenUse.REFRESH, issuedAt, idle.isBefore(absolute) ? idle : absolute);
+        final var claims = TokenClaims.create(
+                TokenUse.REFRESH,
+                issuedAt,
+                idle.isBefore(absolute) ? idle : absolute,
+                profileId);
         return sign(claims, issuedAt);
     }
 
@@ -58,7 +64,8 @@ class NimbusTokenIssuer implements TokenIssuer {
                 .audience(List.of(properties.audience()))
                 .issuedAt(claims.issuedAt())
                 .expiresAt(claims.expiresAt())
-                .claim(JwtClaims.TOKEN_USE, claims.use().value())
+                .subject(claims.profileId().toString())
+                .claim(JwtClaims.TYPE, claims.use().value())
                 .build();
         final var header = JwsHeader.with(MacAlgorithm.HS256).build();
         final var value = jwtEncoder.encode(JwtEncoderParameters.from(header, claimsSet)).getTokenValue();

@@ -48,7 +48,7 @@ sajitar:
       max-sessions-per-profile: 10
       refresh-grace-seconds: 15
       issuer: sajitar-backend
-      audience: sajitar-app
+      audience: sajitar-frontend
     attempt:
       credentials-max: 5
       credentials-window-seconds: 60

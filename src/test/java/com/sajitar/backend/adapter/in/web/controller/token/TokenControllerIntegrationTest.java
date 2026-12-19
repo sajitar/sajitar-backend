@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
@@ -23,6 +24,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+
+import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +39,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -50,8 +59,13 @@ import com.sajitar.backend.adapter.out.mail.RecordingMailer;
 import com.sajitar.backend.adapter.out.persistence.checker.CheckerJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.checker.CheckerJpaRepository;
 import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaRepository;
+import com.sajitar.backend.configuration.JwtProperties;
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.domain.model.token.TokenClaims;
+import com.sajitar.backend.domain.model.token.TokenUse;
+import com.sajitar.backend.domain.port.token.RefreshTokenDecoder;
+import com.sajitar.backend.domain.port.token.TokenIssuer;
 import com.sajitar.backend.settlement.token.SessionSettlementFixture;
 
 /**
@@ -92,6 +106,21 @@ class TokenControllerIntegrationTest {
 	@Autowired(required = false)
 	private RecordingMailer recordingMailer;
 
+	@Autowired
+	private TokenIssuer tokenIssuer;
+
+	@Autowired
+	private RefreshTokenDecoder refreshTokens;
+
+	@Autowired
+	private JwtProperties jwtProperties;
+
+	@Autowired
+	private JwtEncoder jwtEncoder;
+
+	@Autowired
+	private Clock clock;
+
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	private MockMvc mockMvc;
@@ -111,9 +140,9 @@ class TokenControllerIntegrationTest {
 	class SignIn {
 
 		@Test
-		@DisplayName("200 com access, jti e sessionId; sem campos de refresh quando não é pedido")
+		@DisplayName("200 só com access.bearer quando o refresh não é pedido")
 		void returnsAccessOnlyByDefault() throws Exception {
-			createProfileReadyForSignIn();
+			final var profileId = createProfileReadyForSignIn();
 
 			final MvcResult result = signIn(EMAIL, PASSWORD, false)
 					.andExpect(status().isOk())
@@ -122,28 +151,75 @@ class TokenControllerIntegrationTest {
 					.andReturn();
 
 			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(body)).containsExactlyInAnyOrder("token", "type", "expiresIn", "id", "sessionId");
-			assertThat(body.get("type").asText()).isEqualTo("Bearer");
-			assertThat(body.get("expiresIn").asLong()).isEqualTo(3600);
-			assertThat(body.get("token").asText().split("\\.")).hasSize(3);
-			assertThat(UUID.fromString(body.get("id").asText())).isNotEqualTo(UUID.fromString(body.get("sessionId").asText()));
+			assertThat(jsonObjectKeys(body)).containsExactly("access");
+			assertThat(jsonObjectKeys(body.get("access"))).containsExactly("bearer");
+			assertThat(accessBearer(body).split("\\.")).hasSize(3);
+			assertIssuedClaims(accessBearer(body), profileId, "ACCESS");
+			assertThat(sessionIdOf(body)).isNotBlank();
 		}
 
 		@Test
-		@DisplayName("200 com o par completo quando o corpo pede refresh")
+		@DisplayName("200 com access.bearer e refresh.bearer quando o corpo pede refresh")
 		void returnsPairWhenSessionsRefreshRequested() throws Exception {
-			createProfileReadyForSignIn();
+			final var profileId = createProfileReadyForSignIn();
 
 			final MvcResult result = signIn(EMAIL, PASSWORD, true)
 					.andExpect(status().isOk())
 					.andReturn();
 
 			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(jsonObjectKeys(body)).containsExactlyInAnyOrder(
-					"token", "type", "expiresIn", "id", "sessionId", "refreshToken", "refreshId", "refreshExpiresIn");
-			assertThat(body.get("refreshExpiresIn").asLong()).isEqualTo(604800);
-			assertThat(body.get("refreshToken").asText().split("\\.")).hasSize(3);
-			assertThat(body.get("refreshId").asText()).isNotEqualTo(body.get("id").asText());
+			assertThat(jsonObjectKeys(body)).containsExactlyInAnyOrder("access", "refresh");
+			assertThat(jsonObjectKeys(body.get("access"))).containsExactly("bearer");
+			assertThat(jsonObjectKeys(body.get("refresh"))).containsExactly("bearer");
+			assertThat(refreshBearer(body).split("\\.")).hasSize(3);
+			assertIssuedClaims(accessBearer(body), profileId, "ACCESS");
+			assertIssuedClaims(refreshBearer(body), profileId, "REFRESH");
+		}
+
+		@Test
+		@DisplayName("401 quando o access tem sub divergente do profileId da sessão")
+		void returns401WhenAccessSubjectDiverges() throws Exception {
+			final var profileId = createProfileReadyForSignIn();
+			final var issued = IntegrationAuth.openSession(webApplicationContext, profileId, false);
+			final var forged = tokenIssuer.reissue(new TokenClaims(
+					issued.access().id(),
+					TokenUse.ACCESS,
+					issued.access().claims().issuedAt(),
+					issued.access().claims().expiresAt(),
+					BRUNO_ID));
+
+			final MvcResult result = getProfileWith(forged.value())
+					.andExpect(status().isUnauthorized())
+					.andReturn();
+
+			assertSingleProperty(result, "token", "bearer token");
+			getProfileWith(issued.access().value()).andExpect(status().isOk());
+		}
+
+		@Test
+		@DisplayName("401 quando o JWT antigo com token_use é apresentado")
+		void returns401WhenLegacyJwtIsPresented() throws Exception {
+			final var profileId = createProfileReadyForSignIn();
+			final var issued = IntegrationAuth.openSession(webApplicationContext, profileId, false);
+			final var now = clock.instant();
+			final var legacy = jwtEncoder.encode(JwtEncoderParameters.from(
+					JwsHeader.with(MacAlgorithm.HS256).build(),
+					JwtClaimsSet.builder()
+							.id(issued.access().id().toString())
+							.issuer(jwtProperties.issuer())
+							.audience(List.of(jwtProperties.audience()))
+							.issuedAt(now)
+							.expiresAt(now.plusSeconds(jwtProperties.expirationSeconds()))
+							.subject(profileId.toString())
+							.claim("token_use", "access")
+							.build()))
+					.getTokenValue();
+
+			final MvcResult result = getProfileWith(legacy)
+					.andExpect(status().isUnauthorized())
+					.andReturn();
+
+			assertSingleProperty(result, "token", "bearer token");
 		}
 
 		@Test
@@ -153,7 +229,8 @@ class TokenControllerIntegrationTest {
 			final var token = objectMapper.readTree(responseBodyUtf8(signIn(EMAIL, PASSWORD, false)
 					.andExpect(status().isOk())
 					.andReturn()))
-					.get("token")
+					.get("access")
+					.get("bearer")
 					.asText();
 
 			mockMvc.perform(get(Routes.PROFILE + "/" + BRUNO_ID)
@@ -699,24 +776,28 @@ class TokenControllerIntegrationTest {
 		@Test
 		@DisplayName("200 com par novo na mesma sessão; o par anterior deixa de valer")
 		void rotatesPairKeepingSession() throws Exception {
-			createProfileReadyForSignIn();
+			final var profileId = createProfileReadyForSignIn();
 			final JsonNode first = signInWithRefresh();
+			final var sessionId = sessionIdOf(first);
 
-			final MvcResult result = refresh(first.get("refreshToken").asText())
+			final MvcResult result = refresh(refreshBearer(first))
 					.andExpect(status().isOk())
 					.andExpect(header().string("Cache-Control", containsString("no-store")))
 					.andReturn();
 
 			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(result));
-			assertThat(rotated.get("sessionId").asText()).isEqualTo(first.get("sessionId").asText());
-			assertThat(rotated.get("id").asText()).isNotEqualTo(first.get("id").asText());
-			assertThat(rotated.get("refreshId").asText()).isNotEqualTo(first.get("refreshId").asText());
+			assertThat(jsonObjectKeys(rotated)).containsExactlyInAnyOrder("access", "refresh");
+			assertThat(sessionIdOf(rotated)).isEqualTo(sessionId);
+			assertThat(accessBearer(rotated)).isNotEqualTo(accessBearer(first));
+			assertThat(refreshBearer(rotated)).isNotEqualTo(refreshBearer(first));
+			assertIssuedClaims(accessBearer(rotated), profileId, "ACCESS");
+			assertIssuedClaims(refreshBearer(rotated), profileId, "REFRESH");
 			mockMvc.perform(get(Routes.PROFILE + "/" + BRUNO_ID)
-					.header("Authorization", "Bearer " + first.get("token").asText())
+					.header("Authorization", "Bearer " + accessBearer(first))
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isUnauthorized());
 			mockMvc.perform(get(Routes.PROFILE + "/" + BRUNO_ID)
-					.header("Authorization", "Bearer " + rotated.get("token").asText())
+					.header("Authorization", "Bearer " + accessBearer(rotated))
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk());
 		}
@@ -727,16 +808,18 @@ class TokenControllerIntegrationTest {
 			createProfileReadyForSignIn();
 			final JsonNode first = signInWithRefresh();
 			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(
-					refresh(first.get("refreshToken").asText()).andExpect(status().isOk()).andReturn()));
+					refresh(refreshBearer(first)).andExpect(status().isOk()).andReturn()));
+			final var sessionId = sessionIdOf(rotated);
 
-			final MvcResult retry = refresh(first.get("refreshToken").asText())
+			final MvcResult retry = refresh(refreshBearer(first))
 					.andExpect(status().isOk())
 					.andReturn();
 
 			final JsonNode replayed = objectMapper.readTree(responseBodyUtf8(retry));
-			assertThat(replayed.get("id").asText()).isEqualTo(rotated.get("id").asText());
-			assertThat(replayed.get("refreshId").asText()).isEqualTo(rotated.get("refreshId").asText());
-			assertThat(replayed.get("sessionId").asText()).isEqualTo(rotated.get("sessionId").asText());
+			assertThat(jsonObjectKeys(replayed)).containsExactlyInAnyOrder("access", "refresh");
+			assertThat(accessBearer(replayed)).isEqualTo(accessBearer(rotated));
+			assertThat(refreshBearer(replayed)).isEqualTo(refreshBearer(rotated));
+			assertThat(sessionIdOf(replayed)).isEqualTo(sessionId);
 		}
 
 		@Test
@@ -746,7 +829,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode first = signInWithRefresh();
 			clearTerm(profileId);
 
-			final MvcResult result = refresh(first.get("refreshToken").asText())
+			final MvcResult result = refresh(refreshBearer(first))
 					.andExpect(status().isForbidden())
 					.andReturn();
 
@@ -760,7 +843,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode first = signInWithRefresh();
 			clearTerm(profileId);
 
-			final MvcResult result = refreshRaw(first.get("refreshToken").asText(), "nao-e-uuid")
+			final MvcResult result = refreshRaw(refreshBearer(first), "nao-e-uuid")
 					.andExpect(status().isBadRequest())
 					.andReturn();
 
@@ -774,7 +857,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode first = signInWithRefresh();
 			clearTerm(profileId);
 
-			final MvcResult result = refreshRaw(first.get("refreshToken").asText(), PREVIOUS_PUBLISHED_ID.toString())
+			final MvcResult result = refreshRaw(refreshBearer(first), PREVIOUS_PUBLISHED_ID.toString())
 					.andExpect(status().isUnauthorized())
 					.andReturn();
 
@@ -788,7 +871,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode first = signInWithRefresh();
 			clearTerm(profileId);
 
-			refreshRaw(first.get("refreshToken").asText(), PUBLISHED_ID.toString())
+			refreshRaw(refreshBearer(first), PUBLISHED_ID.toString())
 					.andExpect(status().isOk());
 
 			assertThat(profileRepository.findById(profileId).orElseThrow().getTermId()).isEqualTo(PUBLISHED_ID);
@@ -800,16 +883,16 @@ class TokenControllerIntegrationTest {
 			final var profileId = createProfileReadyForSignIn();
 			final JsonNode first = signInWithRefresh();
 			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(
-					refresh(first.get("refreshToken").asText()).andExpect(status().isOk()).andReturn()));
+					refresh(refreshBearer(first)).andExpect(status().isOk()).andReturn()));
 			clearTerm(profileId);
 
-			final MvcResult retry = refreshRaw(first.get("refreshToken").asText(), "nao-e-uuid")
+			final MvcResult retry = refreshRaw(refreshBearer(first), "nao-e-uuid")
 					.andExpect(status().isOk())
 					.andReturn();
 
 			final JsonNode replayed = objectMapper.readTree(responseBodyUtf8(retry));
-			assertThat(replayed.get("id").asText()).isEqualTo(rotated.get("id").asText());
-			assertThat(replayed.get("refreshId").asText()).isEqualTo(rotated.get("refreshId").asText());
+			assertThat(accessBearer(replayed)).isEqualTo(accessBearer(rotated));
+			assertThat(refreshBearer(replayed)).isEqualTo(refreshBearer(rotated));
 		}
 
 		@Test
@@ -836,13 +919,55 @@ class TokenControllerIntegrationTest {
 		@DisplayName("401 quando o access é enviado no lugar do refresh")
 		void returns401WhenAccessTokenIsUsedAsRefresh() throws Exception {
 			createProfileReadyForSignIn();
-			final var access = signInWithRefresh().get("token").asText();
+			final var access = accessBearer(signInWithRefresh());
 
 			final MvcResult result = refresh(access)
 					.andExpect(status().isUnauthorized())
 					.andReturn();
 
 			assertSingleProperty(result, "refreshToken", "refresh token");
+		}
+
+		@Test
+		@DisplayName("401 quando o refresh tem sub divergente; a sessão permanece")
+		void returns401WhenRefreshSubjectDiverges() throws Exception {
+			createProfileReadyForSignIn();
+			final JsonNode signedIn = signInWithRefresh();
+			final var decoder = NimbusJwtDecoder.withSecretKey(
+					new SecretKeySpec(jwtProperties.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+					.macAlgorithm(MacAlgorithm.HS256)
+					.build();
+			final var jwt = decoder.decode(refreshBearer(signedIn));
+			final var forged = tokenIssuer.reissue(new TokenClaims(
+					UUID.fromString(jwt.getId()),
+					TokenUse.REFRESH,
+					jwt.getIssuedAt(),
+					jwt.getExpiresAt(),
+					BRUNO_ID));
+
+			final MvcResult result = refresh(forged.value())
+					.andExpect(status().isUnauthorized())
+					.andReturn();
+
+			assertSingleProperty(result, "refreshToken", "refresh token");
+			refresh(refreshBearer(signedIn)).andExpect(status().isOk());
+		}
+
+		@Test
+		@DisplayName("401 quando o tombstone da graça omite profileId; a sessão permanece")
+		void returns401WhenTombstoneOmitsProfileId() throws Exception {
+			createProfileReadyForSignIn();
+			final JsonNode first = signInWithRefresh();
+			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(
+					refresh(refreshBearer(first)).andExpect(status().isOk()).andReturn()));
+			redis.opsForHash().delete("tomb:" + refreshTokens.refreshId(refreshBearer(first)), "profileId");
+
+			final MvcResult result = refresh(refreshBearer(first))
+					.andExpect(status().isUnauthorized())
+					.andReturn();
+
+			assertSingleProperty(result, "refreshToken", "refresh token");
+			listSessions(accessBearer(rotated)).andExpect(status().isOk());
 		}
 
 		@Test
@@ -864,7 +989,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = signInWithRefresh();
 			persistVerifyEmailChecker(profileId);
 
-			final MvcResult result = refresh(signedIn.get("refreshToken").asText())
+			final MvcResult result = refresh(refreshBearer(signedIn))
 					.andExpect(status().isForbidden())
 					.andReturn();
 
@@ -878,7 +1003,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = signInWithRefresh();
 			persistSignInChecker(profileId);
 
-			refresh(signedIn.get("refreshToken").asText()).andExpect(status().isOk());
+			refresh(refreshBearer(signedIn)).andExpect(status().isOk());
 		}
 
 		@ParameterizedTest(name = "{0}")
@@ -891,7 +1016,7 @@ class TokenControllerIntegrationTest {
 			mockMvc.perform(post(Routes.TOKEN + "/sessions/refresh")
 					.header("Authorization", authorization)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content(refreshBody(signedIn.get("refreshToken").asText()))
+					.content(refreshBody(refreshBearer(signedIn)))
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isOk());
 		}
@@ -914,7 +1039,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode first = signedIn(false);
 			final JsonNode second = signedIn(false);
 
-			final MvcResult result = listSessions(second.get("token").asText())
+			final MvcResult result = listSessions(accessBearer(second))
 					.andExpect(status().isOk())
 					.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 					.andExpect(header().string("Cache-Control", containsString("no-store")))
@@ -926,9 +1051,9 @@ class TokenControllerIntegrationTest {
 			assertThat(content.size()).isEqualTo(2);
 			assertThat(jsonObjectKeys(content.get(0))).containsExactlyInAnyOrder("id", "current");
 			assertThat(sessionIds(content)).containsExactly(
-					first.get("sessionId").asText(),
-					second.get("sessionId").asText());
-			assertThat(currentSessionIds(content)).containsExactly(second.get("sessionId").asText());
+					sessionIdOf(first),
+					sessionIdOf(second));
+			assertThat(currentSessionIds(content)).containsExactly(sessionIdOf(second));
 		}
 
 		@Test
@@ -936,16 +1061,17 @@ class TokenControllerIntegrationTest {
 		void keepsSessionAfterRotation() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(true);
+			final var sessionId = sessionIdOf(signedIn);
 			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(
-					refresh(signedIn.get("refreshToken").asText()).andExpect(status().isOk()).andReturn()));
+					refresh(refreshBearer(signedIn)).andExpect(status().isOk()).andReturn()));
 
-			final MvcResult result = listSessions(rotated.get("token").asText())
+			final MvcResult result = listSessions(accessBearer(rotated))
 					.andExpect(status().isOk())
 					.andReturn();
 
 			final JsonNode content = objectMapper.readTree(responseBodyUtf8(result)).get("content");
 			assertThat(content.size()).isEqualTo(1);
-			assertThat(currentSessionIds(content)).containsExactly(signedIn.get("sessionId").asText());
+			assertThat(currentSessionIds(content)).containsExactly(sessionId);
 		}
 
 		@Test
@@ -955,7 +1081,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = objectMapper.readTree(responseBodyUtf8(
 					signIn(EMAIL, PASSWORD, false, CHROME_LINUX_UA).andExpect(status().isOk()).andReturn()));
 
-			final MvcResult result = listSessions(signedIn.get("token").asText())
+			final MvcResult result = listSessions(accessBearer(signedIn))
 					.andExpect(status().isOk())
 					.andReturn();
 
@@ -972,7 +1098,7 @@ class TokenControllerIntegrationTest {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(false);
 
-			final MvcResult result = listSessions(signedIn.get("token").asText())
+			final MvcResult result = listSessions(accessBearer(signedIn))
 					.andExpect(status().isOk())
 					.andReturn();
 
@@ -987,12 +1113,12 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = objectMapper.readTree(responseBodyUtf8(
 					signIn(EMAIL, PASSWORD, true, CHROME_LINUX_UA).andExpect(status().isOk()).andReturn()));
 			final JsonNode rotated = objectMapper.readTree(responseBodyUtf8(
-					refresh(signedIn.get("refreshToken").asText(), FIREFOX_WINDOWS_UA)
+					refresh(refreshBearer(signedIn), FIREFOX_WINDOWS_UA)
 							.andExpect(status().isOk())
 							.andReturn()));
 
 			final JsonNode item = objectMapper.readTree(responseBodyUtf8(
-					listSessions(rotated.get("token").asText()).andExpect(status().isOk()).andReturn()))
+					listSessions(accessBearer(rotated)).andExpect(status().isOk()).andReturn()))
 					.get("content")
 					.get(0);
 			assertThat(item.get("client").get("name").asText()).isEqualTo("Firefox");
@@ -1007,7 +1133,7 @@ class TokenControllerIntegrationTest {
 					signIn(EMAIL, PASSWORD, false, POSTMAN_UA).andExpect(status().isOk()).andReturn()));
 
 			final JsonNode item = objectMapper.readTree(responseBodyUtf8(
-					listSessions(signedIn.get("token").asText()).andExpect(status().isOk()).andReturn()))
+					listSessions(accessBearer(signedIn)).andExpect(status().isOk()).andReturn()))
 					.get("content")
 					.get(0);
 			assertThat(item.get("client").get("name").asText()).isEqualTo("Postman Runtime");
@@ -1029,10 +1155,10 @@ class TokenControllerIntegrationTest {
 		void returns401WhenAccessWasSignedOut() throws Exception {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(false);
-			signOut(signedIn.get("token").asText(), signOutBody(null, signedIn.get("sessionId").asText()))
+			signOut(accessBearer(signedIn), signOutBody(null, sessionIdOf(signedIn)))
 					.andExpect(status().isNoContent());
 
-			listSessions(signedIn.get("token").asText()).andExpect(status().isUnauthorized());
+			listSessions(accessBearer(signedIn)).andExpect(status().isUnauthorized());
 		}
 	}
 
@@ -1047,12 +1173,12 @@ class TokenControllerIntegrationTest {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(true);
 
-			signOut(signedIn.get("token").asText(), signOutBody(null, signedIn.get("sessionId").asText()))
+			signOut(accessBearer(signedIn), signOutBody(null, sessionIdOf(signedIn)))
 					.andExpect(status().isNoContent())
 					.andExpect(content().string(""));
 
-			getProfileWith(signedIn.get("token").asText()).andExpect(status().isUnauthorized());
-			refresh(signedIn.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+			getProfileWith(accessBearer(signedIn)).andExpect(status().isUnauthorized());
+			refresh(refreshBearer(signedIn)).andExpect(status().isUnauthorized());
 		}
 
 		@Test
@@ -1062,11 +1188,11 @@ class TokenControllerIntegrationTest {
 			final JsonNode other = signedIn(false);
 			final JsonNode current = signedIn(false);
 
-			signOut(current.get("token").asText(), signOutBody(PASSWORD, other.get("sessionId").asText()))
+			signOut(accessBearer(current), signOutBody(PASSWORD, sessionIdOf(other)))
 					.andExpect(status().isNoContent());
 
-			getProfileWith(other.get("token").asText()).andExpect(status().isUnauthorized());
-			getProfileWith(current.get("token").asText()).andExpect(status().isOk());
+			getProfileWith(accessBearer(other)).andExpect(status().isUnauthorized());
+			getProfileWith(accessBearer(current)).andExpect(status().isOk());
 		}
 
 		@Test
@@ -1075,7 +1201,7 @@ class TokenControllerIntegrationTest {
 			createProfileReadyForSignIn();
 			final JsonNode signedIn = signedIn(false);
 
-			final MvcResult result = signOut(signedIn.get("token").asText(), "{\"ids\": []}")
+			final MvcResult result = signOut(accessBearer(signedIn), "{\"ids\": []}")
 					.andExpect(status().isBadRequest())
 					.andReturn();
 
@@ -1089,7 +1215,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = signedIn(false);
 
 			final MvcResult result = signOut(
-					signedIn.get("token").asText(),
+					accessBearer(signedIn),
 					signOutBody(null, UUID.randomUUID().toString()))
 					.andExpect(status().isBadRequest())
 					.andReturn();
@@ -1105,13 +1231,13 @@ class TokenControllerIntegrationTest {
 			final JsonNode current = signedIn(false);
 
 			final MvcResult result = signOut(
-					current.get("token").asText(),
-					signOutBody("senhaErrada1", other.get("sessionId").asText()))
+					accessBearer(current),
+					signOutBody("senhaErrada1", sessionIdOf(other)))
 					.andExpect(status().isUnauthorized())
 					.andReturn();
 
 			assertSingleProperty(result, "credentials", "valid credentials");
-			getProfileWith(other.get("token").asText()).andExpect(status().isOk());
+			getProfileWith(accessBearer(other)).andExpect(status().isOk());
 		}
 
 		@Test
@@ -1121,12 +1247,12 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = signedIn(false);
 
 			signOut(
-					signedIn.get("token").asText(),
-					signOutBody(PASSWORD, signedIn.get("sessionId").asText(), UUID.randomUUID().toString()))
+					accessBearer(signedIn),
+					signOutBody(PASSWORD, sessionIdOf(signedIn), UUID.randomUUID().toString()))
 					.andExpect(status().isNotFound())
 					.andExpect(content().string(""));
 
-			getProfileWith(signedIn.get("token").asText()).andExpect(status().isOk());
+			getProfileWith(accessBearer(signedIn)).andExpect(status().isOk());
 		}
 
 		@Test
@@ -1136,7 +1262,7 @@ class TokenControllerIntegrationTest {
 			final JsonNode signedIn = signedIn(false);
 			final var foreign = IntegrationAuth.openSession(webApplicationContext, ALICE_ID, false);
 
-			signOut(signedIn.get("token").asText(), signOutBody(PASSWORD, foreign.sessionId().toString()))
+			signOut(accessBearer(signedIn), signOutBody(PASSWORD, foreign.sessionId().toString()))
 					.andExpect(status().isNotFound());
 
 			getProfileWith(foreign.access().value()).andExpect(status().isOk());
@@ -1224,8 +1350,8 @@ class TokenControllerIntegrationTest {
 			}
 
 			final MvcResult result = signOut(
-					current.get("token").asText(),
-					signOutBody(PASSWORD, other.get("sessionId").asText()))
+					accessBearer(current),
+					signOutBody(PASSWORD, sessionIdOf(other)))
 					.andExpect(status().isTooManyRequests())
 					.andReturn();
 
@@ -1237,6 +1363,34 @@ class TokenControllerIntegrationTest {
 	private JsonNode signedIn(final boolean refresh) throws Exception {
 		return objectMapper.readTree(responseBodyUtf8(
 				signIn(EMAIL, PASSWORD, refresh).andExpect(status().isOk()).andReturn()));
+	}
+
+	private static String accessBearer(final JsonNode body) {
+		return body.get("access").get("bearer").asText();
+	}
+
+	private static String refreshBearer(final JsonNode body) {
+		return body.get("refresh").get("bearer").asText();
+	}
+
+	private String sessionIdOf(final JsonNode signedIn) throws Exception {
+		final JsonNode content = objectMapper.readTree(responseBodyUtf8(
+				listSessions(accessBearer(signedIn)).andExpect(status().isOk()).andReturn()))
+				.get("content");
+		return currentSessionIds(content).get(0);
+	}
+
+	private void assertIssuedClaims(final String compact, final UUID profileId, final String type) {
+		final var decoder = NimbusJwtDecoder.withSecretKey(
+				new SecretKeySpec(jwtProperties.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+				.macAlgorithm(MacAlgorithm.HS256)
+				.build();
+		final var jwt = decoder.decode(compact);
+		assertThat(jwt.getSubject()).isEqualTo(profileId.toString());
+		assertThat(jwt.getClaimAsString("type")).isEqualTo(type);
+		assertThat(jwt.getAudience()).containsExactly(jwtProperties.audience());
+		assertThat(jwt.getIssuedAt()).isNotNull();
+		assertThat(jwt.getClaimAsString("token_use")).isNull();
 	}
 
 	private UUID createProfile() throws Exception {

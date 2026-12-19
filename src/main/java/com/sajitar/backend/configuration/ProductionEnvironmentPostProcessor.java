@@ -30,7 +30,7 @@ public class ProductionEnvironmentPostProcessor implements EnvironmentPostProces
 
     private static final Set<String> EXAMPLE_ISSUERS = Set.of("sajitar-backend");
 
-    private static final Set<String> EXAMPLE_AUDIENCES = Set.of("sajitar-app");
+    private static final Set<String> EXAMPLE_AUDIENCES = Set.of("sajitar-frontend");
 
     private static final Set<String> EXAMPLE_DB_USERS = Set.of("postgres", "sajitar_ci");
 

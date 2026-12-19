@@ -424,7 +424,7 @@ class ProductionBootValidationTest {
                 Arguments.of("sajitar.security.jwt.max-sessions-per-profile", "0"),
                 Arguments.of("sajitar.security.jwt.refresh-grace-seconds", "-1"),
                 Arguments.of("sajitar.security.jwt.issuer", "sajitar-backend"),
-                Arguments.of("sajitar.security.jwt.audience", "sajitar-app"),
+                Arguments.of("sajitar.security.jwt.audience", "sajitar-frontend"),
                 Arguments.of("sajitar.security.attempt.credentials-max", "0"),
                 Arguments.of("sajitar.security.attempt.credentials-window-seconds", "-1"),
                 Arguments.of("sajitar.security.attempt.refresh-max", "0"),

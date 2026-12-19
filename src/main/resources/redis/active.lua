@@ -1,9 +1,10 @@
 -- Resolve um token ativo que ainda é o vigente da sua sessão.
 --
--- Registro ausente, tipo trocado ou jti órfão (substituído por uma rotação)
--- devolvem nil: assinatura válida não basta para autenticar.
+-- Registro ausente, tipo trocado, jti órfão (substituído por uma rotação) ou
+-- profileId divergente da sessão devolvem nil: assinatura válida não basta
+-- para autenticar.
 --
--- ARGV: 1 tokenId, 2 use ('access' | 'refresh')
+-- ARGV: 1 tokenId, 2 use ('ACCESS' | 'REFRESH')
 -- Retorno: 'profileId|sessionId|accessId|refreshId' ou nil
 
 local tokenId = ARGV[1]
@@ -19,8 +20,12 @@ if not session[1] then
     return nil
 end
 
+if token[1] ~= session[1] then
+    return nil
+end
+
 local current = session[2]
-if use == 'refresh' then
+if use == 'REFRESH' then
     current = session[3]
 end
 if current ~= tokenId then

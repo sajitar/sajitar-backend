@@ -9,8 +9,8 @@ import lombok.experimental.Accessors;
 @RequiredArgsConstructor
 public enum TokenUse {
 
-    ACCESS("access"),
-    REFRESH("refresh");
+    ACCESS("ACCESS"),
+    REFRESH("REFRESH");
 
     private final String value;
 

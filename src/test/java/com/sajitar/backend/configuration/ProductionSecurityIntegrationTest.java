@@ -201,6 +201,10 @@ class ProductionSecurityIntegrationTest {
 			when(decoder.accessId(anyString())).thenReturn(Optional.empty());
 			when(decoder.accessId("good")).thenReturn(Optional.of(ACCESS_ID));
 			when(decoder.accessId("master")).thenReturn(Optional.of(MASTER_ACCESS_ID));
+			when(decoder.profileId("good")).thenReturn(Optional.of(
+					UUID.fromString("018f5c3a-7b2e-7000-8000-000000000004")));
+			when(decoder.profileId("master")).thenReturn(Optional.of(
+					UUID.fromString("018f5c3a-7b2e-7000-8000-000000000005")));
 			return decoder;
 		}
 

@@ -106,8 +106,8 @@ class RefreshTokenUseCaseTest {
         final var access = TokenUseCaseFixture.access();
         final var refresh = TokenUseCaseFixture.refresh();
         profileFound();
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(refresh);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(refresh);
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Rotated());
 
         final var issued = useCase.execute(new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null));
@@ -131,8 +131,8 @@ class RefreshTokenUseCaseTest {
         final var successorAccess = TokenUseCaseFixture.access();
         final var successorRefresh = TokenUseCaseFixture.refresh();
         profileFound();
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(TokenUseCaseFixture.access());
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(TokenUseCaseFixture.refresh());
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.access());
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.refresh());
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Replayed(
                 session.id(),
                 successorAccess.claims(),
@@ -153,8 +153,8 @@ class RefreshTokenUseCaseTest {
     void rejectsWhenRotationIsInvalid() {
         final var session = activeSession();
         profileFound();
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(TokenUseCaseFixture.access());
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(TokenUseCaseFixture.refresh());
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.access());
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.refresh());
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Invalid());
 
         final var thrown = catchThrowable(() -> useCase.execute(new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
@@ -171,6 +171,7 @@ class RefreshTokenUseCaseTest {
         final var successorAccess = TokenUseCaseFixture.access();
         final var successorRefresh = TokenUseCaseFixture.refresh();
         when(refreshTokens.refreshId(PRESENTED)).thenReturn(presentedId);
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.of(TokenUseCaseFixture.PROFILE_ID));
         when(sessions.findActiveRefresh(presentedId)).thenReturn(Optional.empty());
         when(sessions.replay(presentedId)).thenReturn(new RotationOutcome.Replayed(
                 sessionId,
@@ -194,13 +195,61 @@ class RefreshTokenUseCaseTest {
     @DisplayName("Refresh sem registro vigente nem tombstone na graça é 401")
     void rejectsRefreshWithoutActiveRecord() {
         when(refreshTokens.refreshId(PRESENTED)).thenReturn(presentedId);
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.of(TokenUseCaseFixture.PROFILE_ID));
         when(sessions.findActiveRefresh(presentedId)).thenReturn(Optional.empty());
         when(sessions.replay(presentedId)).thenReturn(new RotationOutcome.Invalid());
 
         final var thrown = catchThrowable(() -> useCase.execute(new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
 
         assertThat(thrown).isInstanceOf(InvalidRefreshTokenException.class);
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
+    }
+
+    @Test
+    @DisplayName("sub vazio no refresh vigente consulta o Redis e recusa sem rotacionar")
+    void rejectsActiveRefreshWhenSubjectIsMissing() {
+        final var session = activeSession();
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.empty());
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
+
+        assertThat(thrown).isInstanceOf(InvalidRefreshTokenException.class);
+        verify(sessions).findActiveRefresh(presentedId);
+        verify(sessions, never()).rotate(any());
+        verify(profiles, never()).findById(session.profileId());
+    }
+
+    @Test
+    @DisplayName("sub diferente no refresh vigente recusa e conserva a sessão")
+    void rejectsActiveRefreshWhenSubjectDiverges() {
+        activeSession();
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.of(UUID.randomUUID()));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
+
+        assertThat(thrown).isInstanceOf(InvalidRefreshTokenException.class);
+        verify(sessions, never()).rotate(any());
+    }
+
+    @Test
+    @DisplayName("sub diferente na graça recusa o retry e não reemite")
+    void rejectsGraceRetryWhenSubjectDiverges() {
+        final var sessionId = UUID.fromString("018f3c2a-7b00-7c3d-9e1a-000000000010");
+        when(refreshTokens.refreshId(PRESENTED)).thenReturn(presentedId);
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.of(UUID.randomUUID()));
+        when(sessions.findActiveRefresh(presentedId)).thenReturn(Optional.empty());
+        when(sessions.replay(presentedId)).thenReturn(new RotationOutcome.Replayed(
+                sessionId,
+                TokenUseCaseFixture.access().claims(),
+                TokenUseCaseFixture.refresh().claims()));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
+
+        assertThat(thrown).isInstanceOf(InvalidRefreshTokenException.class);
+        verify(tokens, never()).reissue(any());
     }
 
     @Test
@@ -234,8 +283,8 @@ class RefreshTokenUseCaseTest {
     void rejectsWhenSessionReachedAbsoluteCeiling() {
         final var session = activeSession();
         profileFound();
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(TokenUseCaseFixture.access());
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt()))
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.access());
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID))
                 .thenReturn(TokenUseCaseFixture.expiredRefresh());
 
         final var thrown = catchThrowable(() -> useCase.execute(new RefreshTokenCommand(PRESENTED, TokenUseCaseFixture.ADDRESS, TokenUseCaseFixture.CLIENT, null)));
@@ -286,8 +335,8 @@ class RefreshTokenUseCaseTest {
         when(checkers.findByProfileIdAndType(TokenUseCaseFixture.PROFILE_ID, Checker.Type.VERIFY_EMAIL))
                 .thenReturn(Optional.empty());
         when(terms.findCurrentId()).thenReturn(Optional.of(current));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(refresh);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(refresh);
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Rotated());
 
         useCase.execute(command("nao-e-uuid"));
@@ -308,8 +357,8 @@ class RefreshTokenUseCaseTest {
         when(checkers.findByProfileIdAndType(TokenUseCaseFixture.PROFILE_ID, Checker.Type.VERIFY_EMAIL))
                 .thenReturn(Optional.empty());
         when(terms.findCurrentId()).thenReturn(Optional.of(current));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(refresh);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(refresh);
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Rotated());
 
         useCase.execute(command(current.toString()));
@@ -336,7 +385,7 @@ class RefreshTokenUseCaseTest {
 
         assertThat(thrown).isInstanceOf(TermRequiredException.class);
         verify(sessions, never()).rotate(any());
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
         verify(profiles, never()).save(any());
     }
 
@@ -383,8 +432,8 @@ class RefreshTokenUseCaseTest {
         final var session = activeSession();
         profileFound();
         when(terms.findCurrentId()).thenReturn(Optional.empty());
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(TokenUseCaseFixture.access());
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(TokenUseCaseFixture.refresh());
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.access());
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.refresh());
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Rotated());
 
         useCase.execute(command("nao-e-uuid"));
@@ -402,8 +451,8 @@ class RefreshTokenUseCaseTest {
         when(profiles.findById(TokenUseCaseFixture.PROFILE_ID)).thenReturn(Optional.of(profile));
         when(checkers.findByProfileIdAndType(TokenUseCaseFixture.PROFILE_ID, Checker.Type.VERIFY_EMAIL))
                 .thenReturn(Optional.empty());
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(TokenUseCaseFixture.access());
-        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt())).thenReturn(TokenUseCaseFixture.refresh());
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.access());
+        when(tokens.issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID)).thenReturn(TokenUseCaseFixture.refresh());
         when(sessions.rotate(any())).thenReturn(new RotationOutcome.Rotated());
 
         useCase.execute(command("nao-e-uuid"));
@@ -419,6 +468,7 @@ class RefreshTokenUseCaseTest {
     private Session activeSession() {
         final var session = Session.open(TokenUseCaseFixture.PROFILE_ID, UUID.randomUUID(), presentedId);
         when(refreshTokens.refreshId(PRESENTED)).thenReturn(presentedId);
+        when(refreshTokens.profileId(PRESENTED)).thenReturn(Optional.of(TokenUseCaseFixture.PROFILE_ID));
         when(sessions.findActiveRefresh(presentedId)).thenReturn(Optional.of(session));
         return session;
     }

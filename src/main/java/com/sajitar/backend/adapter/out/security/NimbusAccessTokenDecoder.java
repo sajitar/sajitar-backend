@@ -23,4 +23,9 @@ class NimbusAccessTokenDecoder extends NimbusTokenDecoder implements AccessToken
         return tokenId(token);
     }
 
+    @Override
+    public Optional<UUID> profileId(final String token) {
+        return tokenProfileId(token);
+    }
+
 }

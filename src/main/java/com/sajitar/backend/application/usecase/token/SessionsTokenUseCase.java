@@ -75,9 +75,9 @@ public class SessionsTokenUseCase {
         }
         final var decision = acceptTerm(profile, command.termId());
         final var now = clock.instant();
-        final var access = tokens.issueAccess(now);
+        final var access = tokens.issueAccess(now, profile.id());
         final var opened = Session.open(profile.id(), access.id(), null);
-        final var refresh = command.refresh() ? tokens.issueRefresh(now, opened.bornAt()) : null;
+        final var refresh = command.refresh() ? tokens.issueRefresh(now, opened.bornAt(), profile.id()) : null;
         final var session = refresh == null ? opened : opened.withRefresh(refresh.id());
         sessions.open(session, access.claims(), refresh == null ? null : refresh.claims(), command.client());
         if (decision.persist()) {

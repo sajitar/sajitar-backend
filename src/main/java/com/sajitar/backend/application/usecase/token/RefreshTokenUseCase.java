@@ -59,21 +59,27 @@ public class RefreshTokenUseCase {
                     throw TooManyAttemptsException.forRefreshToken(retryAfter);
                 });
         final var refreshId = refreshTokens.refreshId(command.refreshToken());
+        final var claimedProfileId = refreshTokens.profileId(command.refreshToken());
         return sessions.findActiveRefresh(refreshId)
-                .map(session -> rotate(refreshId, session, command.client(), command.termId()))
-                .orElseGet(() -> consumed(refreshId));
+                .map(session -> rotate(refreshId, session, claimedProfileId, command.client(), command.termId()))
+                .orElseGet(() -> consumed(refreshId, claimedProfileId));
     }
 
     private IssuedSession rotate(
-            final UUID refreshId, final Session session, final Client client, final String rawTermId) {
+            final UUID refreshId,
+            final Session session,
+            final Optional<UUID> claimedProfileId,
+            final Client client,
+            final String rawTermId) {
+        requireMatchingProfile(claimedProfileId, session.profileId());
         final var profile = profiles.findById(session.profileId()).orElseThrow(InvalidRefreshTokenException::new);
         if (checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL).isPresent()) {
             throw new EmailNotVerifiedException();
         }
         final var decision = acceptTerm(profile, rawTermId);
         final var now = clock.instant();
-        final var access = tokens.issueAccess(now);
-        final var refresh = tokens.issueRefresh(now, session.bornAt());
+        final var access = tokens.issueAccess(now, session.profileId());
+        final var refresh = tokens.issueRefresh(now, session.bornAt(), session.profileId());
         if (refresh.isExpired()) {
             throw new InvalidRefreshTokenException();
         }
@@ -101,9 +107,12 @@ public class RefreshTokenUseCase {
      * Refresh sem registro vigente: dentro da graça reemite o mesmo par sucessor;
      * fora dela o próprio store apaga a sessão e o retry vira 401.
      */
-    private IssuedSession consumed(final UUID refreshId) {
+    private IssuedSession consumed(final UUID refreshId, final Optional<UUID> claimedProfileId) {
         return switch (sessions.replay(refreshId)) {
-            case RotationOutcome.Replayed replayed -> reissue(replayed);
+            case RotationOutcome.Replayed replayed -> {
+                requireMatchingProfile(claimedProfileId, replayed.access().profileId());
+                yield reissue(replayed);
+            }
             default -> throw new InvalidRefreshTokenException();
         };
     }
@@ -113,6 +122,12 @@ public class RefreshTokenUseCase {
                 replayed.sessionId(),
                 tokens.reissue(replayed.access()),
                 tokens.reissue(replayed.refresh()));
+    }
+
+    private static void requireMatchingProfile(final Optional<UUID> claimed, final UUID expected) {
+        if (claimed.isEmpty() || !claimed.get().equals(expected)) {
+            throw new InvalidRefreshTokenException();
+        }
     }
 
 }

@@ -49,7 +49,7 @@ redis.call('HSET', sessionKey, 'profileId', profileId, 'accessId', accessId)
 if ARGV[10] ~= '' or ARGV[11] ~= '' or ARGV[12] ~= '' then
     redis.call('HSET', sessionKey, 'clientName', ARGV[10], 'clientOs', ARGV[11], 'clientDevice', ARGV[12])
 end
-redis.call('HSET', 'token:' .. accessId, 'profileId', profileId, 'use', 'access', 'sessionId', sessionId)
+redis.call('HSET', 'token:' .. accessId, 'profileId', profileId, 'use', 'ACCESS', 'sessionId', sessionId)
 redis.call('PEXPIRE', 'token:' .. accessId, accessTtl)
 redis.call('SADD', tokensKey, accessId)
 
@@ -57,7 +57,7 @@ if refreshId ~= '' then
     redis.call('HSET', sessionKey, 'refreshId', refreshId)
     redis.call('HSET', 'token:' .. accessId, 'linkedId', refreshId)
     redis.call('HSET', 'token:' .. refreshId,
-        'profileId', profileId, 'use', 'refresh', 'sessionId', sessionId, 'linkedId', accessId)
+        'profileId', profileId, 'use', 'REFRESH', 'sessionId', sessionId, 'linkedId', accessId)
     redis.call('PEXPIRE', 'token:' .. refreshId, refreshTtl)
     redis.call('SADD', tokensKey, refreshId)
 end

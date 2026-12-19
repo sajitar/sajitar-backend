@@ -27,7 +27,7 @@ class JwtPropertiesTest {
 
     private static final String ISSUER = "sajitar-backend";
 
-    private static final String AUDIENCE = "sajitar-app";
+    private static final String AUDIENCE = "sajitar-frontend";
 
     @Test
     @DisplayName("Aceita segredo de 32 bytes, janelas crescentes, teto de sessões, graça, issuer e audience")
