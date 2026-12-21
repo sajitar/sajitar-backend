@@ -42,13 +42,37 @@ class ConfirmationCodeLayoutTest {
         assertThat(html).contains("</body>");
         assertThat(html).contains("name=\"color-scheme\" content=\"light\"");
         assertThat(html).contains("name=\"supported-color-schemes\" content=\"light\"");
-        assertThat(html.split("width=\"44\"", -1)).hasSize(7);
+        assertThat(html.split("width=\"14.556962%\"", -1)).hasSize(7);
         assertThat(html.split("border-radius:", -1)).hasSize(8);
+        assertThat(html).doesNotContain("box-sizing");
         assertThat(html).doesNotContain("&nbsp;");
         assertThat(html).doesNotContain("#222226", "#343437", "#525255", "#2e2e32", "#a4a4a5", "Tema claro");
         assertThat(html).doesNotContain("{{");
         assertThat(html).doesNotContain("<strong></strong>");
-        assertThat(mailpitNodes(html)).isEqualTo(47);
+        assertThat(mailpitNodes(html)).isEqualTo(55);
+    }
+
+    @Test
+    @DisplayName("O cartão acompanha a tela até 440 px e as casas até 316 px")
+    void keepsTheCardAndHousesWithinTheScreen() {
+        final var html = ConfirmationCodeLayout.render(
+                "pt",
+                "Title",
+                "preheader",
+                "Heading",
+                "Lead",
+                "123456",
+                "Hint",
+                "Footer");
+
+        assertThat(html).contains("name=\"viewport\" content=\"width=device-width, initial-scale=1\"");
+        assertThat(html).contains("max-width:440px");
+        assertThat(html).contains("max-width:316px");
+        assertThat(html).contains("@media only screen and (max-width:480px)");
+        assertThat(html).doesNotContain("box-sizing");
+        assertThat(html.split("width=\"14.556962%\"", -1)).hasSize(7);
+        assertThat(html.split("width=\"2.531646%\"", -1)).hasSize(6);
+        assertThat(html.split("width=\"100%\"", -1)).hasSize(5);
     }
 
     @Test
@@ -80,7 +104,7 @@ class ConfirmationCodeLayoutTest {
         assertThat(html).contains("<strong>1</strong>");
         assertThat(html).contains("<strong>&lt;</strong>");
         assertThat(html.split("<strong></strong>", -1)).hasSize(5);
-        assertThat(html.split("width=\"44\"", -1)).hasSize(7);
+        assertThat(html.split("width=\"14.556962%\"", -1)).hasSize(7);
         assertThat(html).doesNotContain("&nbsp;");
         assertThat(html).doesNotContain("{{");
     }
