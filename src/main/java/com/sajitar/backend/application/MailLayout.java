@@ -6,61 +6,67 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import lombok.experimental.UtilityClass;
 
 @UtilityClass
 public class MailLayout {
 
-    static final String RESOURCE = "/mail/message.html";
-
     private static final DateTimeFormatter SUBJECT_WHEN = DateTimeFormatter
             .ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'")
             .withZone(ZoneOffset.UTC);
 
-    private static final String TEMPLATE = read(MailLayout.class.getResourceAsStream(RESOURCE));
+    private static final Map<String, String> TEMPLATES = new ConcurrentHashMap<>();
 
     public static String subjectWhen(final Instant instant) {
         return SUBJECT_WHEN.format(instant);
     }
 
-    public static String render(
-            final String lang,
-            final String title,
-            final String preheader,
-            final String heading,
-            final String lead,
-            final String code,
-            final String hint,
-            final String footer) {
-        return TEMPLATE
-                .replace("{{lang}}", escape(lang == null || lang.isBlank() ? "en" : lang))
-                .replace("{{title}}", escape(title))
-                .replace("{{preheader}}", escape(preheader))
-                .replace("{{heading}}", escape(heading))
-                .replace("{{lead}}", escape(lead))
-                .replace("{{code}}", displayCode(code))
-                .replace("{{hint}}", escape(hint))
-                .replace("{{footer}}", escape(footer));
+    public static String render(final String resource, final Map<String, String> markers) {
+        return apply(TEMPLATES.computeIfAbsent(resource, MailLayout::load), markers);
     }
 
-    static String read(final InputStream stream) {
+    static String apply(final String template, final Map<String, String> markers) {
+        final var rendered = new StringBuilder(template.length());
+        var cursor = 0;
+        while (cursor < template.length()) {
+            final var open = template.indexOf("{{", cursor);
+            if (open < 0) {
+                rendered.append(template, cursor, template.length());
+                break;
+            }
+            final var close = template.indexOf("}}", open + 2);
+            if (close < 0) {
+                rendered.append(template, cursor, template.length());
+                break;
+            }
+            rendered.append(template, cursor, open);
+            final var key = template.substring(open + 2, close);
+            if (markers.containsKey(key)) {
+                rendered.append(escape(markers.get(key)));
+            } else {
+                rendered.append(template, open, close + 2);
+            }
+            cursor = close + 2;
+        }
+        return rendered.toString();
+    }
+
+    static String load(final String resource) {
+        return read(resource, MailLayout.class.getResourceAsStream(resource));
+    }
+
+    static String read(final String resource, final InputStream stream) {
         if (stream == null) {
-            throw new IllegalStateException("mail/message.html is missing");
+            throw new IllegalStateException(resource + " is missing");
         }
         try (stream) {
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (final IOException exception) {
-            throw new IllegalStateException("mail/message.html is unreadable", exception);
+            throw new IllegalStateException(resource + " is unreadable", exception);
         }
-    }
-
-    static String displayCode(final String code) {
-        final var digits = escape(code);
-        if (digits.length() == 6) {
-            return digits.substring(0, 3) + "&nbsp;" + digits.substring(3);
-        }
-        return digits;
     }
 
     static String escape(final String value) {

@@ -36,7 +36,7 @@ public class DeleteProfileMail {
                 SUBJECT_KEY,
                 new Object[] { MailLayout.subjectWhen(sentAt) },
                 locale);
-        final var html = MailLayout.render(
+        final var html = ConfirmationCodeLayout.render(
                 locale.getLanguage(),
                 subject,
                 messageSource.getMessage(PREHEADER_KEY, args, locale),

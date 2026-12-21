@@ -143,8 +143,10 @@ class CreateProfileUseCaseTest {
         assertThat(mail.body()).contains("Your verification code is " + checker.code() + ".");
         assertThat(mail.body()).contains("One step to activate your account");
         assertThat(mail.body()).contains("You have 30 minutes from account creation");
-        assertThat(mail.body()).contains(
-                checker.code().substring(0, 3) + "&nbsp;" + checker.code().substring(3));
+        assertThat(mail.body()).doesNotContain("&nbsp;");
+        for (var index = 0; index < checker.code().length(); index++) {
+            assertThat(mail.body()).contains("<strong>" + checker.code().charAt(index) + "</strong>");
+        }
     }
 
     @Test

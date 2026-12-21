@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,57 +16,23 @@ import org.junit.jupiter.api.Test;
 class MailLayoutTest {
 
     @Test
-    @DisplayName("Preenche o HTML do classpath e agrupa o código em dois blocos")
-    void rendersTemplateFromClasspath() {
-        final var html = MailLayout.render(
-                "pt",
-                "Title",
-                "preheader 123456",
-                "Heading",
-                "Lead 123456",
-                "123456",
-                "Hint",
-                "Footer");
+    @DisplayName("Troca marcadores e escapa o texto")
+    void replacesMarkersAndEscapesText() {
+        final var rendered = MailLayout.apply("{{a}} {{b}} {{a}}", Map.of("a", "x < y & \"z\"", "b", "ok$"));
 
-        assertThat(html).contains("<!DOCTYPE html");
-        assertThat(html).contains("lang=\"pt\"");
-        assertThat(html).contains("<title>Title</title>");
-        assertThat(html).contains("preheader 123456");
-        assertThat(html).contains("Heading");
-        assertThat(html).contains("Lead 123456");
-        assertThat(html).contains("123&nbsp;456");
-        assertThat(html).contains("Hint");
-        assertThat(html).contains("Footer");
-        assertThat(html).doesNotContain("{{");
+        assertThat(rendered).isEqualTo("x &lt; y &amp; &quot;z&quot; ok$ x &lt; y &amp; &quot;z&quot;");
     }
 
     @Test
-    @DisplayName("Locale vazio cai no inglês; valores nulos viram texto vazio")
-    void defaultsBlankLangAndNullCopy() {
-        final var html = MailLayout.render(null, null, null, null, null, null, null, null);
+    @DisplayName("Valor nulo vira vazio e marcador desconhecido permanece")
+    void nullValueBecomesEmptyAndUnknownMarkerStays() {
+        final var markers = new HashMap<String, String>();
+        markers.put("a", null);
 
-        assertThat(html).contains("lang=\"en\"");
-        assertThat(html).contains("<title></title>");
-        assertThat(html).doesNotContain("{{");
-        assertThat(MailLayout.render("  ", "t", "p", "h", "l", "123456", "i", "f")).contains("lang=\"en\"");
-    }
-
-    @Test
-    @DisplayName("Escapa HTML na copy e não parte código que não tem 6 dígitos")
-    void escapesCopyAndLeavesIrregularCode() {
-        final var html = MailLayout.render(
-                "en",
-                "Title",
-                "a < b & c > \"d\"",
-                "Heading",
-                "Lead",
-                "12",
-                "Hint",
-                "Footer");
-
-        assertThat(html).contains("a &lt; b &amp; c &gt; &quot;d&quot;");
-        assertThat(html).contains(">12</p>");
-        assertThat(html).doesNotContain("&nbsp;");
+        assertThat(MailLayout.apply("{{a}}-{{z}}", markers)).isEqualTo("-{{z}}");
+        assertThat(MailLayout.apply("sem marcador", Map.of())).isEqualTo("sem marcador");
+        assertThat(MailLayout.apply("sem marcador {{", Map.of())).isEqualTo("sem marcador {{");
+        assertThat(MailLayout.apply("", Map.of())).isEmpty();
     }
 
     @Test
@@ -75,9 +43,9 @@ class MailLayoutTest {
     }
 
     @Test
-    @DisplayName("Arquivo ausente lança IllegalStateException")
+    @DisplayName("Recurso ausente lança IllegalStateException")
     void missingTemplateThrows() {
-        final var thrown = catchThrowable(() -> MailLayout.read(null));
+        final var thrown = catchThrowable(() -> MailLayout.render("/mail/absent.html", Map.of()));
 
         assertThat(thrown).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("missing");
@@ -93,7 +61,7 @@ class MailLayoutTest {
             }
         };
 
-        final var thrown = catchThrowable(() -> MailLayout.read(stream));
+        final var thrown = catchThrowable(() -> MailLayout.read("/mail/confirmation-code.html", stream));
 
         assertThat(thrown).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("unreadable")

@@ -36,7 +36,14 @@ class ChangePasswordMailTest {
         assertThat(message.subject()).doesNotContain("123456");
         assertThat(message.body()).contains("<!DOCTYPE html");
         assertThat(message.body()).contains("<title>Your Sajitar code · 2026-09-20 21:28:03 UTC</title>");
-        assertThat(message.body()).contains("123&nbsp;456");
+        assertThat(message.body()).contains(
+                "<strong>1</strong>",
+                "<strong>2</strong>",
+                "<strong>3</strong>",
+                "<strong>4</strong>",
+                "<strong>5</strong>",
+                "<strong>6</strong>");
+        assertThat(message.body()).doesNotContain("123&nbsp;456");
         assertThat(message.body()).contains("Your password reset code is 123456.");
         assertThat(message.body()).contains(
                 "You have 30 minutes from the first request; after that the code expires and you must start again.");
