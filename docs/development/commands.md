@@ -296,8 +296,20 @@ O `Mailer` muda com o perfil Spring.
 | `LOCAL-TEST`, `CI` e `DOCKER-TEST` | `RecordingMailer` | Memória da JVM de teste |
 | `PRODUCTION` | `SmtpMailer` | SMTP com STARTTLS. O host vem de `SAJITAR_MAIL_HOST`. |
 
-O layout é `mail/message.html`.
-Estas rotas enviam código por e-mail.
+O arquivo `mail/confirmation-code.html` é o layout do código de confirmação.
+`MailLayout` só troca os marcadores desse arquivo.
+O meta `color-scheme` declara só `light`.
+O fundo da área é `#fafafb`.
+O cartão é branco.
+O texto principal é `#333338` em Cantarell.
+
+O texto secundário é `#737376`.
+O código de seis caracteres ocupa seis casas.
+Cada casa mostra um caractere em `strong`.
+A fonte da casa é `'Adwaita Mono'`.
+Uma casa sem caractere fica vazia.
+
+Estas rotas enviam o código de confirmação.
 
 - `POST /profiles`
 - `POST /tokens/sessions/email/verification`

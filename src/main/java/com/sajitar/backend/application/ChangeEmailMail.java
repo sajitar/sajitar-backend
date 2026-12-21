@@ -47,7 +47,7 @@ public class ChangeEmailMail {
                 prefix + ".subject",
                 new Object[] { MailLayout.subjectWhen(sentAt) },
                 locale);
-        final var html = MailLayout.render(
+        final var html = ConfirmationCodeLayout.render(
                 locale.getLanguage(),
                 subject,
                 messageSource.getMessage(prefix + ".preheader", args, locale),
