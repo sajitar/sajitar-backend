@@ -2,10 +2,11 @@
 
 A API abre, lista, renova e encerra sessões de login.
 O JWT é HS256.
-O payload identifica o token.
-O payload traz `jti`, `iss`, `aud`, `exp` e `token_use`.
-O payload não traz `sub`.
-O `profileId` fica só no registro do Redis.
+O payload identifica o token e o perfil.
+O payload traz `jti`, `iss`, `aud`, `iat`, `exp`, `sub` e `type`.
+A claim `sub` traz o `profileId`.
+A claim `type` vale `ACCESS` no access e `REFRESH` no refresh.
+A claim `aud` vale `sajitar-frontend` nos perfis que não são `PRODUCTION`.
 
 Toda resposta inclui `Cache-Control` com `no-store`.
 
@@ -15,10 +16,15 @@ A query `lang` segue a regra de [`/notes`](notes.md).
 
 ## Access válido
 
-O access vale com as duas condições abaixo.
+O access vale com as três condições abaixo.
 
-1. Assinatura, `iss`, `aud`, `exp` e `token_use=access` conferem.
+1. Assinatura, `iss`, `aud`, `exp` e `type=ACCESS` conferem.
 2. O `jti` é o access vigente da sessão no Redis.
+3. O `sub` iguala o `profileId` da sessão.
+
+O `sub` ausente ou diferente deixa o access sem autenticação.
+A rota protegida responde 401 `{token}`.
+O Redis fora do ar responde 503 antes dessa comparação.
 
 A rotação invalida o access na hora.
 A perda do registro no Redis invalida o access na hora.
@@ -43,10 +49,10 @@ Um header `Authorization` inválido mantém o mesmo resultado.
 ### POST `/tokens/sessions`
 
 O corpo traz e-mail e senha.
-`"refresh": true` também emite `refreshToken`, `refreshId` e `refreshExpiresIn`.
-Sem refresh, o JSON omite esses três campos.
-O access devolve `token`, `type`, `expiresIn`, `id` e `sessionId`.
-`type` vale `Bearer`.
+O 200 traz só `access.bearer`.
+`"refresh": true` também devolve `refresh.bearer`.
+Sem refresh, o JSON omite `refresh`.
+O compacto JWT ocupa `bearer`.
 
 Cada `sessions` cria uma sessão.
 O `sessionId` é um UUIDv7.
@@ -138,12 +144,20 @@ O corpo traz `refreshToken`.
 O corpo pode trazer `termId` como texto.
 Não envie o refresh em `Authorization`.
 A rota troca o refresh vigente por um par novo.
+O 200 traz `access.bearer` e `refresh.bearer`.
 O access ligado ao refresh apresentado deixa de valer.
 O `sessionId` permanece.
 O refresh grava o `client` do User-Agent dessa requisição.
 
+O `sub` do refresh precisa igualar o `profileId` da sessão.
+O `sub` ausente ou diferente responde 401 `{refreshToken}`.
+A sessão permanece.
+
 Um retry do mesmo refresh dentro de `refresh-grace-seconds` devolve o mesmo par sucessor.
 Esse retry não lê `termId`.
+O tombstone guarda o `profileId` do par sucessor.
+Tombstone sem `profileId` ou com UUID diferente responde 401 `{refreshToken}`.
+A sessão permanece.
 Fora dessa janela, o reuso apaga a sessão.
 O reuso fora da janela responde 401 `{refreshToken}`.
 `refresh-grace-seconds` com 0 desliga a janela.
@@ -208,7 +222,8 @@ O 404 não distingue os três casos.
 | 400 | Corpo mal formado, `refreshToken` em branco ou `code` mal formado |
 | 401 `{credentials}` | E-mail ou senha inválidos no `sessions`, na verificação e na autenticação |
 | 401 `{code}` | Código divergente, ausente ou vencido |
-| 401 `{refreshToken}` | Refresh inválido, órfão, expirado ou reutilizado fora da graça |
+| 401 `{refreshToken}` | Refresh inválido, órfão, expirado, reutilizado fora da graça ou com `sub` divergente |
+| 401 `{token}` | Access com `sub` ausente ou diferente do `profileId` da sessão |
 | 403 `{email}` | `VERIFY_EMAIL` com `code` ausente no `sessions`, ou ainda presente no refresh |
 | 403 `{email}` | Segundo fator com `code` ausente no `sessions` |
 | 429 | Limite de tentativas. A resposta traz `Retry-After` |
@@ -236,7 +251,7 @@ A subida exige `session-max-seconds` maior que `refresh-expiration-seconds`.
 `expiration-seconds` tem de ser maior que 0.
 O segredo tem no mínimo 32 bytes.
 
-Os valores abaixo valem em todos os perfis Spring.
+Os valores abaixo valem nos perfis Spring que não são `PRODUCTION`.
 
 | Propriedade | Papel | Valor |
 | --- | --- | --- |
@@ -246,7 +261,7 @@ Os valores abaixo valem em todos os perfis Spring.
 | `max-sessions-per-profile` | Sessões ativas por perfil | 10 |
 | `refresh-grace-seconds` | Janela de retry do refresh consumido | 15 |
 | `issuer` | Claim `iss` | `sajitar-backend` |
-| `audience` | Claim `aud` | `sajitar-app` |
+| `audience` | Claim `aud` | `sajitar-frontend` |
 
 ## Propriedades `sajitar.security.attempt`
 

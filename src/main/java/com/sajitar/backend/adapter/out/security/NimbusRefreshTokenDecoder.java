@@ -1,5 +1,6 @@
 package com.sajitar.backend.adapter.out.security;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import javax.crypto.SecretKey;
@@ -21,6 +22,11 @@ class NimbusRefreshTokenDecoder extends NimbusTokenDecoder implements RefreshTok
     @Override
     public UUID refreshId(final String token) {
         return tokenId(token).orElseThrow(InvalidRefreshTokenException::new);
+    }
+
+    @Override
+    public Optional<UUID> profileId(final String token) {
+        return tokenProfileId(token);
     }
 
 }

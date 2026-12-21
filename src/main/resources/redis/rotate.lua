@@ -7,11 +7,12 @@
 --
 -- ARGV: 1 presentedRefreshId, 2 nowMs, 3 graceMs,
 --       4 sessionId (ausente quando não há par candidato),
---       5 accessId, 6 accessIat, 7 accessExp, 8 accessTtlMs,
---       9 refreshId, 10 refreshIat, 11 refreshExp, 12 refreshTtlMs,
---       13 sessionTtlMs, 14 tombTtlMs,
---       15 clientName, 16 clientOs, 17 clientDevice (vazios apagam o client)
--- Retorno: 'rotated' | 'replayed|sessionId|accessId|iat|exp|refreshId|iat|exp' | 'invalid'
+--       5 profileId candidato,
+--       6 accessId, 7 accessIat, 8 accessExp, 9 accessTtlMs,
+--       10 refreshId, 11 refreshIat, 12 refreshExp, 13 refreshTtlMs,
+--       14 sessionTtlMs, 15 tombTtlMs,
+--       16 clientName, 17 clientOs, 18 clientDevice (vazios apagam o client)
+-- Retorno: 'rotated' | 'replayed|sessionId|profileId|accessId|iat|exp|refreshId|iat|exp' | 'invalid'
 
 local presented = ARGV[1]
 local now = tonumber(ARGV[2])
@@ -34,10 +35,19 @@ local function wipe(id)
 end
 
 local tomb = redis.call('HMGET', tombKey,
-    'sessionId', 'rotatedAt', 'accessId', 'accessIat', 'accessExp', 'refreshId', 'refreshIat', 'refreshExp')
+    'sessionId', 'rotatedAt', 'accessId', 'accessIat', 'accessExp', 'refreshId', 'refreshIat', 'refreshExp', 'profileId')
 if tomb[1] then
     if now - tonumber(tomb[2]) < grace then
-        return table.concat({ 'replayed', tomb[1], tomb[3], tomb[4], tomb[5], tomb[6], tomb[7], tomb[8] }, '|')
+        if not tomb[9] then
+            return 'invalid'
+        end
+        local sessionProfile = redis.call('HGET', 'session:' .. tomb[1], 'profileId')
+        if sessionProfile ~= tomb[9] then
+            return 'invalid'
+        end
+        return table.concat({
+            'replayed', tomb[1], tomb[9], tomb[3], tomb[4], tomb[5], tomb[6], tomb[7], tomb[8]
+        }, '|')
     end
     wipe(tomb[1])
     return 'invalid'
@@ -54,14 +64,19 @@ if not session[1] or session[3] ~= presented then
     return 'invalid'
 end
 
+local presentedProfile = redis.call('HGET', 'token:' .. presented, 'profileId')
+if presentedProfile ~= session[1] or ARGV[5] ~= session[1] then
+    return 'invalid'
+end
+
 local profileId = session[1]
 local previousAccessId = session[2]
-local accessId = ARGV[5]
-local refreshId = ARGV[9]
-local accessTtl = tonumber(ARGV[8])
-local refreshTtl = tonumber(ARGV[12])
-local sessionTtl = tonumber(ARGV[13])
-local tombTtl = tonumber(ARGV[14])
+local accessId = ARGV[6]
+local refreshId = ARGV[10]
+local accessTtl = tonumber(ARGV[9])
+local refreshTtl = tonumber(ARGV[13])
+local sessionTtl = tonumber(ARGV[14])
+local tombTtl = tonumber(ARGV[15])
 local tokensKey = sessionKey .. ':tokens'
 local tombsKey = sessionKey .. ':tombs'
 
@@ -69,25 +84,25 @@ redis.call('DEL', 'token:' .. previousAccessId, 'token:' .. presented)
 redis.call('SREM', tokensKey, previousAccessId, presented)
 
 redis.call('HSET', tombKey,
-    'sessionId', sessionId, 'rotatedAt', now,
-    'accessId', accessId, 'accessIat', ARGV[6], 'accessExp', ARGV[7],
-    'refreshId', refreshId, 'refreshIat', ARGV[10], 'refreshExp', ARGV[11])
+    'sessionId', sessionId, 'rotatedAt', now, 'profileId', profileId,
+    'accessId', accessId, 'accessIat', ARGV[7], 'accessExp', ARGV[8],
+    'refreshId', refreshId, 'refreshIat', ARGV[11], 'refreshExp', ARGV[12])
 redis.call('PEXPIRE', tombKey, tombTtl)
 redis.call('SADD', tombsKey, presented)
 redis.call('PEXPIRE', tombsKey, tombTtl)
 
 redis.call('HSET', 'token:' .. accessId,
-    'profileId', profileId, 'use', 'access', 'sessionId', sessionId, 'linkedId', refreshId)
+    'profileId', profileId, 'use', 'ACCESS', 'sessionId', sessionId, 'linkedId', refreshId)
 redis.call('PEXPIRE', 'token:' .. accessId, accessTtl)
 redis.call('HSET', 'token:' .. refreshId,
-    'profileId', profileId, 'use', 'refresh', 'sessionId', sessionId, 'linkedId', accessId)
+    'profileId', profileId, 'use', 'REFRESH', 'sessionId', sessionId, 'linkedId', accessId)
 redis.call('PEXPIRE', 'token:' .. refreshId, refreshTtl)
 redis.call('SADD', tokensKey, accessId, refreshId)
 redis.call('PEXPIRE', tokensKey, sessionTtl)
 
 redis.call('HSET', sessionKey, 'accessId', accessId, 'refreshId', refreshId)
-if ARGV[15] ~= '' or ARGV[16] ~= '' or ARGV[17] ~= '' then
-    redis.call('HSET', sessionKey, 'clientName', ARGV[15], 'clientOs', ARGV[16], 'clientDevice', ARGV[17])
+if ARGV[16] ~= '' or ARGV[17] ~= '' or ARGV[18] ~= '' then
+    redis.call('HSET', sessionKey, 'clientName', ARGV[16], 'clientOs', ARGV[17], 'clientDevice', ARGV[18])
 else
     redis.call('HDEL', sessionKey, 'clientName', 'clientOs', 'clientDevice')
 end

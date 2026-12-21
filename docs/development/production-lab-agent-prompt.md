@@ -25,7 +25,7 @@ Responda em português.
 - spring.jpa.hibernate.ddl-auto e sajitar.schema.ddl-auto são validate. O jar não executa sajitar.schema.before nem sajitar.schema.after.
 - JDBC exige sslmode=verify-full e sslrootcert apontando para a CA do Postgres.
 - Redis exige TLS (spring.data.redis.ssl.enabled=true no YAML). No lab use bundle PEM: SPRING_SSL_BUNDLE_PEM_SAJITAR_TRUSTSTORE_CERTIFICATE=file:${PWD}/docker/production/certs/ca.crt e SPRING_DATA_REDIS_SSL_BUNDLE=sajitar.
-- Credenciais de dev são rejeitadas: usuário/senha postgres, 123456, sajitar/sajitar_dev, segredo JWT 01234567890123456789012345678901, issuer sajitar-backend, audience sajitar-app.
+- Credenciais de dev são rejeitadas: usuário/senha postgres, 123456, sajitar/sajitar_dev, segredo JWT 01234567890123456789012345678901, issuer sajitar-backend, audience sajitar-frontend.
 - SAJITAR_MAIL_HOST não pode ser localhost, 127.0.0.1 nem 10.0.0.35. No host use smtp.sajitar.local (SAN do certificado SMTP).
 - SmtpMailer ignora SPRING_MAIL_PROPERTIES_*; o JVM precisa confiar na CA do Mailpit via truststore (ver produção.env).
 - OpenAPI/Swagger ficam desligados; Actuator expõe só health.

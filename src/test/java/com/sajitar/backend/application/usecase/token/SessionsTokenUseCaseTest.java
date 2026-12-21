@@ -104,7 +104,7 @@ class SessionsTokenUseCaseTest {
         final var profile = TokenUseCaseFixture.persistedProfile();
         final var access = TokenUseCaseFixture.access();
         credentialsAccepted(profile);
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         final var issued = useCase.execute(command);
 
@@ -116,7 +116,7 @@ class SessionsTokenUseCaseTest {
         assertThat(session.accessId()).isEqualTo(access.id());
         assertThat(session.refreshId()).isNull();
         verify(sessions).open(session, access.claims(), null, TokenUseCaseFixture.CLIENT);
-        verify(tokens, never()).issueRefresh(any(), any());
+        verify(tokens, never()).issueRefresh(any(), any(), any());
     }
 
     @Test
@@ -127,8 +127,8 @@ class SessionsTokenUseCaseTest {
         final var access = TokenUseCaseFixture.access();
         final var refresh = TokenUseCaseFixture.refresh();
         credentialsAccepted(profile);
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
-        when(tokens.issueRefresh(eq(TokenUseCaseFixture.NOW), any())).thenReturn(refresh);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
+        when(tokens.issueRefresh(eq(TokenUseCaseFixture.NOW), any(), eq(TokenUseCaseFixture.PROFILE_ID))).thenReturn(refresh);
 
         final var issued = useCase.execute(command);
 
@@ -137,7 +137,7 @@ class SessionsTokenUseCaseTest {
         final var session = capturedSession();
         assertThat(session.refreshId()).isEqualTo(refresh.id());
         verify(sessions).open(session, access.claims(), refresh.claims(), TokenUseCaseFixture.CLIENT);
-        verify(tokens).issueRefresh(TokenUseCaseFixture.NOW, session.bornAt());
+        verify(tokens).issueRefresh(TokenUseCaseFixture.NOW, session.bornAt(), TokenUseCaseFixture.PROFILE_ID);
     }
 
     @Test
@@ -156,7 +156,7 @@ class SessionsTokenUseCaseTest {
         assertThat(((EmailNotVerifiedException) thrown).content().get("email"))
                 .containsExactly(EmailNotVerifiedException.MESSAGE_KEY);
         verify(sessions, never()).open(any(), any(), any(), any());
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
         verify(checkers, never()).deleteById(any());
     }
 
@@ -225,7 +225,7 @@ class SessionsTokenUseCaseTest {
         when(profiles.findByEmail(command.email())).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.of(checker));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         final var issued = useCase.execute(command);
 
@@ -241,7 +241,7 @@ class SessionsTokenUseCaseTest {
         final var profile = TokenUseCaseFixture.persistedProfile();
         final var access = TokenUseCaseFixture.access();
         credentialsAccepted(profile);
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         final var issued = useCase.execute(command);
 
@@ -335,7 +335,7 @@ class SessionsTokenUseCaseTest {
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(profiles, never()).findByEmail(any());
         verify(attempts, never()).register(any(), any());
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
         verify(sessions, never()).open(any(), any(), any(), any());
     }
 
@@ -369,7 +369,7 @@ class SessionsTokenUseCaseTest {
         assertThat(((TwoFactorRequiredException) thrown).content().get("email"))
                 .containsExactly(TwoFactorRequiredException.MESSAGE_KEY);
         verify(sessions, never()).open(any(), any(), any(), any());
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
     }
 
     @Test
@@ -451,7 +451,7 @@ class SessionsTokenUseCaseTest {
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.empty());
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.SESSIONS)).thenReturn(Optional.of(checker));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         final var issued = useCase.execute(command);
 
@@ -491,7 +491,7 @@ class SessionsTokenUseCaseTest {
         when(profiles.findByEmail(command.email())).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(command.password(), profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.of(checker));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         final var issued = useCase.execute(command);
 
@@ -509,7 +509,7 @@ class SessionsTokenUseCaseTest {
         final var access = TokenUseCaseFixture.access();
         credentialsAccepted(profile);
         when(terms.findCurrentId()).thenReturn(Optional.empty());
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         useCase.execute(command);
 
@@ -528,7 +528,7 @@ class SessionsTokenUseCaseTest {
         final var access = TokenUseCaseFixture.access();
         credentialsAccepted(profile);
         when(terms.findCurrentId()).thenReturn(Optional.of(current));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         useCase.execute(command(false, "nao-e-uuid"));
 
@@ -544,7 +544,7 @@ class SessionsTokenUseCaseTest {
         final var access = TokenUseCaseFixture.access();
         credentialsAccepted(profile);
         when(terms.findCurrentId()).thenReturn(Optional.of(current));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         useCase.execute(command(false, current.toString()));
 
@@ -583,7 +583,7 @@ class SessionsTokenUseCaseTest {
         assertThat(thrown).isInstanceOf(TermRequiredException.class);
         verify(sessions, never()).open(any(), any(), any(), any());
         verify(profiles, never()).save(any());
-        verify(tokens, never()).issueAccess(any());
+        verify(tokens, never()).issueAccess(any(), any());
     }
 
     @Test
@@ -631,7 +631,7 @@ class SessionsTokenUseCaseTest {
         when(profiles.findByEmail(TokenUseCaseFixture.EMAIL)).thenReturn(Optional.of(profile));
         when(passwordHasher.matches(TokenUseCaseFixture.PASSWORD, profile.password())).thenReturn(true);
         when(checkers.findByProfileIdAndType(profile.id(), Checker.Type.VERIFY_EMAIL)).thenReturn(Optional.of(checker));
-        when(tokens.issueAccess(TokenUseCaseFixture.NOW)).thenReturn(access);
+        when(tokens.issueAccess(TokenUseCaseFixture.NOW, TokenUseCaseFixture.PROFILE_ID)).thenReturn(access);
 
         useCase.execute(command(TokenUseCaseFixture.EMAIL, TokenUseCaseFixture.PASSWORD, false, checker.code(), "nao-e-uuid"));
 

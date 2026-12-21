@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "401",
-                description = "Refresh inválido, já consumido fora da graça, órfão, expirado, de perfil inexistente ou termId diferente do vigente",
+                description = "Refresh inválido, já consumido fora da graça, órfão, expirado, de perfil inexistente, com sub divergente do profileId da sessão ou do tombstone, ou termId diferente do vigente",
                 content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(
                 responseCode = "403",

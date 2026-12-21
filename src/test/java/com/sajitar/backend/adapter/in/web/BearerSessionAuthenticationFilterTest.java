@@ -54,6 +54,7 @@ class BearerSessionAuthenticationFilterTest {
         final var session = Session.open(PROFILE_ID, ACCESS_ID, null);
         when(accessTokens.accessId("eyJ.access")).thenReturn(Optional.of(ACCESS_ID));
         when(sessions.findActiveAccess(ACCESS_ID)).thenReturn(Optional.of(session));
+        when(accessTokens.profileId("eyJ.access")).thenReturn(Optional.of(PROFILE_ID));
 
         filter().doFilter(request("Bearer eyJ.access"), response, chain);
 
@@ -119,6 +120,36 @@ class BearerSessionAuthenticationFilterTest {
         assertThat(response.getStatus()).isEqualTo(503);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         assertThat(chain.getRequest()).isNull();
+        verify(accessTokens, never()).profileId(any());
+    }
+
+    @Test
+    @DisplayName("sub vazio consulta o Redis e deixa o access sem autenticação")
+    void skipsWhenSubjectIsMissing() throws Exception {
+        final var session = Session.open(PROFILE_ID, ACCESS_ID, null);
+        when(accessTokens.accessId("eyJ.access")).thenReturn(Optional.of(ACCESS_ID));
+        when(sessions.findActiveAccess(ACCESS_ID)).thenReturn(Optional.of(session));
+        when(accessTokens.profileId("eyJ.access")).thenReturn(Optional.empty());
+
+        filter().doFilter(request("Bearer eyJ.access"), response, chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(sessions).findActiveAccess(ACCESS_ID);
+        assertThat(chain.getRequest()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("sub diferente do profileId da sessão deixa o access sem autenticação")
+    void skipsWhenSubjectDiverges() throws Exception {
+        final var session = Session.open(PROFILE_ID, ACCESS_ID, null);
+        when(accessTokens.accessId("eyJ.access")).thenReturn(Optional.of(ACCESS_ID));
+        when(sessions.findActiveAccess(ACCESS_ID)).thenReturn(Optional.of(session));
+        when(accessTokens.profileId("eyJ.access")).thenReturn(Optional.of(UUID.randomUUID()));
+
+        filter().doFilter(request("Bearer eyJ.access"), response, chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(chain.getRequest()).isNotNull();
     }
 
     private BearerSessionAuthenticationFilter filter() {

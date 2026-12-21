@@ -94,48 +94,43 @@ class TokenContractTest {
     }
 
     @Test
-    @DisplayName("Sessão com par expõe os dois tokens, seus jti e o id da sessão")
+    @DisplayName("Sessão com par expõe só os compactos em access.bearer e refresh.bearer")
     void responseCarriesPair() {
         final var access = token(TokenUse.ACCESS, "eyJ.access", 3600L);
         final var refresh = token(TokenUse.REFRESH, "eyJ.refresh", 604800L);
 
         final var response = TokenResponse.from(new IssuedSession(SESSION_ID, access, refresh));
 
-        assertThat(response.token()).isEqualTo("eyJ.access");
-        assertThat(response.type()).isEqualTo("Bearer");
-        assertThat(response.expiresIn()).isEqualTo(3600L);
-        assertThat(response.id()).isEqualTo(access.id());
-        assertThat(response.sessionId()).isEqualTo(SESSION_ID);
-        assertThat(response.refreshToken()).isEqualTo("eyJ.refresh");
-        assertThat(response.refreshId()).isEqualTo(refresh.id());
-        assertThat(response.refreshExpiresIn()).isEqualTo(604800L);
+        assertThat(response.access().bearer()).isEqualTo("eyJ.access");
+        assertThat(response.refresh().bearer()).isEqualTo("eyJ.refresh");
     }
 
     @Test
-    @DisplayName("Sessão só com access deixa os campos de refresh nulos")
+    @DisplayName("Sessão só com access deixa o refresh nulo")
     void responseCarriesAccessOnly() {
         final var access = token(TokenUse.ACCESS, "eyJ.access", 3600L);
 
         final var response = TokenResponse.from(new IssuedSession(SESSION_ID, access, null));
 
-        assertThat(response.refreshToken()).isNull();
-        assertThat(response.refreshId()).isNull();
-        assertThat(response.refreshExpiresIn()).isNull();
+        assertThat(response.access().bearer()).isEqualTo("eyJ.access");
+        assertThat(response.refresh()).isNull();
     }
 
     @Test
-    @DisplayName("JSON da sessão só com access omite os campos de refresh em vez de mandar null")
+    @DisplayName("JSON da sessão só com access omite refresh em vez de mandar null")
     void serializesAccessOnlyWithoutRefreshFields() {
         final var response = TokenResponse.from(
                 new IssuedSession(SESSION_ID, token(TokenUse.ACCESS, "eyJ.access", 3600L), null));
 
         final var json = mapper.readTree(mapper.writeValueAsString(response));
 
-        assertThat(json.propertyNames()).containsExactlyInAnyOrder("token", "type", "expiresIn", "id", "sessionId");
+        assertThat(json.propertyNames()).containsExactly("access");
+        assertThat(json.get("access").propertyNames()).containsExactly("bearer");
+        assertThat(json.get("access").get("bearer").asString()).isEqualTo("eyJ.access");
     }
 
     @Test
-    @DisplayName("JSON da sessão com par traz todos os campos")
+    @DisplayName("JSON da sessão com par traz só access.bearer e refresh.bearer")
     void serializesPairWithRefreshFields() {
         final var response = TokenResponse.from(new IssuedSession(
                 SESSION_ID,
@@ -144,8 +139,10 @@ class TokenContractTest {
 
         final var json = mapper.readTree(mapper.writeValueAsString(response));
 
-        assertThat(json.propertyNames()).containsExactlyInAnyOrder(
-                "token", "type", "expiresIn", "id", "sessionId", "refreshToken", "refreshId", "refreshExpiresIn");
+        assertThat(json.propertyNames()).containsExactlyInAnyOrder("access", "refresh");
+        assertThat(json.get("access").propertyNames()).containsExactly("bearer");
+        assertThat(json.get("refresh").propertyNames()).containsExactly("bearer");
+        assertThat(json.get("refresh").get("bearer").asString()).isEqualTo("eyJ.refresh");
     }
 
     @Test
@@ -238,7 +235,11 @@ class TokenContractTest {
 
     private static IssuedToken token(final TokenUse use, final String value, final long expiresInSeconds) {
         return new IssuedToken(
-                TokenClaims.create(use, NOW, NOW.plusSeconds(expiresInSeconds)),
+                TokenClaims.create(
+                        use,
+                        NOW,
+                        NOW.plusSeconds(expiresInSeconds),
+                        UUID.fromString("550e8400-e29b-41d4-a716-446655440000")),
                 value,
                 expiresInSeconds);
     }

@@ -40,7 +40,11 @@ class IssuedSessionTest {
 
     private static IssuedToken token(final TokenUse use, final long expiresInSeconds) {
         return new IssuedToken(
-                TokenClaims.create(use, NOW, NOW.plusSeconds(expiresInSeconds)),
+                TokenClaims.create(
+                        use,
+                        NOW,
+                        NOW.plusSeconds(expiresInSeconds),
+                        UUID.fromString("550e8400-e29b-41d4-a716-446655440000")),
                 "eyJhbGciOiJIUzI1NiJ9." + use.value(),
                 expiresInSeconds);
     }

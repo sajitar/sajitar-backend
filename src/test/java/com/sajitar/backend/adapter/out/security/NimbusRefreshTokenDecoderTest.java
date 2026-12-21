@@ -33,6 +33,41 @@ class NimbusRefreshTokenDecoderTest {
                 JwtPropertiesFixture.ISSUER, List.of(JwtPropertiesFixture.AUDIENCE), NOW, NOW.plusSeconds(604800));
 
         assertThat(decoder.refreshId(token)).isEqualTo(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).contains(UUID.fromString(JwtTestTokens.PROFILE_ID));
+    }
+
+    @Test
+    @DisplayName("sub ausente ainda devolve o jti e deixa o profileId vazio")
+    void acceptsRefreshWithoutSubject() {
+        final var token = JwtTestTokens.token(
+                JwtTestTokens.KEY,
+                JTI,
+                TokenUse.REFRESH.value(),
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(604800),
+                null);
+
+        assertThat(decoder.refreshId(token)).isEqualTo(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("sub malformado ainda devolve o jti e deixa o profileId vazio")
+    void acceptsRefreshWithMalformedSubject() {
+        final var token = JwtTestTokens.token(
+                JwtTestTokens.KEY,
+                JTI,
+                TokenUse.REFRESH.value(),
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(604800),
+                "nao-e-uuid");
+
+        assertThat(decoder.refreshId(token)).isEqualTo(UUID.fromString(JTI));
+        assertThat(decoder.profileId(token)).isEmpty();
     }
 
     @Test
@@ -43,6 +78,23 @@ class NimbusRefreshTokenDecoderTest {
 
         assertThat(catchThrowable(() -> decoder.refreshId(token)))
                 .isInstanceOf(InvalidRefreshTokenException.class);
+        assertThat(decoder.profileId(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("JWT antigo com token_use é refresh inválido")
+    void rejectsLegacyTokenUse() {
+        final var token = JwtTestTokens.tokenWithLegacyUse(
+                JwtTestTokens.KEY,
+                JTI,
+                "refresh",
+                JwtPropertiesFixture.ISSUER,
+                List.of(JwtPropertiesFixture.AUDIENCE),
+                NOW,
+                NOW.plusSeconds(604800));
+
+        assertThat(catchThrowable(() -> decoder.refreshId(token)))
+                .isInstanceOf(InvalidRefreshTokenException.class);
     }
 
     @Test
@@ -50,6 +102,7 @@ class NimbusRefreshTokenDecoderTest {
     void rejectsMalformedToken() {
         assertThat(catchThrowable(() -> decoder.refreshId("nao-e-um-jwt")))
                 .isInstanceOf(InvalidRefreshTokenException.class);
+        assertThat(decoder.profileId("nao-e-um-jwt")).isEmpty();
     }
 
 }

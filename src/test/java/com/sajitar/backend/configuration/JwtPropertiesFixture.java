@@ -19,7 +19,7 @@ public class JwtPropertiesFixture {
 
     public static final String ISSUER = "sajitar-backend";
 
-    public static final String AUDIENCE = "sajitar-app";
+    public static final String AUDIENCE = "sajitar-frontend";
 
     public static JwtProperties defaults() {
         return new JwtProperties(SECRET, EXPIRATION_SECONDS, REFRESH_EXPIRATION_SECONDS, SESSION_MAX_SECONDS,

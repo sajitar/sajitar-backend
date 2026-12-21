@@ -84,12 +84,12 @@ final class TokenUseCaseFixture {
     }
 
     static IssuedToken expiredRefresh() {
-        return new IssuedToken(TokenClaims.create(TokenUse.REFRESH, NOW, NOW), "eyJ.refresh.expired", 0L);
+        return new IssuedToken(TokenClaims.create(TokenUse.REFRESH, NOW, NOW, PROFILE_ID), "eyJ.refresh.expired", 0L);
     }
 
     private static IssuedToken issued(final TokenUse use, final long expiresInSeconds) {
         return new IssuedToken(
-                TokenClaims.create(use, NOW, NOW.plusSeconds(expiresInSeconds)),
+                TokenClaims.create(use, NOW, NOW.plusSeconds(expiresInSeconds), PROFILE_ID),
                 "eyJhbGciOiJIUzI1NiJ9." + use.value() + "." + UUID.randomUUID(),
                 expiresInSeconds);
     }

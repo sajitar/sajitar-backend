@@ -119,6 +119,7 @@ class RedisSessionStore implements SessionStore {
                 String.valueOf(now.toEpochMilli()),
                 String.valueOf(graceMillis()),
                 session.id().toString(),
+                access.profileId().toString(),
                 access.id().toString(),
                 String.valueOf(access.issuedAt().getEpochSecond()),
                 String.valueOf(access.expiresAt().getEpochSecond()),
@@ -185,20 +186,31 @@ class RedisSessionStore implements SessionStore {
         final var fields = result.split(FIELD_SEPARATOR);
         return switch (fields[0]) {
             case ROTATED -> new RotationOutcome.Rotated();
-            case REPLAYED -> new RotationOutcome.Replayed(
-                    UUID.fromString(fields[1]),
-                    claims(TokenUse.ACCESS, fields, 2),
-                    claims(TokenUse.REFRESH, fields, 5));
+            case REPLAYED -> replayed(fields);
             default -> new RotationOutcome.Invalid();
         };
     }
 
-    private TokenClaims claims(final TokenUse use, final String[] fields, final int offset) {
+    private static RotationOutcome replayed(final String[] fields) {
+        try {
+            final var profileId = UUID.fromString(fields[2]);
+            return new RotationOutcome.Replayed(
+                    UUID.fromString(fields[1]),
+                    claims(TokenUse.ACCESS, fields, 3, profileId),
+                    claims(TokenUse.REFRESH, fields, 6, profileId));
+        } catch (final RuntimeException _) {
+            return new RotationOutcome.Invalid();
+        }
+    }
+
+    private static TokenClaims claims(
+            final TokenUse use, final String[] fields, final int offset, final UUID profileId) {
         return new TokenClaims(
                 UUID.fromString(fields[offset]),
                 use,
                 Instant.ofEpochSecond(Long.parseLong(fields[offset + 1])),
-                Instant.ofEpochSecond(Long.parseLong(fields[offset + 2])));
+                Instant.ofEpochSecond(Long.parseLong(fields[offset + 2])),
+                profileId);
     }
 
     private String execute(final RedisScript<String> script, final List<String> args) {

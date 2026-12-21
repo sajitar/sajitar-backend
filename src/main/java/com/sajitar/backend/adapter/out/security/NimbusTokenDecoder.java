@@ -25,7 +25,7 @@ import com.sajitar.backend.domain.model.token.TokenUse;
  * Base dos decoders de access e de refresh. Cada subclasse monta o seu próprio
  * conjunto de validações: o algoritmo fica pinado em HS256 (o {@code alg} do
  * header não decide nada) e {@code iss}, {@code aud}, {@code exp} e
- * {@code token_use} são exigidos.
+ * {@code type} são exigidos.
  */
 abstract class NimbusTokenDecoder {
 
@@ -38,13 +38,21 @@ abstract class NimbusTokenDecoder {
                 new JwtIssuerValidator(properties.issuer()),
                 new JwtAudienceValidator(properties.audience()),
                 new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull),
-                new JwtClaimValidator<String>(JwtClaims.TOKEN_USE, use.value()::equals)));
+                new JwtClaimValidator<String>(JwtClaims.TYPE, use.value()::equals)));
         this.decoder = nimbus;
     }
 
     protected final Optional<UUID> tokenId(final String token) {
         try {
             return Optional.ofNullable(decoder.decode(token).getId()).map(UUID::fromString);
+        } catch (JwtException | IllegalArgumentException _) {
+            return Optional.empty();
+        }
+    }
+
+    protected final Optional<UUID> tokenProfileId(final String token) {
+        try {
+            return Optional.ofNullable(decoder.decode(token).getSubject()).map(UUID::fromString);
         } catch (JwtException | IllegalArgumentException _) {
             return Optional.empty();
         }
