@@ -17,18 +17,16 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
     List<TermDetailJpaEntity> findLinesById(final @Param("id") UUID id);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            order by t.id asc
+            select distinct term_id from term_detail
+            order by term_id asc
             limit :limit
             """)
     List<UUID> findPageIds(final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where t.id > :lastSeenId
-            order by t.id asc
+            select distinct term_id from term_detail
+            where term_id > :lastSeenId
+            order by term_id asc
             limit :limit
             """)
     List<UUID> findPageIdsAfter(
@@ -36,18 +34,16 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            order by t.id desc
+            select distinct term_id from term_detail
+            order by term_id desc
             limit :limit
             """)
     List<UUID> findPageIdsDescending(final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where t.id < :lastSeenId
-            order by t.id desc
+            select distinct term_id from term_detail
+            where term_id < :lastSeenId
+            order by term_id desc
             limit :limit
             """)
     List<UUID> findPageIdsDescendingAfter(
@@ -55,10 +51,9 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-            order by t.id asc
+            select distinct term_id from term_detail
+            where type = CAST(:type AS term_type)
+            order by term_id asc
             limit :limit
             """)
     List<UUID> findPageIdsByType(
@@ -66,11 +61,10 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-              and t.id > :lastSeenId
-            order by t.id asc
+            select distinct term_id from term_detail
+            where type = CAST(:type AS term_type)
+              and term_id > :lastSeenId
+            order by term_id asc
             limit :limit
             """)
     List<UUID> findPageIdsByTypeAfter(
@@ -79,10 +73,9 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-            order by t.id desc
+            select distinct term_id from term_detail
+            where type = CAST(:type AS term_type)
+            order by term_id desc
             limit :limit
             """)
     List<UUID> findPageIdsByTypeDescending(
@@ -90,11 +83,10 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select distinct t.id from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-              and t.id < :lastSeenId
-            order by t.id desc
+            select distinct term_id from term_detail
+            where type = CAST(:type AS term_type)
+              and term_id < :lastSeenId
+            order by term_id desc
             limit :limit
             """)
     List<UUID> findPageIdsByTypeDescendingAfter(
@@ -103,34 +95,30 @@ public interface TermDetailJpaRepository extends JpaRepository<TermDetailJpaEnti
             final @Param("limit") int limit);
 
     @Query(nativeQuery = true, value = """
-            select count(distinct t.id) from term t
-            join term_detail d on d.term_id = t.id
-            where t.id > :lastSeenId
+            select count(distinct term_id) from term_detail
+            where term_id > :lastSeenId
             """)
     long countIdsAfter(final @Param("lastSeenId") UUID lastSeenId);
 
     @Query(nativeQuery = true, value = """
-            select count(distinct t.id) from term t
-            join term_detail d on d.term_id = t.id
-            where t.id < :lastSeenId
+            select count(distinct term_id) from term_detail
+            where term_id < :lastSeenId
             """)
     long countIdsBefore(final @Param("lastSeenId") UUID lastSeenId);
 
     @Query(nativeQuery = true, value = """
-            select count(distinct t.id) from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-              and t.id > :lastSeenId
+            select count(distinct term_id) from term_detail
+            where type = CAST(:type AS term_type)
+              and term_id > :lastSeenId
             """)
     long countIdsByTypeAfter(
             final @Param("type") String type,
             final @Param("lastSeenId") UUID lastSeenId);
 
     @Query(nativeQuery = true, value = """
-            select count(distinct t.id) from term t
-            join term_detail d on d.term_id = t.id
-            where d.type = CAST(:type AS term_type)
-              and t.id < :lastSeenId
+            select count(distinct term_id) from term_detail
+            where type = CAST(:type AS term_type)
+              and term_id < :lastSeenId
             """)
     long countIdsByTypeBefore(
             final @Param("type") String type,

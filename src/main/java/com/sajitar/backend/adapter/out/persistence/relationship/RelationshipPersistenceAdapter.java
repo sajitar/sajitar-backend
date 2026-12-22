@@ -48,62 +48,112 @@ class RelationshipPersistenceAdapter implements RelationshipRepository {
         if (!criteria.hasCursor()) {
             return 0L;
         }
-        final var type = typeName(criteria);
-        final var unfiltered = !criteria.hasTypeFilter();
-        if (criteria.byOrigin()) {
+        return criteria.byOrigin() ? countOrigin(criteria) : countTarget(criteria);
+    }
+
+    private long countOrigin(final RelationshipPageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
             return criteria.reverse()
-                    ? jpa.countOriginBefore(
-                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), unfiltered, type)
-                    : jpa.countOriginAfter(
-                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), unfiltered, type);
+                    ? jpa.countOriginBeforeByType(
+                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type)
+                    : jpa.countOriginAfterByType(
+                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type);
         }
         return criteria.reverse()
-                ? jpa.countTargetBefore(
-                        criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), unfiltered, type)
-                : jpa.countTargetAfter(
-                        criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), unfiltered, type);
+                ? jpa.countOriginBefore(criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master())
+                : jpa.countOriginAfter(criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master());
+    }
+
+    private long countTarget(final RelationshipPageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
+            return criteria.reverse()
+                    ? jpa.countTargetBeforeByType(
+                            criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type)
+                    : jpa.countTargetAfterByType(
+                            criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type);
+        }
+        return criteria.reverse()
+                ? jpa.countTargetBefore(criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master())
+                : jpa.countTargetAfter(criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master());
     }
 
     private List<RelationshipJpaEntity> findEntities(final RelationshipPageCriteria criteria) {
-        final var type = typeName(criteria);
-        final var unfiltered = !criteria.hasTypeFilter();
         if (criteria.byOrigin()) {
-            if (criteria.reverse()) {
-                return criteria.hasCursor()
-                        ? jpa.findOriginDescendingAfter(
-                                criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
-                                unfiltered, type, criteria.limit())
-                        : jpa.findOriginDescending(
-                                criteria.originId(), criteria.viewerId(), criteria.master(), unfiltered, type,
-                                criteria.limit());
-            }
-            return criteria.hasCursor()
-                    ? jpa.findOriginAscendingAfter(
-                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
-                            unfiltered, type, criteria.limit())
-                    : jpa.findOriginAscending(
-                            criteria.originId(), criteria.viewerId(), criteria.master(), unfiltered, type,
-                            criteria.limit());
+            return criteria.hasTypeFilter() ? findOriginByType(criteria) : findOrigin(criteria);
         }
+        return criteria.hasTypeFilter() ? findTargetByType(criteria) : findTarget(criteria);
+    }
+
+    private List<RelationshipJpaEntity> findOrigin(final RelationshipPageCriteria criteria) {
+        if (criteria.reverse()) {
+            return criteria.hasCursor()
+                    ? jpa.findOriginDescendingAfter(
+                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
+                            criteria.limit())
+                    : jpa.findOriginDescending(
+                            criteria.originId(), criteria.viewerId(), criteria.master(), criteria.limit());
+        }
+        return criteria.hasCursor()
+                ? jpa.findOriginAscendingAfter(
+                        criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
+                        criteria.limit())
+                : jpa.findOriginAscending(
+                        criteria.originId(), criteria.viewerId(), criteria.master(), criteria.limit());
+    }
+
+    private List<RelationshipJpaEntity> findOriginByType(final RelationshipPageCriteria criteria) {
+        final var type = criteria.type().name();
+        if (criteria.reverse()) {
+            return criteria.hasCursor()
+                    ? jpa.findOriginDescendingAfterByType(
+                            criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type,
+                            criteria.limit())
+                    : jpa.findOriginDescendingByType(
+                            criteria.originId(), criteria.viewerId(), criteria.master(), type, criteria.limit());
+        }
+        return criteria.hasCursor()
+                ? jpa.findOriginAscendingAfterByType(
+                        criteria.originId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type,
+                        criteria.limit())
+                : jpa.findOriginAscendingByType(
+                        criteria.originId(), criteria.viewerId(), criteria.master(), type, criteria.limit());
+    }
+
+    private List<RelationshipJpaEntity> findTarget(final RelationshipPageCriteria criteria) {
         if (criteria.reverse()) {
             return criteria.hasCursor()
                     ? jpa.findTargetDescendingAfter(
                             criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
-                            unfiltered, type, criteria.limit())
+                            criteria.limit())
                     : jpa.findTargetDescending(
-                            criteria.targetId(), criteria.viewerId(), criteria.master(), unfiltered, type,
-                            criteria.limit());
+                            criteria.targetId(), criteria.viewerId(), criteria.master(), criteria.limit());
         }
         return criteria.hasCursor()
                 ? jpa.findTargetAscendingAfter(
                         criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(),
-                        unfiltered, type, criteria.limit())
+                        criteria.limit())
                 : jpa.findTargetAscending(
-                        criteria.targetId(), criteria.viewerId(), criteria.master(), unfiltered, type, criteria.limit());
+                        criteria.targetId(), criteria.viewerId(), criteria.master(), criteria.limit());
     }
 
-    private static String typeName(final RelationshipPageCriteria criteria) {
-        return criteria.hasTypeFilter() ? criteria.type().name() : Relationship.Type.PENDING.name();
+    private List<RelationshipJpaEntity> findTargetByType(final RelationshipPageCriteria criteria) {
+        final var type = criteria.type().name();
+        if (criteria.reverse()) {
+            return criteria.hasCursor()
+                    ? jpa.findTargetDescendingAfterByType(
+                            criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type,
+                            criteria.limit())
+                    : jpa.findTargetDescendingByType(
+                            criteria.targetId(), criteria.viewerId(), criteria.master(), type, criteria.limit());
+        }
+        return criteria.hasCursor()
+                ? jpa.findTargetAscendingAfterByType(
+                        criteria.targetId(), criteria.cursor(), criteria.viewerId(), criteria.master(), type,
+                        criteria.limit())
+                : jpa.findTargetAscendingByType(
+                        criteria.targetId(), criteria.viewerId(), criteria.master(), type, criteria.limit());
     }
 
 }
