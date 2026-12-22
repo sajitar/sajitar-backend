@@ -297,7 +297,7 @@ O `Mailer` muda com o perfil Spring.
 | `PRODUCTION` | `SmtpMailer` | SMTP com STARTTLS. O host vem de `SAJITAR_MAIL_HOST`. |
 
 O arquivo `mail/confirmation-code.html` é o layout do código de confirmação.
-`MailLayout` só troca os marcadores desse arquivo.
+`MailLayout` escapa o texto e troca os marcadores desse arquivo.
 O meta `color-scheme` declara só `light`.
 O fundo da área é `#fafafb`.
 O cartão é branco.
@@ -308,6 +308,9 @@ O código de seis caracteres ocupa seis casas.
 Cada casa mostra um caractere em `strong`.
 A fonte da casa é `'Adwaita Mono'`.
 Uma casa sem caractere fica vazia.
+O cartão acompanha a tela e para em 440 px.
+As casas acompanham o cartão e param em 316 px.
+Em uma tela de até 480 px, o espaçamento e a altura das casas diminuem.
 
 Estas rotas enviam o código de confirmação.
 
