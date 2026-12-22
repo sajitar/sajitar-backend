@@ -2,6 +2,7 @@
 -- Separador de statement: ;; (schemaBefore). Um ; interno não parte o script.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;;
 CREATE EXTENSION IF NOT EXISTS unaccent;;
+CREATE EXTENSION IF NOT EXISTS btree_gin;;
 
 -- functions
 

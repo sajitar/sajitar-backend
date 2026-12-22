@@ -42,7 +42,7 @@ A aplicação não usa `hbm2ddl.import_files`.
 
 A lista before é a mesma nos seis perfis não produtivos.
 
-1. `util/functions.sql` cria as extensões, a função `purify`, a função `term_draft_requires_all_types`, a função `relationship_hide_on_profile_type` e a função `note_hide_on_profile_type`.
+1. `util/functions.sql` cria `pg_trgm`, `unaccent` e `btree_gin`. O mesmo arquivo cria a função `purify`, a função `term_draft_requires_all_types`, a função `relationship_hide_on_profile_type` e a função `note_hide_on_profile_type`.
 2. `util/enums.sql` cria `profile_type`, `checker_type`, `note_type`, `term_type` e `relationship_type` quando o tipo está ausente. O tipo existente permanece.
 
 ## Scripts after
@@ -80,6 +80,42 @@ O mesmo arquivo cria a unicidade do par `profile_id` e `type` do checker.
 O repositório não coloca essas unicidades em anotações JPA.
 A migração produtiva fica fora do jar e tem versão.
 Os seis perfis mantêm a inicialização por script.
+
+`util/indexes.sql` cria índices para perfil, checker, nota, vínculo e termo de uso.
+`profile_type_name_purified_trgm_index` e `profile_type_nick_trgm_index` exigem `btree_gin`.
+Quatro índices de perfil usam o predicado `type <> CAST('READER' AS profile_type)`.
+`INCLUDE` guarda a coluna fora da chave em quatro índices de nota.
+Os quatro índices de vínculo usam `INCLUDE`.
+
+| Índice | Definição |
+| --- | --- |
+| `profile_email_index` | GIN (`email` `gin_trgm_ops`) |
+| `profile_name_purified_index` | GIN (`name_purified` `gin_trgm_ops`) |
+| `profile_name_purified_id_index` | (`name_purified`, `id`) |
+| `profile_nick_index` | GIN (`nick` `gin_trgm_ops`) |
+| `profile_nick_id_index` | (`nick`, `id`) |
+| `checker_type_index` | (`type`) |
+| `checker_profile_id_index` | (`profile_id`) |
+| `checker_profile_id_type_index` | (`profile_id`, `type`) |
+| `note_type_index` | (`type`) |
+| `note_profile_id_index` | (`profile_id`) |
+| `note_profile_id_id_index` | (`profile_id`, `id`) `INCLUDE` (`type`, `hide`) |
+| `note_profile_id_type_id_index` | (`profile_id`, `type`, `id`) `INCLUDE` (`hide`) |
+| `note_type_id_index` | (`type`, `id`) `INCLUDE` (`profile_id`, `hide`) |
+| `note_id_profile_type_hide_index` | (`id`) `INCLUDE` (`profile_id`, `type`, `hide`) |
+| `profile_listed_name_purified_index` | GIN (`name_purified` `gin_trgm_ops`) com `type <> CAST('READER' AS profile_type)` |
+| `profile_type_name_purified_trgm_index` | GIN (`type`, `name_purified` `gin_trgm_ops`) |
+| `profile_listed_name_purified_id_index` | (`name_purified`, `id`) com `type <> CAST('READER' AS profile_type)` |
+| `profile_type_name_purified_id_index` | (`type`, `name_purified`, `id`) |
+| `profile_listed_nick_index` | GIN (`nick` `gin_trgm_ops`) com `type <> CAST('READER' AS profile_type)` |
+| `profile_type_nick_trgm_index` | GIN (`type`, `nick` `gin_trgm_ops`) |
+| `profile_listed_nick_id_index` | (`nick`, `id`) com `type <> CAST('READER' AS profile_type)` |
+| `profile_type_nick_id_index` | (`type`, `nick`, `id`) |
+| `relationship_origin_id_target_id_index` | (`origin_id`, `target_id`) `INCLUDE` (`type`, `hide`) |
+| `relationship_origin_id_type_target_id_index` | (`origin_id`, `type`, `target_id`) `INCLUDE` (`hide`) |
+| `relationship_target_id_origin_id_index` | (`target_id`, `origin_id`) `INCLUDE` (`type`, `hide`) |
+| `relationship_target_id_type_origin_id_index` | (`target_id`, `type`, `origin_id`) `INCLUDE` (`hide`) |
+| `term_detail_type_term_id_index` | (`type`, `term_id`) |
 
 ## Massa `settlement`
 
