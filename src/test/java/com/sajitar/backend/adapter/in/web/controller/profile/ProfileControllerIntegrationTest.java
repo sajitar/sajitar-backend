@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -62,9 +63,11 @@ import com.sajitar.backend.adapter.out.persistence.checker.CheckerJpaRepository;
 import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.profile.ProfileJpaRepository;
 import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipId;
+import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipJpaEntity;
 import com.sajitar.backend.adapter.out.persistence.relationship.RelationshipJpaRepository;
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.domain.model.relationship.Relationship;
 import com.sajitar.backend.settlement.relationship.RelationshipSettlementFixture;
 import com.sajitar.backend.settlement.token.SessionSettlementFixture;
 
@@ -4762,6 +4765,596 @@ class ProfileControllerIntegrationTest {
 
 		private boolean hide(final java.util.UUID originId, final java.util.UUID targetId) {
 			return relationshipRepository.findById(new RelationshipId(originId, targetId)).orElseThrow().isHide();
+		}
+	}
+
+	@Nested
+	@Transactional
+	@DisplayName("GET /profiles/{id}/relationships/origin e /target")
+	class RelatedProfiles {
+
+		private static final UUID ANA_ID = UUID.fromString("019b1000-0000-7000-8000-0000000000a1");
+
+		private static final UUID BIA_ID = UUID.fromString("019b1000-0000-7000-8000-0000000000b2");
+
+		@Test
+		@DisplayName("origem lista o alvo e alvo lista a origem")
+		void originListsTargetsAndTargetListsOrigins() throws Exception {
+			final MvcResult targets = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode targetPage = objectMapper.readTree(responseBodyUtf8(targets));
+			assertThat(jsonObjectKeys(targetPage)).containsExactlyInAnyOrder(
+					"content", "precedingElements", "followingElements", "reverse");
+			assertThat(contentIds(targets)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+			assertThat(targetPage.get("precedingElements").asLong()).isZero();
+			assertThat(targetPage.get("followingElements").asLong()).isZero();
+			assertThat(targetPage.get("reverse").asBoolean()).isFalse();
+			assertThat(jsonObjectKeys(targetPage.get("content").get(0)))
+					.containsExactlyInAnyOrder("id", "type", "name", "nick", "description");
+
+			final MvcResult origins = mockMvc.perform(get(target(RelationshipSettlementFixture.OTAVIO_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(origins)).containsExactly(RelationshipSettlementFixture.NATALIA_ID.toString());
+
+			final MvcResult accepted = mockMvc.perform(get(origin(RelationshipSettlementFixture.OTAVIO_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(accepted)).containsExactly(RelationshipSettlementFixture.PATRICIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("a lista inclui o caller quando ele é o perfil ligado")
+		void listIncludesCallerWhenCallerIsTheRelatedProfile() throws Exception {
+			link(RelationshipSettlementFixture.NATALIA_ID, ALICE_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult result = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+
+			assertThat(contentIds(result)).containsExactly(
+					ALICE_ID.toString(),
+					RelationshipSettlementFixture.OTAVIO_ID.toString());
+		}
+
+		@Test
+		@DisplayName("exact devolve o resumo e a ausência responde 404")
+		void exactReturnsSummaryOr404() throws Exception {
+			final MvcResult found = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("nick", "otavio")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			final JsonNode summary = objectMapper.readTree(responseBodyUtf8(found));
+			assertProfileSummaryNode(summary, profileRepository.findById(RelationshipSettlementFixture.OTAVIO_ID).orElseThrow());
+			assertThat(summary.has("content")).isFalse();
+			assertThat(summary.has("email")).isFalse();
+
+			final MvcResult missing = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("nick", "alice")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(missing);
+		}
+
+		@Test
+		@DisplayName("página vazia, contexto ausente e id inválido")
+		void emptyUnknownAndMalformedId() throws Exception {
+			final MvcResult empty = mockMvc.perform(get(origin(ALICE_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(empty);
+
+			final MvcResult unknown = mockMvc.perform(get(origin(UNKNOWN_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(unknown);
+
+			final MvcResult malformed = mockMvc.perform(get(Routes.PROFILE + "/não-é-uuid/relationships/origin")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(malformed, "id", "UUID");
+		}
+
+		@Test
+		@DisplayName("sem Bearer responde 401 {token}")
+		void missingBearerReturns401() throws Exception {
+			final var anonymous = IntegrationAuth.withSecurity(webApplicationContext);
+			final MvcResult result = anonymous.perform(get(origin(ALICE_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isUnauthorized())
+					.andReturn();
+			final JsonNode body = objectMapper.readTree(responseBodyUtf8(result));
+			assertThat(jsonObjectKeys(body)).containsExactly("token");
+		}
+
+		@Test
+		@DisplayName("profileType sem MASTER responde 403 antes do contexto oculto")
+		void profileTypeWithoutMasterReturns403() throws Exception {
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final MvcResult forbidden = natalia.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("profileType", "WRITER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			assertBadRequestSingleProperty(forbidden, "profileType", "master");
+
+			final MvcResult hidden = natalia.perform(get(origin(UNKNOWN_ID))
+					.param("profileType", "READER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isForbidden())
+					.andReturn();
+			assertBadRequestSingleProperty(hidden, "profileType", "master");
+		}
+
+		@Test
+		@DisplayName("tipo inválido e busca inválida respondem 400")
+		void invalidTypeAndInvalidSearchReturn400() throws Exception {
+			final MvcResult profileType = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("profileType", "NOPE")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(profileType, "profileType", "NOPE", "Profile.Type");
+
+			final MvcResult relationshipType = mockMvc.perform(get(target(RelationshipSettlementFixture.OTAVIO_ID))
+					.param("relationshipType", "FRIEND")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(relationshipType, "relationshipType", "FRIEND", "Relationship.Type");
+
+			final MvcResult nameAndNick = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("name", "Pires")
+					.param("nick", "otavio")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(nameAndNick, "nick", "name");
+
+			final MvcResult nameAndExact = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("name", "Pires")
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(nameAndExact, "exact", "name");
+
+			final MvcResult exactWithoutNick = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("exact", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(exactWithoutNick, "nick");
+
+			final MvcResult limit = mockMvc.perform(get(origin(ALICE_ID))
+					.param("limit", "0")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(limit, "limit", "positive");
+
+			final MvcResult exactType = mockMvc.perform(get(origin(ALICE_ID))
+					.param("exact", "talvez")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(exactType, "exact");
+
+			final MvcResult nickCursor = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("nick", "otavio")
+					.param("lastSeenNick", "!!!")
+					.param("lastSeenId", RelationshipSettlementFixture.OTAVIO_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isBadRequest())
+					.andReturn();
+			assertBadRequestSingleProperty(nickCursor, "lastSeenNick", "nick");
+		}
+
+		@Test
+		@DisplayName("filtros de vínculo e de tipo, e tipo em branco não filtra")
+		void relationshipTypeAndProfileTypeFilter() throws Exception {
+			link(RelationshipSettlementFixture.NATALIA_ID, CARLA_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult pending = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("relationshipType", "PENDING")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(pending)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult writers = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("profileType", "WRITER")
+					.param("name", "Pires")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(writers)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult readers = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("profileType", "READER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(readers)).containsExactly(CARLA_ID.toString());
+
+			final MvcResult both = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("profileType", "   ")
+					.param("relationshipType", "   ")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(both)).containsExactly(
+					CARLA_ID.toString(),
+					RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final var natalia = bearer(RelationshipSettlementFixture.NATALIA_ID);
+			final MvcResult visibleToWriter = natalia.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("name", "Pires")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(visibleToWriter)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult hiddenReader = natalia.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(hiddenReader)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult noAccepted = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.param("relationshipType", "ACCEPTED")
+					.param("profileType", "WRITER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(noAccepted);
+		}
+
+		@Test
+		@DisplayName("quem não é MASTER não vê perfil ligado com VERIFY_EMAIL")
+		void unverifiedRelatedProfileIsHiddenFromNonMaster() throws Exception {
+			checkerRepository.save(CheckerJpaEntity.builder()
+					.profileId(RelationshipSettlementFixture.OTAVIO_ID)
+					.type(Checker.Type.VERIFY_EMAIL)
+					.code("123456")
+					.build());
+			entityManager.flush();
+
+			final MvcResult hidden = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(hidden);
+
+			final MvcResult visible = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(visible)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+		}
+
+		@Test
+		@DisplayName("BLOCKED fica oculto para o alvo e para terceiro, e o contexto bloqueador responde 404")
+		void blockedRelationshipAndBlockedContext() throws Exception {
+			final MvcResult thirdBefore = bearer(RelationshipSettlementFixture.OTAVIO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.PATRICIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(thirdBefore);
+
+			link(RelationshipSettlementFixture.PATRICIA_ID, RelationshipSettlementFixture.SOFIA_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult master = mockMvc.perform(get(origin(RelationshipSettlementFixture.PATRICIA_ID))
+					.param("relationshipType", "BLOCKED")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(master)).containsExactly(RelationshipSettlementFixture.NATALIA_ID.toString());
+
+			final MvcResult origin = bearer(RelationshipSettlementFixture.PATRICIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.PATRICIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(origin)).containsExactly(
+					RelationshipSettlementFixture.NATALIA_ID.toString(),
+					RelationshipSettlementFixture.SOFIA_ID.toString());
+
+			final MvcResult third = bearer(RelationshipSettlementFixture.RICARDO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.PATRICIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(third)).containsExactly(RelationshipSettlementFixture.SOFIA_ID.toString());
+
+			final MvcResult blockedCaller = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.PATRICIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(blockedCaller);
+		}
+
+		@Test
+		@DisplayName("PENDING só aparece para os extremos e ACCEPTED aparece para terceiro")
+		void pendingIsPrivateAndAcceptedIsPublic() throws Exception {
+			final MvcResult pendingEnd = bearer(RelationshipSettlementFixture.OTAVIO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(pendingEnd)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult pendingThird = bearer(RelationshipSettlementFixture.RICARDO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(pendingThird);
+
+			final MvcResult acceptedThird = bearer(RelationshipSettlementFixture.RICARDO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.OTAVIO_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(acceptedThird)).containsExactly(RelationshipSettlementFixture.PATRICIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("hide verdadeiro esconde o vínculo de quem não é MASTER")
+		void hiddenRelationshipIsVisibleOnlyToMaster() throws Exception {
+			link(RelationshipSettlementFixture.NATALIA_ID, RelationshipSettlementFixture.SOFIA_ID, Relationship.Type.ACCEPTED, true);
+
+			final MvcResult writer = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(writer)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult master = mockMvc.perform(get(origin(RelationshipSettlementFixture.NATALIA_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(master)).containsExactly(
+					RelationshipSettlementFixture.OTAVIO_ID.toString(),
+					RelationshipSettlementFixture.SOFIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("a origem de um BLOCKED contra o caller sai da lista do perfil ligado")
+		void blockedOriginIsHiddenFromTheTarget() throws Exception {
+			final MvcResult hidden = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.OTAVIO_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(hidden);
+
+			final MvcResult visible = bearer(RelationshipSettlementFixture.OTAVIO_ID)
+					.perform(get(origin(RelationshipSettlementFixture.OTAVIO_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(visible)).containsExactly(RelationshipSettlementFixture.PATRICIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("contexto com VERIFY_EMAIL ou READER alheio responde 404 e o próprio READER lista")
+		void hiddenContextAndOwnReader() throws Exception {
+			checkerRepository.save(CheckerJpaEntity.builder()
+					.profileId(RelationshipSettlementFixture.RICARDO_ID)
+					.type(Checker.Type.VERIFY_EMAIL)
+					.code("123456")
+					.build());
+			link(RelationshipSettlementFixture.RICARDO_ID, RelationshipSettlementFixture.OTAVIO_ID, Relationship.Type.ACCEPTED, false);
+			link(CARLA_ID, RelationshipSettlementFixture.SOFIA_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult unverified = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(RelationshipSettlementFixture.RICARDO_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(unverified);
+
+			final MvcResult masterSeesUnverified = mockMvc.perform(get(origin(RelationshipSettlementFixture.RICARDO_ID))
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(masterSeesUnverified)).containsExactly(RelationshipSettlementFixture.OTAVIO_ID.toString());
+
+			final MvcResult foreignReader = bearer(RelationshipSettlementFixture.NATALIA_ID)
+					.perform(get(origin(CARLA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(foreignReader);
+
+			final MvcResult ownReader = bearer(CARLA_ID)
+					.perform(get(origin(CARLA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(ownReader)).containsExactly(RelationshipSettlementFixture.SOFIA_ID.toString());
+
+			final MvcResult masterSeesReader = mockMvc.perform(get(origin(CARLA_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(masterSeesReader)).containsExactly(
+					DANIEL_ID.toString(),
+					RelationshipSettlementFixture.SOFIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("cursor de nome e de nick, nos dois sentidos")
+		void nameAndNickCursorsFollowDirection() throws Exception {
+			saveWriter(ANA_ID, "Ana Dias", "zara.ana");
+			saveWriter(BIA_ID, "Bia Costa", "ana.bia");
+			link(ALICE_ID, ANA_ID, Relationship.Type.ACCEPTED, false);
+			link(ALICE_ID, BIA_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult first = mockMvc.perform(get(origin(ALICE_ID))
+					.param("limit", "1")
+					.param("profileType", "WRITER")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(first)).containsExactly(ANA_ID.toString());
+			assertThat(objectMapper.readTree(responseBodyUtf8(first)).get("followingElements").asLong()).isEqualTo(1L);
+			assertThat(objectMapper.readTree(responseBodyUtf8(first)).get("precedingElements").asLong()).isZero();
+
+			final MvcResult second = mockMvc.perform(get(origin(ALICE_ID))
+					.param("limit", "1")
+					.param("lastSeenName", "Ana Dias")
+					.param("lastSeenId", ANA_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(second)).containsExactly(BIA_ID.toString());
+			final JsonNode secondPage = objectMapper.readTree(responseBodyUtf8(second));
+			assertThat(secondPage.get("followingElements").asLong()).isZero();
+			assertThat(secondPage.get("precedingElements").asLong()).isEqualTo(1L);
+
+			final MvcResult reversed = mockMvc.perform(get(origin(ALICE_ID))
+					.param("limit", "1")
+					.param("reverse", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(reversed)).containsExactly(BIA_ID.toString());
+			assertThat(objectMapper.readTree(responseBodyUtf8(reversed)).get("reverse").asBoolean()).isTrue();
+			assertThat(objectMapper.readTree(responseBodyUtf8(reversed)).get("followingElements").asLong()).isEqualTo(1L);
+
+			final MvcResult reversedNext = mockMvc.perform(get(origin(ALICE_ID))
+					.param("limit", "1")
+					.param("reverse", "true")
+					.param("lastSeenName", "Bia Costa")
+					.param("lastSeenId", BIA_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(reversedNext)).containsExactly(ANA_ID.toString());
+			assertThat(objectMapper.readTree(responseBodyUtf8(reversedNext)).get("precedingElements").asLong()).isEqualTo(1L);
+
+			final MvcResult nickWithoutId = mockMvc.perform(get(origin(ALICE_ID))
+					.param("nick", "a")
+					.param("lastSeenNick", "ana.bia")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(nickWithoutId)).containsExactly(BIA_ID.toString(), ANA_ID.toString());
+
+			final MvcResult byNick = mockMvc.perform(get(origin(ALICE_ID))
+					.param("nick", "a")
+					.param("limit", "1")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(byNick)).containsExactly(BIA_ID.toString());
+
+			final MvcResult nickNext = mockMvc.perform(get(origin(ALICE_ID))
+					.param("nick", "a")
+					.param("limit", "1")
+					.param("lastSeenNick", "ana.bia")
+					.param("lastSeenId", BIA_ID.toString())
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(nickNext)).containsExactly(ANA_ID.toString());
+			assertThat(objectMapper.readTree(responseBodyUtf8(nickNext)).get("precedingElements").asLong()).isEqualTo(1L);
+
+			final MvcResult nickReversed = mockMvc.perform(get(origin(ALICE_ID))
+					.param("nick", "a")
+					.param("limit", "1")
+					.param("reverse", "true")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(nickReversed)).containsExactly(ANA_ID.toString());
+
+			final MvcResult byName = mockMvc.perform(get(origin(ALICE_ID))
+					.param("name", "Dias")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(byName)).containsExactly(ANA_ID.toString());
+
+			final MvcResult noName = mockMvc.perform(get(origin(ALICE_ID))
+					.param("name", NAME_SEARCH_NO_MATCH)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(noName);
+
+			final MvcResult ignoredCursor = mockMvc.perform(get(origin(ALICE_ID))
+					.param("lastSeenName", "Zelia")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(ignoredCursor)).containsExactly(ANA_ID.toString(), BIA_ID.toString());
+		}
+
+		@Test
+		@DisplayName("a rota alvo ordena as origens e não reaproveita os alvos")
+		void targetListsOriginsInNameOrder() throws Exception {
+			saveWriter(ANA_ID, "Ana Dias", "zara.ana");
+			saveWriter(BIA_ID, "Bia Costa", "ana.bia");
+			link(ANA_ID, ALICE_ID, Relationship.Type.PENDING, false);
+			link(BIA_ID, ALICE_ID, Relationship.Type.ACCEPTED, false);
+
+			final MvcResult origins = mockMvc.perform(get(target(ALICE_ID))
+					.param("limit", "1")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(origins)).containsExactly(ANA_ID.toString());
+			assertThat(objectMapper.readTree(responseBodyUtf8(origins)).get("followingElements").asLong()).isEqualTo(1L);
+
+			final MvcResult accepted = mockMvc.perform(get(target(ALICE_ID))
+					.param("relationshipType", "ACCEPTED")
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isOk())
+					.andReturn();
+			assertThat(contentIds(accepted)).containsExactly(BIA_ID.toString());
+
+			final MvcResult noTargets = mockMvc.perform(get(origin(ALICE_ID)).accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(noTargets);
+		}
+
+		private MockMvc bearer(final UUID profileId) {
+			return IntegrationAuth.withSecurityAndBearer(webApplicationContext, profileId);
+		}
+
+		private static String origin(final UUID id) {
+			return Routes.PROFILE + "/" + id + "/relationships/origin";
+		}
+
+		private static String target(final UUID id) {
+			return Routes.PROFILE + "/" + id + "/relationships/target";
+		}
+
+		private void saveWriter(final UUID id, final String name, final String nick) {
+			profileRepository.save(ProfileJpaEntity.builder()
+					.id(id)
+					.type(Profile.Type.WRITER)
+					.name(name)
+					.nick(nick)
+					.description("Perfil ligado.")
+					.birthday(LocalDate.parse("1990-01-01"))
+					.email(nick.replace('.', '-') + "@related.example")
+					.password(PASSWORD_HASH)
+					.twoFactor(false)
+					.build());
+			entityManager.flush();
+		}
+
+		private void link(final UUID originId, final UUID targetId, final Relationship.Type type, final boolean hide) {
+			relationshipRepository.save(RelationshipJpaEntity.builder()
+					.originId(originId)
+					.targetId(targetId)
+					.type(type)
+					.hide(hide)
+					.build());
+			entityManager.flush();
 		}
 	}
 }

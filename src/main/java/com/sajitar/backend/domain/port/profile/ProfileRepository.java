@@ -25,4 +25,8 @@ public interface ProfileRepository {
 
     long countAfterCursor(ProfilePageCriteria criteria);
 
+    List<Profile> findRelatedPage(RelatedProfilePageCriteria criteria);
+
+    long countRelatedAfterCursor(RelatedProfilePageCriteria criteria);
+
 }

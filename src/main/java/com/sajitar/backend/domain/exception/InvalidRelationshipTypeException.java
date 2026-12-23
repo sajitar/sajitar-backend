@@ -14,22 +14,32 @@ public final class InvalidRelationshipTypeException extends DomainException {
 
     public static final String REJECTED_KEY = "validation.relationship.type.rejected";
 
+    private final String field;
+
     private final String messageKey;
 
     private final String rejectedValue;
 
-    private InvalidRelationshipTypeException(final String messageKey, final String rejectedValue) {
-        super(Map.of("type", List.of(messageKey)));
+    private InvalidRelationshipTypeException(
+            final String field,
+            final String messageKey,
+            final String rejectedValue) {
+        super(Map.of(field, List.of(messageKey)));
+        this.field = field;
         this.messageKey = messageKey;
         this.rejectedValue = rejectedValue;
     }
 
     public static InvalidRelationshipTypeException unknown(final String rejectedValue) {
-        return new InvalidRelationshipTypeException(NOT_FOUND_KEY, rejectedValue);
+        return unknown("type", rejectedValue);
+    }
+
+    public static InvalidRelationshipTypeException unknown(final String field, final String rejectedValue) {
+        return new InvalidRelationshipTypeException(field, NOT_FOUND_KEY, rejectedValue);
     }
 
     public static InvalidRelationshipTypeException rejected(final String rejectedValue) {
-        return new InvalidRelationshipTypeException(REJECTED_KEY, rejectedValue);
+        return new InvalidRelationshipTypeException("type", REJECTED_KEY, rejectedValue);
     }
 
 }

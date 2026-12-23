@@ -375,4 +375,100 @@ public interface ProfileApi {
             @RequestParam(defaultValue = "false", required = false) boolean reverse,
             @Parameter(hidden = true) @AuthenticationPrincipal Session session);
 
+    @Operation(
+            summary = "Listar perfis-alvo do vínculo",
+            description = """
+                    Lista os perfis-alvo dos vínculos cuja origem é o id da URL. \
+                    A consulta repete name, nick, exact, limit, reverse e os cursores de GET /profiles e acrescenta \
+                    profileType e relationshipType. exact=true devolve o resumo e ignora limit, reverse e cursores. \
+                    profileType só vale para caller MASTER e o 403 sai antes do 404 de contexto oculto. \
+                    relationshipType omitido ou em branco não filtra. \
+                    O contexto oculto e a página vazia respondem 404 sem corpo. \
+                    A lista inclui o caller quando ele é o perfil ligado. O contexto não entra na lista.""")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Página, ou o resumo do perfil quando exact=true",
+                    content = @Content(schema = @Schema(oneOf = { ProfilePageResponse.class, ProfileSummaryResponse.class }))),
+            @ApiResponse(responseCode = "400", description = "Parâmetros de consulta inválidos"),
+            @ApiResponse(responseCode = "401", description = "Bearer ausente ou inválido"),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Caller sem tipo MASTER enviou profileType; o 403 sai antes do 404 de contexto oculto",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Contexto oculto ou nenhum perfil ligado visível")
+    })
+    @SecurityRequirement(name = "bearer-jwt")
+    @GetMapping("/{id}/relationships/origin")
+    ResponseEntity<?> getRelatedProfilesByOrigin(
+            @Parameter(description = "Perfil de contexto, no papel de origem")
+            @PathVariable UUID id,
+            @Parameter(description = "Substring para busca no nome do perfil ligado")
+            @RequestParam(required = false) String name,
+            @Parameter(description = "Trecho ou nick exato do perfil ligado")
+            @RequestParam(required = false) String nick,
+            @Parameter(description = "Quando true, nick é igualdade e a resposta é o resumo do perfil")
+            @RequestParam(required = false) Boolean exact,
+            @Parameter(description = "Tipo do perfil ligado; só MASTER. MASTER, WRITER ou READER")
+            @RequestParam(required = false) String profileType,
+            @Parameter(description = "Tipo do vínculo. PENDING, ACCEPTED ou BLOCKED; omitido ou em branco não filtra")
+            @RequestParam(required = false) String relationshipType,
+            @Parameter(description = "Nome do último item visto")
+            @RequestParam(required = false) String lastSeenName,
+            @Parameter(description = "Nick do último item visto")
+            @RequestParam(required = false) String lastSeenNick,
+            @Parameter(description = "Id do último item visto")
+            @RequestParam(required = false) UUID lastSeenId,
+            @Parameter(description = "Tamanho máximo da página (1–100)", example = "100")
+            @RequestParam(defaultValue = "100", required = false) int limit,
+            @Parameter(description = "Ordenação descendente quando true", example = "false")
+            @RequestParam(defaultValue = "false", required = false) boolean reverse,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session);
+
+    @Operation(
+            summary = "Listar perfis-origem do vínculo",
+            description = """
+                    Lista os perfis-origem dos vínculos cujo alvo é o id da URL. \
+                    Filtros, cursores, visibilidade e erros repetem a rota /origin. \
+                    O contexto oculto e a página vazia respondem 404 sem corpo.""")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Página, ou o resumo do perfil quando exact=true",
+                    content = @Content(schema = @Schema(oneOf = { ProfilePageResponse.class, ProfileSummaryResponse.class }))),
+            @ApiResponse(responseCode = "400", description = "Parâmetros de consulta inválidos"),
+            @ApiResponse(responseCode = "401", description = "Bearer ausente ou inválido"),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Caller sem tipo MASTER enviou profileType; o 403 sai antes do 404 de contexto oculto",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Contexto oculto ou nenhum perfil ligado visível")
+    })
+    @SecurityRequirement(name = "bearer-jwt")
+    @GetMapping("/{id}/relationships/target")
+    ResponseEntity<?> getRelatedProfilesByTarget(
+            @Parameter(description = "Perfil de contexto, no papel de alvo")
+            @PathVariable UUID id,
+            @Parameter(description = "Substring para busca no nome do perfil ligado")
+            @RequestParam(required = false) String name,
+            @Parameter(description = "Trecho ou nick exato do perfil ligado")
+            @RequestParam(required = false) String nick,
+            @Parameter(description = "Quando true, nick é igualdade e a resposta é o resumo do perfil")
+            @RequestParam(required = false) Boolean exact,
+            @Parameter(description = "Tipo do perfil ligado; só MASTER. MASTER, WRITER ou READER")
+            @RequestParam(required = false) String profileType,
+            @Parameter(description = "Tipo do vínculo. PENDING, ACCEPTED ou BLOCKED; omitido ou em branco não filtra")
+            @RequestParam(required = false) String relationshipType,
+            @Parameter(description = "Nome do último item visto")
+            @RequestParam(required = false) String lastSeenName,
+            @Parameter(description = "Nick do último item visto")
+            @RequestParam(required = false) String lastSeenNick,
+            @Parameter(description = "Id do último item visto")
+            @RequestParam(required = false) UUID lastSeenId,
+            @Parameter(description = "Tamanho máximo da página (1–100)", example = "100")
+            @RequestParam(defaultValue = "100", required = false) int limit,
+            @Parameter(description = "Ordenação descendente quando true", example = "false")
+            @RequestParam(defaultValue = "false", required = false) boolean reverse,
+            @Parameter(hidden = true) @AuthenticationPrincipal Session session);
+
 }

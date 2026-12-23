@@ -24,6 +24,7 @@ import com.sajitar.backend.adapter.in.web.controller.token.RequestOrigins;
 import com.sajitar.backend.application.command.profile.RequestChangeEmailCommand;
 import com.sajitar.backend.application.command.profile.RequestProfileDeletionCommand;
 import com.sajitar.backend.application.query.profile.ListProfilesQuery;
+import com.sajitar.backend.application.query.profile.ListRelatedProfilesQuery;
 import com.sajitar.backend.application.query.profile.NickCursor;
 import com.sajitar.backend.application.query.profile.ProfileCursor;
 import com.sajitar.backend.application.usecase.profile.ChangeEmailUseCase;
@@ -35,12 +36,16 @@ import com.sajitar.backend.application.usecase.profile.DeleteProfileUseCase;
 import com.sajitar.backend.application.usecase.profile.GetProfileDetailsUseCase;
 import com.sajitar.backend.application.usecase.profile.GetProfileUseCase;
 import com.sajitar.backend.application.usecase.profile.ListProfilesUseCase;
+import com.sajitar.backend.application.usecase.profile.ListRelatedProfilesUseCase;
 import com.sajitar.backend.application.usecase.profile.PatchProfileUseCase;
 import com.sajitar.backend.application.usecase.profile.RequestChangeEmailUseCase;
 import com.sajitar.backend.application.usecase.profile.RequestPasswordRecoveryUseCase;
 import com.sajitar.backend.application.usecase.profile.RequestProfileDeletionUseCase;
 import com.sajitar.backend.application.usecase.profile.UpdateProfileUseCase;
+import com.sajitar.backend.domain.exception.InvalidProfileTypeException;
+import com.sajitar.backend.domain.exception.InvalidRelationshipTypeException;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.domain.model.relationship.Relationship;
 import com.sajitar.backend.domain.model.token.Session;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,6 +83,8 @@ public class ProfileController implements ProfileApi {
     private final GetProfileDetailsUseCase getProfileDetails;
 
     private final ListProfilesUseCase listProfiles;
+
+    private final ListRelatedProfilesUseCase listRelatedProfiles;
 
     private final RequestOrigins origins;
 
@@ -225,6 +232,134 @@ public class ProfileController implements ProfileApi {
             return ResponseEntity.ok(ProfileSummaryResponse.from(page.content().getFirst()));
         }
         return ResponseEntity.ok(ProfilePageResponse.from(page));
+    }
+
+    @Override
+    public ResponseEntity<?> getRelatedProfilesByOrigin(
+            final UUID id,
+            final String name,
+            final String nick,
+            final Boolean exact,
+            final String profileType,
+            final String relationshipType,
+            final String lastSeenName,
+            final String lastSeenNick,
+            final UUID lastSeenId,
+            final int limit,
+            final boolean reverse,
+            final Session session) {
+        return relatedProfiles(
+                id,
+                true,
+                name,
+                nick,
+                exact,
+                profileType,
+                relationshipType,
+                lastSeenName,
+                lastSeenNick,
+                lastSeenId,
+                limit,
+                reverse,
+                session);
+    }
+
+    @Override
+    public ResponseEntity<?> getRelatedProfilesByTarget(
+            final UUID id,
+            final String name,
+            final String nick,
+            final Boolean exact,
+            final String profileType,
+            final String relationshipType,
+            final String lastSeenName,
+            final String lastSeenNick,
+            final UUID lastSeenId,
+            final int limit,
+            final boolean reverse,
+            final Session session) {
+        return relatedProfiles(
+                id,
+                false,
+                name,
+                nick,
+                exact,
+                profileType,
+                relationshipType,
+                lastSeenName,
+                lastSeenNick,
+                lastSeenId,
+                limit,
+                reverse,
+                session);
+    }
+
+    private ResponseEntity<?> relatedProfiles(
+            final UUID id,
+            final boolean contextAsOrigin,
+            final String name,
+            final String nick,
+            final Boolean exact,
+            final String profileType,
+            final String relationshipType,
+            final String lastSeenName,
+            final String lastSeenNick,
+            final UUID lastSeenId,
+            final int limit,
+            final boolean reverse,
+            final Session session) {
+        final var nameText = hasText(name) ? name : null;
+        final var nickText = hasText(nick) ? nick : null;
+        final var exactSearch = Boolean.TRUE.equals(exact);
+        final var nickSearch = nickText != null && nameText == null && !exactSearch;
+        final var cursor = !nickSearch && !exactSearch && hasText(lastSeenName) && lastSeenId != null
+                ? new ProfileCursor(lastSeenName, lastSeenId)
+                : null;
+        final var nickCursor = nickSearch && hasText(lastSeenNick) && lastSeenId != null
+                ? new NickCursor(lastSeenNick, lastSeenId)
+                : null;
+        final var page = listRelatedProfiles.execute(new ListRelatedProfilesQuery(
+                id,
+                contextAsOrigin,
+                limit,
+                reverse,
+                nameText,
+                nickText,
+                exact,
+                parseProfileType(profileType),
+                parseRelationshipType(relationshipType),
+                cursor,
+                nickCursor,
+                session.profileId()));
+        if (page.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (exactSearch) {
+            return ResponseEntity.ok(ProfileSummaryResponse.from(page.content().getFirst()));
+        }
+        return ResponseEntity.ok(ProfilePageResponse.from(page));
+    }
+
+    private static Profile.Type parseProfileType(final String raw) {
+        if (!hasText(raw)) {
+            return null;
+        }
+        try {
+            return Profile.Type.parse(raw);
+        } catch (final InvalidProfileTypeException invalid) {
+            throw new InvalidProfileTypeException("profileType", invalid.rejectedValue());
+        }
+    }
+
+    private static Relationship.Type parseRelationshipType(final String raw) {
+        if (!hasText(raw)) {
+            return null;
+        }
+        try {
+            return Relationship.Type.parse(raw);
+        } catch (final InvalidRelationshipTypeException invalid) {
+            throw InvalidRelationshipTypeException.unknown("relationshipType", invalid.rejectedValue());
+        }
     }
 
 }

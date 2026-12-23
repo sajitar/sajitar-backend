@@ -2547,4 +2547,181 @@ public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, UU
                 : countMasterNickUnverifiedDescendingAfter(lastSeenNick, lastSeenId, pattern, viewerId);
     }
 
+    String RELATED_ENDS = """
+            from relationship
+            join profile on (
+                (:contextAsOrigin and profile.id = relationship.target_id)
+                or (:contextAsTarget and profile.id = relationship.origin_id)
+            )
+            where (
+                (:contextAsOrigin and relationship.origin_id = :contextId)
+                or (:contextAsTarget and relationship.target_id = :contextId)
+            )
+            """;
+
+    String RELATED_SEARCH_VISIBLE = """
+            and (
+              :viewerIsMaster
+              or (
+                not relationship.hide
+                and not exists (
+                  select 1 from checker end_verify
+                  where end_verify.type = cast('VERIFY_EMAIL' as checker_type)
+                    and (
+                      end_verify.profile_id = relationship.origin_id
+                      or end_verify.profile_id = relationship.target_id
+                    )
+                )
+                and not (
+                  relationship.type = cast('BLOCKED' as relationship_type)
+                  and relationship.target_id = :viewerId
+                )
+                and (
+                  relationship.origin_id = :viewerId
+                  or relationship.target_id = :viewerId
+                  or relationship.type = cast('ACCEPTED' as relationship_type)
+                )
+              )
+            )
+            """;
+
+    String RELATED_COUNT_VISIBLE = """
+            and (
+              :viewerIsMaster
+              or (
+                not relationship.hide
+                and not exists (
+                  select 1 from checker end_verify
+                  where end_verify.profile_id = relationship.origin_id
+                    and end_verify.type = cast('VERIFY_EMAIL' as checker_type)
+                )
+                and not exists (
+                  select 1 from checker end_verify
+                  where end_verify.profile_id = relationship.target_id
+                    and end_verify.type = cast('VERIFY_EMAIL' as checker_type)
+                )
+                and not (
+                  relationship.type = cast('BLOCKED' as relationship_type)
+                  and relationship.target_id = :viewerId
+                )
+                and (
+                  relationship.origin_id = :viewerId
+                  or relationship.target_id = :viewerId
+                  or relationship.type = cast('ACCEPTED' as relationship_type)
+                )
+              )
+            )
+            """;
+
+    String RELATED_PROFILE = """
+            and (
+              :includeUnverified
+              or not exists (
+                select 1 from checker related_verify
+                where related_verify.profile_id = profile.id
+                  and related_verify.type = cast('VERIFY_EMAIL' as checker_type)
+              )
+            )
+            and (
+              :includeReaders
+              or profile.type <> cast('READER' as profile_type)
+              or profile.id = :viewerId
+            )
+            and (
+              :includeReaders
+              or not exists (
+                select 1 from relationship blocked_origin
+                where blocked_origin.origin_id = profile.id
+                  and blocked_origin.target_id = :viewerId
+                  and blocked_origin.type = cast('BLOCKED' as relationship_type)
+              )
+            )
+            and (:unfilteredProfileType or profile.type = cast(:profileType as profile_type))
+            and (:unfilteredRelationshipType or relationship.type = cast(:relationshipType as relationship_type))
+            and (:skipName or profile.name_purified like :namePattern)
+            and (:skipNick or profile.nick like :nickPattern)
+            and (:skipExact or profile.nick = purify(:exactNick))
+            and (
+              :skipNameCursor
+              or (:ascending and (profile.name_purified, profile.id) > (purify(:lastSeenName), :lastSeenId))
+              or (:descending and (profile.name_purified, profile.id) < (purify(:lastSeenName), :lastSeenId))
+            )
+            and (
+              :skipNickCursor
+              or (:ascending and (profile.nick, profile.id) > (purify(:lastSeenNick), :lastSeenId))
+              or (:descending and (profile.nick, profile.id) < (purify(:lastSeenNick), :lastSeenId))
+            )
+            """;
+
+    String RELATED_ORDER = """
+            order by
+              case when :nickOrder and :ascending then profile.nick end asc,
+              case when :nickOrder and :ascending then profile.id end asc,
+              case when :nickOrder and :descending then profile.nick end desc,
+              case when :nickOrder and :descending then profile.id end desc,
+              case when :nameOrder and :ascending then profile.name_purified end asc,
+              case when :nameOrder and :ascending then profile.id end asc,
+              case when :nameOrder and :descending then profile.name_purified end desc,
+              case when :nameOrder and :descending then profile.id end desc
+            limit :limit
+            """;
+
+    @Query(nativeQuery = true, value = "select profile.* " + RELATED_ENDS + RELATED_SEARCH_VISIBLE + RELATED_PROFILE
+            + RELATED_ORDER)
+    List<ProfileJpaEntity> findRelated(
+            final @Param("contextId") UUID contextId,
+            final @Param("contextAsOrigin") boolean contextAsOrigin,
+            final @Param("contextAsTarget") boolean contextAsTarget,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("viewerIsMaster") boolean viewerIsMaster,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("unfilteredProfileType") boolean unfilteredProfileType,
+            final @Param("profileType") String profileType,
+            final @Param("unfilteredRelationshipType") boolean unfilteredRelationshipType,
+            final @Param("relationshipType") String relationshipType,
+            final @Param("skipName") boolean skipName,
+            final @Param("namePattern") String namePattern,
+            final @Param("skipNick") boolean skipNick,
+            final @Param("nickPattern") String nickPattern,
+            final @Param("skipExact") boolean skipExact,
+            final @Param("exactNick") String exactNick,
+            final @Param("skipNameCursor") boolean skipNameCursor,
+            final @Param("lastSeenName") String lastSeenName,
+            final @Param("skipNickCursor") boolean skipNickCursor,
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("ascending") boolean ascending,
+            final @Param("descending") boolean descending,
+            final @Param("nickOrder") boolean nickOrder,
+            final @Param("nameOrder") boolean nameOrder,
+            final @Param("limit") int limit);
+
+    @Query(nativeQuery = true, value = "select count(*) " + RELATED_ENDS + RELATED_COUNT_VISIBLE + RELATED_PROFILE)
+    long countRelated(
+            final @Param("contextId") UUID contextId,
+            final @Param("contextAsOrigin") boolean contextAsOrigin,
+            final @Param("contextAsTarget") boolean contextAsTarget,
+            final @Param("viewerId") UUID viewerId,
+            final @Param("viewerIsMaster") boolean viewerIsMaster,
+            final @Param("includeUnverified") boolean includeUnverified,
+            final @Param("includeReaders") boolean includeReaders,
+            final @Param("unfilteredProfileType") boolean unfilteredProfileType,
+            final @Param("profileType") String profileType,
+            final @Param("unfilteredRelationshipType") boolean unfilteredRelationshipType,
+            final @Param("relationshipType") String relationshipType,
+            final @Param("skipName") boolean skipName,
+            final @Param("namePattern") String namePattern,
+            final @Param("skipNick") boolean skipNick,
+            final @Param("nickPattern") String nickPattern,
+            final @Param("skipExact") boolean skipExact,
+            final @Param("exactNick") String exactNick,
+            final @Param("skipNameCursor") boolean skipNameCursor,
+            final @Param("lastSeenName") String lastSeenName,
+            final @Param("skipNickCursor") boolean skipNickCursor,
+            final @Param("lastSeenNick") String lastSeenNick,
+            final @Param("lastSeenId") UUID lastSeenId,
+            final @Param("ascending") boolean ascending,
+            final @Param("descending") boolean descending);
+
 }
