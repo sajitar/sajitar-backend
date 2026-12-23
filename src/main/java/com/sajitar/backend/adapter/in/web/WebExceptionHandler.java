@@ -140,7 +140,7 @@ public class WebExceptionHandler {
             case InvalidCheckerTypeException invalid -> ResponseEntity.badRequest()
                     .body(Map.of("type", List.of(translate(InvalidCheckerTypeException.MESSAGE_KEY, invalid.rejectedValue()))));
             case InvalidProfileTypeException invalid -> ResponseEntity.badRequest()
-                    .body(Map.of("type", List.of(translate(InvalidProfileTypeException.MESSAGE_KEY, invalid.rejectedValue()))));
+                    .body(Map.of(invalid.field(), List.of(translate(InvalidProfileTypeException.MESSAGE_KEY, invalid.rejectedValue()))));
             case InvalidNoteTypeException invalid -> ResponseEntity.badRequest()
                     .body(Map.of("type", List.of(translate(InvalidNoteTypeException.MESSAGE_KEY, invalid.rejectedValue()))));
             case ProfileUnavailableException unavailable -> ResponseEntity.status(NOT_FOUND)
@@ -156,7 +156,7 @@ public class WebExceptionHandler {
             case RelationshipNotFoundException _ -> ResponseEntity.notFound().build();
             case DuplicateRelationshipException _ -> ResponseEntity.status(CONFLICT).build();
             case InvalidRelationshipTypeException invalid -> ResponseEntity.badRequest()
-                    .body(Map.of("type", List.of(translate(invalid.messageKey(), invalid.rejectedValue()))));
+                    .body(Map.of(invalid.field(), List.of(translate(invalid.messageKey(), invalid.rejectedValue()))));
             case UnverifiedRelationshipException unverified -> ResponseEntity.badRequest()
                     .body(translateAll(unverified.content()));
             case ForbiddenRelationshipException forbidden -> ResponseEntity.status(FORBIDDEN)

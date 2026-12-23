@@ -9,8 +9,10 @@ import org.springframework.stereotype.Repository;
 
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.domain.model.relationship.Relationship;
 import com.sajitar.backend.domain.port.profile.ProfilePageCriteria;
 import com.sajitar.backend.domain.port.profile.ProfileRepository;
+import com.sajitar.backend.domain.port.profile.RelatedProfilePageCriteria;
 
 import lombok.RequiredArgsConstructor;
 
@@ -640,6 +642,135 @@ class ProfilePersistenceAdapter implements ProfileRepository {
 
     static UUID uuidV7At(final Instant instant) {
         return Checker.uuidV7At(instant);
+    }
+
+    private static final UUID ABSENT_CURSOR_ID = new UUID(0L, 0L);
+
+    @Override
+    public List<Profile> findRelatedPage(final RelatedProfilePageCriteria criteria) {
+        final var bound = bind(criteria);
+        return jpa.findRelated(
+                bound.contextId(),
+                bound.contextAsOrigin(),
+                bound.contextAsTarget(),
+                bound.viewerId(),
+                bound.viewerIsMaster(),
+                bound.includeUnverified(),
+                bound.includeReaders(),
+                bound.unfilteredProfileType(),
+                bound.profileType(),
+                bound.unfilteredRelationshipType(),
+                bound.relationshipType(),
+                bound.skipName(),
+                bound.namePattern(),
+                bound.skipNick(),
+                bound.nickPattern(),
+                bound.skipExact(),
+                bound.exactNick(),
+                bound.skipNameCursor(),
+                bound.lastSeenName(),
+                bound.skipNickCursor(),
+                bound.lastSeenNick(),
+                bound.lastSeenId(),
+                bound.ascending(),
+                bound.descending(),
+                bound.nickOrder(),
+                bound.nameOrder(),
+                bound.limit()).stream().map(ProfilePersistenceMapper::toDomain).toList();
+    }
+
+    @Override
+    public long countRelatedAfterCursor(final RelatedProfilePageCriteria criteria) {
+        final var bound = bind(criteria);
+        return jpa.countRelated(
+                bound.contextId(),
+                bound.contextAsOrigin(),
+                bound.contextAsTarget(),
+                bound.viewerId(),
+                bound.viewerIsMaster(),
+                bound.includeUnverified(),
+                bound.includeReaders(),
+                bound.unfilteredProfileType(),
+                bound.profileType(),
+                bound.unfilteredRelationshipType(),
+                bound.relationshipType(),
+                bound.skipName(),
+                bound.namePattern(),
+                bound.skipNick(),
+                bound.nickPattern(),
+                bound.skipExact(),
+                bound.exactNick(),
+                bound.skipNameCursor(),
+                bound.lastSeenName(),
+                bound.skipNickCursor(),
+                bound.lastSeenNick(),
+                bound.lastSeenId(),
+                bound.ascending(),
+                bound.descending());
+    }
+
+    private RelatedBinding bind(final RelatedProfilePageCriteria criteria) {
+        final var unfilteredProfileType = criteria.profileType() == null;
+        final var unfilteredRelationshipType = criteria.relationshipType() == null;
+        final var filterNick = criteria.hasNickFilter() && !criteria.exact();
+        return new RelatedBinding(
+                criteria.contextId(),
+                criteria.contextAsOrigin(),
+                !criteria.contextAsOrigin(),
+                criteria.viewerProfileId(),
+                criteria.includeReaders(),
+                criteria.includeUnverified(),
+                criteria.includeReaders(),
+                unfilteredProfileType,
+                unfilteredProfileType ? Profile.Type.MASTER.name() : criteria.profileType().name(),
+                unfilteredRelationshipType,
+                unfilteredRelationshipType ? Relationship.Type.PENDING.name() : criteria.relationshipType().name(),
+                !criteria.hasNameFilter(),
+                criteria.hasNameFilter() ? likePattern(criteria.nameContains()) : "%",
+                !filterNick,
+                filterNick ? likePattern(criteria.nickContains()) : "%",
+                !criteria.exact(),
+                criteria.nickContains() == null ? "" : criteria.nickContains(),
+                !criteria.hasCursor(),
+                criteria.hasCursor() ? criteria.lastSeenName() : "",
+                !criteria.hasNickCursor(),
+                criteria.hasNickCursor() ? criteria.lastSeenNick() : "",
+                criteria.lastSeenId() == null ? ABSENT_CURSOR_ID : criteria.lastSeenId(),
+                !criteria.reverse(),
+                criteria.reverse(),
+                filterNick,
+                !filterNick,
+                criteria.limit());
+    }
+
+    private record RelatedBinding(
+            UUID contextId,
+            boolean contextAsOrigin,
+            boolean contextAsTarget,
+            UUID viewerId,
+            boolean viewerIsMaster,
+            boolean includeUnverified,
+            boolean includeReaders,
+            boolean unfilteredProfileType,
+            String profileType,
+            boolean unfilteredRelationshipType,
+            String relationshipType,
+            boolean skipName,
+            String namePattern,
+            boolean skipNick,
+            String nickPattern,
+            boolean skipExact,
+            String exactNick,
+            boolean skipNameCursor,
+            String lastSeenName,
+            boolean skipNickCursor,
+            String lastSeenNick,
+            UUID lastSeenId,
+            boolean ascending,
+            boolean descending,
+            boolean nickOrder,
+            boolean nameOrder,
+            int limit) {
     }
 
 }

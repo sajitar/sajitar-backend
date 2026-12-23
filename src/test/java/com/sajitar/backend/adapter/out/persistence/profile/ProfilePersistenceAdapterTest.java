@@ -2,6 +2,7 @@ package com.sajitar.backend.adapter.out.persistence.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,7 +20,9 @@ import org.mockito.invocation.InvocationOnMock;
 
 import com.sajitar.backend.domain.model.checker.Checker;
 import com.sajitar.backend.domain.model.profile.Profile;
+import com.sajitar.backend.domain.model.relationship.Relationship;
 import com.sajitar.backend.domain.port.profile.ProfilePageCriteria;
+import com.sajitar.backend.domain.port.profile.RelatedProfilePageCriteria;
 
 @DisplayName("ProfilePersistenceAdapter")
 class ProfilePersistenceAdapterTest {
@@ -522,6 +525,102 @@ class ProfilePersistenceAdapterTest {
         verify(jpa).findByNickEqual("ada", true, Checker.Type.VERIFY_EMAIL.name(), true, READER, VIEWER_ID, false, Profile.Type.WRITER.name(), false, true);
         assertThat(adapter.findPage(exactPage(Profile.Type.READER, false))).isEmpty();
         verify(jpa).findByNickEqual("ada", true, Checker.Type.VERIFY_EMAIL.name(), true, READER, VIEWER_ID, false, Profile.Type.READER.name(), false, false);
+    }
+
+    @Test
+    @DisplayName("perfis ligados repassam papel, filtros, cursor e sentido")
+    void relatedPagePassesRoleFiltersCursorAndDirection() {
+        final var id = UUID.fromString("019c0000-a111-7000-8000-111111111111");
+        final var absent = new UUID(0L, 0L);
+        final var entity = ProfilePersistenceMapper.toEntity(new Profile(
+                id,
+                Profile.Type.WRITER,
+                "Maria Silva",
+                "maria.silva",
+                "Uma pessoa criativa e dedicada.",
+                java.time.LocalDate.parse("1988-01-10"),
+                "user@example.com",
+                "hashed-password",
+                false,
+                null));
+        when(jpa.findRelated(
+                eq(id), eq(false), eq(true), eq(VIEWER_ID), eq(true), eq(true), eq(true),
+                eq(false), eq(Profile.Type.READER.name()), eq(false), eq(Relationship.Type.ACCEPTED.name()),
+                eq(false), eq("%puro%"), eq(true), eq("%"), eq(true), eq(""),
+                eq(false), eq("Maria Silva"), eq(true), eq(""), eq(id),
+                eq(false), eq(true), eq(false), eq(true), eq(10))).thenReturn(List.of(entity));
+
+        assertThat(adapter.findRelatedPage(related(
+                false, Relationship.Type.ACCEPTED, Profile.Type.READER, "Silva", null, false,
+                "Maria Silva", null, id, true, true, true))).containsExactly(
+                        ProfilePersistenceMapper.toDomain(entity));
+
+        assertThat(adapter.findRelatedPage(related(
+                true, null, null, null, null, false, null, null, null, false, false, false))).isEmpty();
+        verify(jpa).findRelated(
+                eq(id), eq(true), eq(false), eq(VIEWER_ID), eq(false), eq(false), eq(false),
+                eq(true), eq(Profile.Type.MASTER.name()), eq(true), eq(Relationship.Type.PENDING.name()),
+                eq(true), eq("%"), eq(true), eq("%"), eq(true), eq(""),
+                eq(true), eq(""), eq(true), eq(""), eq(absent),
+                eq(true), eq(false), eq(false), eq(true), eq(10));
+
+        assertThat(adapter.findRelatedPage(related(
+                true, null, null, null, "ada", false, null, "ada.lovelace", id, false, false, false))).isEmpty();
+        verify(jpa).findRelated(
+                eq(id), eq(true), eq(false), eq(VIEWER_ID), eq(false), eq(false), eq(false),
+                eq(true), eq(Profile.Type.MASTER.name()), eq(true), eq(Relationship.Type.PENDING.name()),
+                eq(true), eq("%"), eq(false), eq("%puro%"), eq(true), eq("ada"),
+                eq(true), eq(""), eq(false), eq("ada.lovelace"), eq(id),
+                eq(true), eq(false), eq(true), eq(false), eq(10));
+
+        assertThat(adapter.findRelatedPage(related(
+                false, null, null, null, "ada", true, null, null, null, true, true, true))).isEmpty();
+        verify(jpa).findRelated(
+                eq(id), eq(false), eq(true), eq(VIEWER_ID), eq(true), eq(true), eq(true),
+                eq(true), eq(Profile.Type.MASTER.name()), eq(true), eq(Relationship.Type.PENDING.name()),
+                eq(true), eq("%"), eq(true), eq("%"), eq(false), eq("ada"),
+                eq(true), eq(""), eq(true), eq(""), eq(absent),
+                eq(false), eq(true), eq(false), eq(true), eq(10));
+
+        when(jpa.countRelated(
+                eq(id), eq(true), eq(false), eq(VIEWER_ID), eq(false), eq(false), eq(false),
+                eq(true), eq(Profile.Type.MASTER.name()), eq(true), eq(Relationship.Type.PENDING.name()),
+                eq(true), eq("%"), eq(true), eq("%"), eq(true), eq(""),
+                eq(true), eq(""), eq(true), eq(""), eq(absent),
+                eq(true), eq(false))).thenReturn(4L);
+        assertThat(adapter.countRelatedAfterCursor(related(
+                true, null, null, null, null, false, null, null, null, false, false, false))).isEqualTo(4L);
+    }
+
+    private static RelatedProfilePageCriteria related(
+            final boolean origin,
+            final Relationship.Type relationshipType,
+            final Profile.Type profileType,
+            final String name,
+            final String nick,
+            final boolean exact,
+            final String lastSeenName,
+            final String lastSeenNick,
+            final UUID lastSeenId,
+            final boolean reverse,
+            final boolean unverified,
+            final boolean readers) {
+        return new RelatedProfilePageCriteria(
+                UUID.fromString("019c0000-a111-7000-8000-111111111111"),
+                origin,
+                relationshipType,
+                profileType,
+                name,
+                nick,
+                exact,
+                lastSeenName,
+                lastSeenNick,
+                lastSeenId,
+                10,
+                reverse,
+                unverified,
+                readers,
+                VIEWER_ID);
     }
 
     private static ProfilePageCriteria counted(

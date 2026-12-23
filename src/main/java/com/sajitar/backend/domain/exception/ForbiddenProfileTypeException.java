@@ -8,7 +8,11 @@ public final class ForbiddenProfileTypeException extends DomainException {
     public static final String MESSAGE_KEY = "validation.profile.type.forbidden";
 
     public ForbiddenProfileTypeException() {
-        super(Map.of("type", List.of(MESSAGE_KEY)));
+        this("type");
+    }
+
+    public ForbiddenProfileTypeException(final String field) {
+        super(Map.of(field, List.of(MESSAGE_KEY)));
     }
 
 }

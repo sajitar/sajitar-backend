@@ -68,7 +68,7 @@ O detalhe inclui `termId` quando o perfil aceitou um termo.
 O resumo e a lista não incluem `termId`.
 `PUT` e `PATCH` não alteram `termId`.
 
-A lista omite o perfil da sessão em `content` e nas contagens.
+A lista de `GET /profiles` omite o perfil da sessão em `content` e nas contagens.
 Quem não é `MASTER` não vê perfil com `VERIFY_EMAIL`.
 Quem não é `MASTER` não vê `READER` alheio.
 Quem não é `MASTER` não vê o perfil que o bloqueou.
@@ -95,6 +95,8 @@ PUT e PATCH não aplicam essas omissões.
 | PATCH | `/profiles/{id}` | 200 e os detalhes |
 | DELETE | `/profiles/{id}` | 204 sem corpo |
 | GET | `/profiles` | 200 e a página |
+| GET | `/profiles/{id}/relationships/origin` | 200 e a página, ou o resumo |
+| GET | `/profiles/{id}/relationships/target` | 200 e a página, ou o resumo |
 
 ### POST `/profiles`
 
@@ -355,6 +357,77 @@ Caller `MASTER` filtra `verified`.
 Quem não é `MASTER` e envia `verified` responde 403 `{verified}`.
 Valor que não é booleano responde 400 `{verified}`.
 
+### GET `/profiles/{id}/relationships/origin`
+
+A rota lista os perfis-alvo de um perfil.
+O `{id}` é a origem do vínculo.
+A lista traz o perfil do alvo.
+O contexto não entra na própria lista.
+A consulta repete `name`, `nick`, `exact`, `limit`, `reverse` e os cursores de `GET /profiles`.
+A consulta acrescenta `profileType` e `relationshipType`.
+`verified` não entra nesta consulta.
+
+`profileType` aceita `MASTER`, `WRITER` ou `READER`.
+`profileType` filtra o tipo do perfil ligado.
+Só o caller `MASTER` envia `profileType`.
+Quem não é `MASTER` e envia `profileType` responde 403 `{profileType}`.
+Esse 403 sai antes do 404 de contexto oculto.
+Valor desconhecido responde 400 `{profileType}`.
+`profileType` em branco não filtra.
+
+`relationshipType` aceita `PENDING`, `ACCEPTED` ou `BLOCKED`.
+`relationshipType` filtra o tipo do vínculo.
+`relationshipType` omitido não filtra.
+`relationshipType` em branco não filtra.
+Valor desconhecido responde 400 `{relationshipType}`.
+O filtro obedece à visibilidade do vínculo.
+Um terceiro que não é `MASTER` e pede `BLOCKED` não recebe o par.
+
+A ordenação sem `nick` usa o nome purificado e o `id`.
+A busca por trecho de `nick` ordena por `nick` e `id`.
+`exact` verdadeiro devolve o resumo de um perfil ligado.
+`exact` verdadeiro ignora `limit`, `reverse` e os cursores.
+Sem resultado, a busca exata responde 404 sem corpo.
+Página vazia responde 404 sem corpo.
+`name` com texto e `nick` com texto respondem 400 `{nick}`.
+`name` com texto e `exact` verdadeiro respondem 400 `{exact}`.
+`exact` verdadeiro sem `nick` utilizável responde 400 `{nick}`.
+
+O `{id}` ausente responde 404 sem corpo.
+UUID inválido no `{id}` responde 400 `{id}`.
+O `{id}` oculto responde 404 sem corpo.
+Esse 404 segue o resumo de `GET /profiles/{id}`.
+Quem não é `MASTER` não vê contexto com `VERIFY_EMAIL`.
+Quem não é `MASTER` não vê contexto `READER` alheio.
+Quem não é `MASTER` não vê contexto que o bloqueou.
+O próprio perfil vale como contexto.
+O caller `MASTER` vê esses contextos.
+A rota não lê a página quando o contexto está oculto.
+
+Quem não é `MASTER` não vê perfil ligado com `VERIFY_EMAIL`.
+Quem não é `MASTER` não vê `READER` alheio ligado.
+Quem não é `MASTER` não vê a origem de um `BLOCKED` contra si.
+O caller `MASTER` vê esses perfis.
+A origem de um `BLOCKED` vê o alvo.
+A lista inclui o caller quando ele é o perfil ligado.
+
+O vínculo segue `GET /relationships`.
+`hide` verdadeiro esconde o vínculo de quem não é `MASTER`.
+`PENDING` aparece para a origem, para o alvo e para o `MASTER`.
+`BLOCKED` fica oculto para o alvo e para um terceiro que não é `MASTER`.
+`ACCEPTED` com `hide` falso aparece para um terceiro.
+Um extremo com `VERIFY_EMAIL` esconde o vínculo de quem não é `MASTER`.
+
+Bearer ausente ou inválido responde 401 `{token}`.
+Redis fora do ar responde 503 sem corpo.
+
+### GET `/profiles/{id}/relationships/target`
+
+A rota lista os perfis-origem de um perfil.
+O `{id}` é o alvo do vínculo.
+A lista traz o perfil da origem.
+Filtros, página, visibilidade e erros repetem a rota `/origin`.
+
 ## Erros
 
 | Status | Quando |
@@ -363,18 +436,22 @@ Valor que não é booleano responde 400 `{verified}`.
 | 400 `{nick}` | `nick` nulo, vazio, longo, fora do formato, exigido por `exact`, ou enviado com `name` |
 | 400 `{exact}` | `exact` inválido, ou `exact` verdadeiro junto de `name` |
 | 400 `{lastSeenNick}` | Cursor completo de `nick` com `lastSeenNick` inválido |
+| 400 `{profileType}` | `profileType` desconhecido na leitura de perfis ligados |
+| 400 `{relationshipType}` | `relationshipType` desconhecido na leitura de perfis ligados |
+| 400 `{id}` | UUID inválido no `{id}` |
 | 401 `{token}` | Bearer ausente ou inválido nas rotas protegidas |
 | 401 `{credentials}` | Senha atual errada, ou senha do caller errada ao cruzar `MASTER` |
 | 401 `{code}` | Código divergente, checker ausente ou checker vencido |
 | 403 `{email}` | `VERIFY_EMAIL` na troca de e-mail ou na exclusão |
 | 403 `{type}` | `type` diferente do vigente por quem não é `MASTER`, ou `type` na lista |
+| 403 `{profileType}` | `profileType` na leitura de perfis ligados por quem não é `MASTER` |
 | 403 `{verified}` | `verified` na lista por quem não é `MASTER` |
 | 403 `{id}` | Detalhes de outro perfil, `name`, `nick`, `description` ou `birthday` de outro perfil, ou DELETE de outro id |
-| 404 | Perfil ausente, página vazia, ou perfil oculto no GET. O oculto inclui `VERIFY_EMAIL`, `READER` alheio e a origem de um `BLOCKED` contra o caller. Sem corpo. |
+| 404 | Perfil ausente, página vazia, contexto oculto na leitura de perfis ligados, ou perfil oculto no GET. O oculto inclui `VERIFY_EMAIL`, `READER` alheio e a origem de um `BLOCKED` contra o caller. Sem corpo. |
 | 409 `{email}` | E-mail já registrado na criação ou na troca |
 | 409 `{nick}` | `nick` já registrado |
 | 429 `{credentials}` | Limite do escopo `CREDENTIALS`, com `Retry-After` |
-| 503 | Redis indisponível no `wipe`, ou correio indisponível no envio |
+| 503 | Redis indisponível no `wipe` ou na rota protegida, ou correio indisponível no envio |
 
 O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `ProfileControllerIntegrationTest`.

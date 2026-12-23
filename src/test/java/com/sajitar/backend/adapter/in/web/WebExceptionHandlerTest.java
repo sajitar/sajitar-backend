@@ -673,6 +673,15 @@ class WebExceptionHandlerTest {
         assertThat(unknown.getStatusCode()).isEqualTo(BAD_REQUEST);
         assertThat(unknown.getBody().get("type")).containsExactly("value not found 'FRIEND' from 'Relationship.Type'");
         assertThat(rejected.getBody().get("type")).containsExactly("must be an allowed type");
+
+        final var profileType = handler.handle(new InvalidProfileTypeException("profileType", "NOPE"));
+        final var relationshipType = handler.handle(InvalidRelationshipTypeException.unknown("relationshipType", "FRIEND"));
+        assertThat(profileType.getBody()).containsOnlyKeys("profileType");
+        assertThat(profileType.getBody().get("profileType"))
+                .containsExactly("value not found 'NOPE' from 'Profile.Type'");
+        assertThat(relationshipType.getBody()).containsOnlyKeys("relationshipType");
+        assertThat(relationshipType.getBody().get("relationshipType"))
+                .containsExactly("value not found 'FRIEND' from 'Relationship.Type'");
     }
 
     @Test
