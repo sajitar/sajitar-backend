@@ -30,6 +30,7 @@ import com.sajitar.backend.domain.exception.ForbiddenRelationshipException;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenNoteException;
+import com.sajitar.backend.domain.exception.ForbiddenSubnoteException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
@@ -51,6 +52,7 @@ import com.sajitar.backend.domain.exception.InvalidTermLangException;
 import com.sajitar.backend.domain.exception.InvalidTermTypeException;
 import com.sajitar.backend.domain.exception.MailUnavailableException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
+import com.sajitar.backend.domain.exception.SubnoteNotFoundException;
 import com.sajitar.backend.domain.exception.RelationshipNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
@@ -153,6 +155,7 @@ public class WebExceptionHandler {
             case ProfileNotFoundException _ -> ResponseEntity.notFound().build();
             case SessionNotFoundException _ -> ResponseEntity.notFound().build();
             case NoteNotFoundException _ -> ResponseEntity.notFound().build();
+            case SubnoteNotFoundException _ -> ResponseEntity.notFound().build();
             case RelationshipNotFoundException _ -> ResponseEntity.notFound().build();
             case DuplicateRelationshipException _ -> ResponseEntity.status(CONFLICT).build();
             case InvalidRelationshipTypeException invalid -> ResponseEntity.badRequest()
@@ -164,6 +167,8 @@ public class WebExceptionHandler {
             case ForbiddenRelationshipBlockException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));
             case ForbiddenNoteException forbidden -> ResponseEntity.status(FORBIDDEN)
+                    .body(translateAll(forbidden.content()));
+            case ForbiddenSubnoteException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));
             case ForbiddenTermException forbidden -> ResponseEntity.status(FORBIDDEN)
                     .body(translateAll(forbidden.content()));

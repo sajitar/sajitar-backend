@@ -30,14 +30,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-@Tag(name = "Notes", description = "Operações de criação, atualização, exclusão e consulta de notas de um perfil.")
+@Tag(name = "Notes", description = "Operações de criação, atualização, exclusão e consulta de notas raiz de um perfil.")
 @SecurityRequirement(name = "bearer-jwt")
 @RequestMapping(value = Routes.NOTE, produces = { APPLICATION_JSON_VALUE })
 public interface NoteApi {
 
     @Operation(
             summary = "Criar nota",
-            description = "Cria uma nota no perfil da sessão. Corpo: type e content. hide fica de fora do corpo. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. Quem inclui MASTER recebe hide na resposta.")
+            description = "Cria uma nota raiz no perfil da sessão. Corpo: type e content. hide e edited extras são ignorados. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. O POST grava edited falso. Quem inclui MASTER recebe hide na resposta.")
     @ApiResponse(
             responseCode = "200",
             description = "Nota criada com sucesso",
@@ -59,15 +59,16 @@ public interface NoteApi {
             summary = "Atualizar nota",
             description = """
                     Substitui type e content. A validação do corpo corre antes da leitura. \
-                    Nota ausente ou invisível responde 404 sem corpo. \
+                    Nota ausente, invisível ou subnota responde 404 sem corpo. \
                     Nota visível de outro autor responde 403 {id}, inclusive MASTER. \
-                    O PUT preserva hide. Sem mudança real o servidor não grava. \
+                    O PUT preserva hide. A mudança real marca edited. \
+                    Sem mudança real o servidor não grava. \
                     O identificador vem exclusivamente da URL.""")
     @ApiResponse(
             responseCode = "200",
             description = "Nota atualizada com sucesso",
             content = @Content(schema = @Schema(implementation = NoteResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
+    @ApiResponse(responseCode = "404", description = "Nota ausente, invisível ou subnota")
     @NoteWriteErrorResponses
     @PutMapping("/{id}")
     ResponseEntity<NoteResponse> putNote(
@@ -81,15 +82,16 @@ public interface NoteApi {
             description = """
                     Atualiza type e/ou content. A validação do corpo corre antes da leitura. \
                     Campo omitido permanece inalterado. content nulo ou em branco retorna 400. \
-                    Nota ausente ou invisível responde 404 sem corpo. \
+                    Nota ausente, invisível ou subnota responde 404 sem corpo. \
                     Nota visível de outro autor responde 403 {id}, inclusive MASTER. \
-                    O PATCH preserva hide. Sem mudança real o servidor não grava. \
+                    O PATCH preserva hide. A mudança real marca edited. \
+                    Sem mudança real o servidor não grava. \
                     O identificador vem exclusivamente da URL.""")
     @ApiResponse(
             responseCode = "200",
             description = "Nota atualizada com sucesso",
             content = @Content(schema = @Schema(implementation = NoteResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
+    @ApiResponse(responseCode = "404", description = "Nota ausente, invisível ou subnota")
     @NoteWriteErrorResponses
     @PatchMapping("/{id}")
     ResponseEntity<NoteResponse> patchNote(
@@ -101,14 +103,15 @@ public interface NoteApi {
     @Operation(
             summary = "Excluir nota",
             description = """
-                    Remove a nota visível do autor. Nota ausente ou invisível responde 404 sem corpo. \
+                    Remove a nota raiz visível do autor. A exclusão apaga as subnotas dela. \
+                    Nota ausente, invisível ou subnota responde 404 sem corpo. \
                     Nota visível de outro autor responde 403 {id}, inclusive MASTER.""")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Nota excluída com sucesso"),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
             @ApiResponse(responseCode = "403", description = "A nota é visível e o perfil da sessão não é o autor",
                     content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
+            @ApiResponse(responseCode = "404", description = "Nota ausente, invisível ou subnota")
     })
     @DeleteMapping("/{id}")
     ResponseEntity<Void> deleteNote(
@@ -119,16 +122,16 @@ public interface NoteApi {
     @Operation(
             summary = "Obter nota por id",
             description = """
-                    Retorna a nota visível ao perfil da sessão. \
+                    Retorna a nota raiz visível ao perfil da sessão. \
                     Quem inclui MASTER recebe hide. Quem não inclui MASTER omite hide. \
-                    Nota ausente ou invisível responde 404 sem corpo.""")
+                    Nota ausente, invisível ou subnota responde 404 sem corpo.""")
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
                     description = "Nota encontrada",
                     content = @Content(schema = @Schema(implementation = NoteResponse.class))),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
-            @ApiResponse(responseCode = "404", description = "Nota ausente ou invisível")
+            @ApiResponse(responseCode = "404", description = "Nota ausente, invisível ou subnota")
     })
     @GetMapping("/{id}")
     ResponseEntity<NoteResponse> getNote(
@@ -139,7 +142,8 @@ public interface NoteApi {
     @Operation(
             summary = "Listar notas",
             description = """
-                    Lista o conjunto visível ao perfil da sessão. \
+                    Lista o conjunto visível de notas raiz ao perfil da sessão. \
+                    A subnota fica de fora. \
                     profileId, type, lastSeenId, limit e reverse permanecem. \
                     O filtro type restringe esse conjunto. As contagens usam o mesmo corte. \
                     Página vazia responde 404 sem corpo. \

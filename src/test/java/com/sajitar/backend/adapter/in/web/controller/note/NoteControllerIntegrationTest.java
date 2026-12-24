@@ -4,7 +4,9 @@ import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PR
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PROTECTED_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PUBLIC_ONE_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PUBLIC_TWO_ID;
+import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_SUBNOTE_PUBLIC_ONE_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.BRUNO_PUBLIC_ID;
+import static com.sajitar.backend.settlement.note.NoteSettlementFixture.BRUNO_SUBNOTE_ALICE_PUBLIC_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.CARLA_ID;
 import static com.sajitar.backend.settlement.profile.ProfileSettlementFixture.ALICE_ID;
 import static com.sajitar.backend.settlement.profile.ProfileSettlementFixture.UNKNOWN_ID;
@@ -93,11 +95,12 @@ class NoteControllerIntegrationTest {
 	}
 
 	private void assertNoteKeys(final JsonNode node) {
-		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "profileId", "type", "content", "hide");
+		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder(
+				"id", "profileId", "type", "content", "edited", "hide");
 	}
 
 	private void assertNoteWithoutHide(final JsonNode node) {
-		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "profileId", "type", "content");
+		assertThat(jsonObjectKeys(node)).containsExactlyInAnyOrder("id", "profileId", "type", "content", "edited");
 		assertThat(node.has("hide")).isFalse();
 	}
 
@@ -108,6 +111,7 @@ class NoteControllerIntegrationTest {
 		assertThat(node.get("type").asText()).isEqualTo(expected.getType().name());
 		assertThat(node.get("content").asText()).isEqualTo(expected.getContent());
 		assertThat(node.get("hide").booleanValue()).isEqualTo(expected.isHide());
+		assertThat(node.get("edited").booleanValue()).isEqualTo(expected.isEdited());
 	}
 
 	private void assertBadRequestSingleProperty(final MvcResult result, final String propertyKey,
@@ -153,6 +157,16 @@ class NoteControllerIntegrationTest {
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertNoteNode(n, expected);
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
+		}
+
+		@Test
+		@DisplayName("404 quando o id é de uma subnota")
+		void returns404WhenIdIsSubnote() throws Exception {
+			final var result = mockMvc.perform(get(Routes.NOTE + "/" + ALICE_SUBNOTE_PUBLIC_ONE_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
 		}
 
 		@Test
@@ -394,6 +408,7 @@ class NoteControllerIntegrationTest {
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
 			assertThat(n.get("content").asText()).isEqualTo("Alice public");
 			assertThat(n.get("id").asText()).isNotBlank();
+			assertThat(n.get("edited").booleanValue()).isFalse();
 		}
 
 		@Test
@@ -547,9 +562,11 @@ class NoteControllerIntegrationTest {
 			assertThat(n.get("profileId").asText()).isEqualTo(before.getProfileId().toString());
 			assertThat(n.get("type").asText()).isEqualTo("PRIVATE");
 			assertThat(n.get("content").asText()).isEqualTo("Alice privated");
+			assertThat(n.get("edited").booleanValue()).isTrue();
 			final var after = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
 			assertThat(after.getType().name()).isEqualTo("PRIVATE");
 			assertThat(after.getContent()).isEqualTo("Alice privated");
+			assertThat(after.isEdited()).isTrue();
 		}
 
 		@Test
@@ -581,9 +598,11 @@ class NoteControllerIntegrationTest {
 			final JsonNode n = objectMapper.readTree(responseBodyUtf8(result));
 			assertThat(n.get("type").asText()).isEqualTo("PUBLIC");
 			assertThat(n.get("content").asText()).isEqualTo("Alice public one");
+			assertThat(n.get("edited").booleanValue()).isFalse();
 			final var after = noteRepository.findById(ALICE_PUBLIC_ONE_ID).orElseThrow();
 			assertThat(after.getType()).isEqualTo(before.getType());
 			assertThat(after.getContent()).isEqualTo(before.getContent());
+			assertThat(after.isEdited()).isEqualTo(before.isEdited());
 		}
 
 		@Test
@@ -769,6 +788,32 @@ class NoteControllerIntegrationTest {
 		@DisplayName("DELETE inexistente retorna 404")
 		void deleteMissingReturns404() throws Exception {
 			final var result = mockMvc.perform(delete(Routes.NOTE + "/" + UNKNOWN_ID))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
+		}
+
+		@Test
+		@DisplayName("DELETE da nota pai apaga as subnotas")
+		void deleteParentRemovesSubnotes() throws Exception {
+			mockMvc.perform(delete(Routes.NOTE + "/" + ALICE_PUBLIC_ONE_ID))
+					.andExpect(status().isNoContent());
+			entityManager.flush();
+			entityManager.clear();
+			assertThat(noteRepository.findById(ALICE_PUBLIC_ONE_ID)).isEmpty();
+			assertThat(noteRepository.findById(ALICE_SUBNOTE_PUBLIC_ONE_ID)).isEmpty();
+			assertThat(noteRepository.findById(BRUNO_SUBNOTE_ALICE_PUBLIC_ID)).isEmpty();
+		}
+
+		@Test
+		@DisplayName("PUT de subnota em /notes retorna 404")
+		void putSubnoteOnNotesReturns404() throws Exception {
+			final var result = mockMvc.perform(put(Routes.NOTE + "/" + ALICE_SUBNOTE_PUBLIC_ONE_ID)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{ "type": "PRIVATE", "content": "x" }
+							""")
+					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isNotFound())
 					.andReturn();
 			assertNoContentBody(result);

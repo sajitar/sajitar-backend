@@ -37,6 +37,7 @@ import com.sajitar.backend.domain.exception.DuplicateRelationshipException;
 import com.sajitar.backend.domain.exception.EmailAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.EmailNotVerifiedException;
 import com.sajitar.backend.domain.exception.ForbiddenNoteException;
+import com.sajitar.backend.domain.exception.ForbiddenSubnoteException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDeletionException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileDetailsException;
 import com.sajitar.backend.domain.exception.ForbiddenProfileTypeException;
@@ -56,6 +57,7 @@ import com.sajitar.backend.domain.exception.InvalidTermIdException;
 import com.sajitar.backend.domain.exception.MailUnavailableException;
 import com.sajitar.backend.domain.exception.NickAlreadyRegisteredException;
 import com.sajitar.backend.domain.exception.NoteNotFoundException;
+import com.sajitar.backend.domain.exception.SubnoteNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileNotFoundException;
 import com.sajitar.backend.domain.exception.ProfileUnavailableException;
 import com.sajitar.backend.domain.exception.RelationshipNotFoundException;
@@ -199,6 +201,15 @@ class WebExceptionHandlerTest {
     @DisplayName("404 de note inexistente não tem corpo")
     void noteNotFoundHasEmptyBody() {
         final var response = handler.handle(new NoteNotFoundException());
+
+        assertThat(response.getStatusCode()).isEqualTo(NOT_FOUND);
+        assertThat(response.getBody()).isNull();
+    }
+
+    @Test
+    @DisplayName("404 de subnota inexistente não tem corpo")
+    void subnoteNotFoundHasEmptyBody() {
+        final var response = handler.handle(new SubnoteNotFoundException());
 
         assertThat(response.getStatusCode()).isEqualTo(NOT_FOUND);
         assertThat(response.getBody()).isNull();
@@ -585,6 +596,26 @@ class WebExceptionHandlerTest {
         LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
 
         final var response = handler.handle(new ForbiddenNoteException());
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody()).containsOnlyKeys("id");
+        assertThat(response.getBody().get("id")).containsExactly(expected);
+    }
+
+    static Stream<Arguments> forbiddenSubnoteMessages() {
+        return Stream.of(
+                Arguments.of("en", "must be authorized for this subnote"),
+                Arguments.of("pt", "deve estar autorizado nesta subnota"),
+                Arguments.of("es", "debe estar autorizado en esta subnota"));
+    }
+
+    @ParameterizedTest(name = "lang={0}")
+    @MethodSource("forbiddenSubnoteMessages")
+    @DisplayName("403 de subnota traduz a chave")
+    void forbiddenSubnoteFollowsLocale(final String lang, final String expected) {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag(lang));
+
+        final var response = handler.handle(new ForbiddenSubnoteException());
 
         assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
         assertThat(response.getBody()).containsOnlyKeys("id");

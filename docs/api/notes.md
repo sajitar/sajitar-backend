@@ -3,11 +3,13 @@
 A API grava e consulta notas de um perfil.
 Um perfil pode ter várias notas.
 Duas notas do mesmo perfil podem ter o mesmo `type`.
-A resposta traz `id`, `profileId`, `type` e `content`.
+A resposta traz `id`, `profileId`, `type`, `content` e `edited`.
 Quem inclui `MASTER` também recebe `hide`.
 Quem não inclui `MASTER` omite `hide`.
 O servidor gera o `id`.
 `id` e `profileId` permanecem os da criação.
+A rota opera só a linha com `noteId` nulo.
+A subnota fica em [`/subnotes`](subnotes.md).
 
 ## Idioma
 
@@ -43,6 +45,18 @@ Quando o perfil sai de `READER`, a nota com `hide` verdadeiro fica com `hide` fa
 Uma troca entre `MASTER` e `WRITER` não altera `note.hide`.
 O gatilho `relationship_hide_on_profile_type` permanece.
 
+## Campo `edited`
+
+`edited` é booleano.
+O POST grava `edited` falso.
+O PUT e o PATCH que gravam mudança real passam `edited` para verdadeiro.
+A mudança real altera `type` ou `content`.
+Sem mudança real o `edited` não muda.
+O `edited` verdadeiro não volta a falso.
+O corpo de escrita não declara `edited`.
+Um `edited` extra no corpo é ignorado.
+O viewer só lê o `edited`.
+
 ## Visibilidade
 
 A primeira condição verdadeira decide a leitura.
@@ -58,6 +72,8 @@ O autor da nota é o `targetId` desse par.
 O `hide` do vínculo é falso.
 Sem esse par, `PROTECTED` fica oculta.
 Um `ACCEPTED` no sentido oposto não reabre a nota.
+A subnota não entra nesta listagem.
+O GET de um `id` de subnota responde 404 sem corpo.
 
 ## Tipo e conteúdo
 
@@ -100,6 +116,7 @@ O perfil `READER` grava `hide` verdadeiro.
 A rota devolve a nota visível do `id`.
 Uma nota ausente responde 404 sem corpo.
 Uma nota invisível responde 404 sem corpo.
+Um `id` de subnota responde 404 sem corpo.
 A resposta não distingue nota ausente de nota invisível.
 Quem inclui `MASTER` recebe `hide`.
 Quem não inclui `MASTER` omite `hide`.
@@ -109,7 +126,8 @@ Um `id` que não é UUID responde 400 `{id}`.
 
 A listagem pagina por cursor sobre o `id`.
 A query aceita `profileId`, `type`, `lastSeenId`, `limit` e `reverse`.
-A página traz só o conjunto visível.
+A página traz só o conjunto visível de notas raiz.
+A subnota fica de fora dessa listagem.
 O filtro `type` restringe esse conjunto.
 `precedingElements` conta esse conjunto.
 `followingElements` conta esse conjunto.
@@ -128,10 +146,12 @@ O corpo exige `type` e `content`.
 A validação do corpo corre antes da leitura.
 Uma nota ausente responde 404 sem corpo.
 Uma nota invisível responde 404 sem corpo.
+Um `id` de subnota responde 404 sem corpo.
 Uma nota visível de outro autor responde 403 `{id}`.
 Quem inclui `MASTER` recebe esse 403 na nota alheia.
 O autor grava a própria nota com `hide` verdadeiro.
 O PUT preserva `hide`.
+A mudança real marca `edited` verdadeiro.
 Sem mudança real o servidor não grava.
 
 ### PATCH `/notes/{id}`
@@ -145,9 +165,11 @@ A omissão de `type` mantém o tipo.
 A validação do corpo corre antes da leitura.
 Uma nota ausente responde 404 sem corpo.
 Uma nota invisível responde 404 sem corpo.
+Um `id` de subnota responde 404 sem corpo.
 Uma nota visível de outro autor responde 403 `{id}`.
 Quem inclui `MASTER` recebe esse 403 na nota alheia.
 O PATCH preserva `hide`.
+A mudança real marca `edited` verdadeiro.
 Sem mudança real o servidor não grava.
 
 ### DELETE `/notes/{id}`
@@ -155,9 +177,11 @@ Sem mudança real o servidor não grava.
 A rota remove a nota visível do autor.
 Uma nota ausente responde 404 sem corpo.
 Uma nota invisível responde 404 sem corpo.
+Um `id` de subnota responde 404 sem corpo.
 Uma nota visível de outro autor responde 403 `{id}`.
 Quem inclui `MASTER` recebe esse 403 na nota alheia.
 A exclusão ausente não devolve 204.
+A exclusão da nota raiz apaga as subnotas dela.
 
 ## Erros
 
@@ -166,9 +190,9 @@ A exclusão ausente não devolve 204.
 | 400 | Validação, tipo desconhecido ou UUID inválido. O corpo é um mapa de campo para mensagens. |
 | 401 | Bearer ausente ou inválido. O corpo é `{token}`. |
 | 403 | PUT, PATCH e DELETE de nota visível e alheia. O corpo é `{id}`. |
-| 404 | Nota ausente, nota invisível ou página vazia. O POST ausente traz `{profileId}`. Os outros 404 não trazem corpo. |
+| 404 | Nota ausente, nota invisível, `id` de subnota ou página vazia. O POST ausente traz `{profileId}`. Os outros 404 não trazem corpo. |
 | 503 | Redis indisponível na validação do Bearer. Sem corpo. |
 
 Os exemplos HTTP estão em `NoteControllerIntegrationTest`.
 
-Ver também [profiles](profiles.md), [relationships](relationships.md), [tokens](tokens.md), [terms](terms.md) e [comandos](../development/commands.md).
+Ver também [subnotes](subnotes.md), [profiles](profiles.md), [relationships](relationships.md), [tokens](tokens.md), [terms](terms.md) e [comandos](../development/commands.md).

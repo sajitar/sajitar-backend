@@ -53,6 +53,11 @@ A lista before é a mesma nos seis perfis não produtivos.
 | `DEMO` | `util/columns.sql`, `util/uniques.sql`, `util/indexes.sql`, `demo/profile.sql`, `demo/note.sql`, `demo/term.sql` |
 
 `util/columns.sql` cria colunas geradas, CHECKs e FKs.
+O mesmo arquivo cria `note.note_id` e `note.edited`.
+`note.note_id` fica nulo na nota raiz.
+`note.edited` nasce falso.
+O mesmo arquivo cria a FK `note.note_id` para `note(id)` com `ON DELETE CASCADE`.
+O CHECK `note_parent_not_self_check` impede `note_id` igual ao próprio `id`.
 `util/columns.sql` liga o gatilho `term_draft_requires_all_types` à tabela `term_detail`.
 O mesmo arquivo cria a FK `term_detail.term_id` para `term(id)` com `ON DELETE CASCADE`.
 O mesmo arquivo cria a FK `profile.term_id` para `term(id)` com `ON DELETE SET NULL`.
@@ -71,8 +76,8 @@ O gatilho grava `hide` false nos vínculos desse perfil quando `type` sai de `RE
 
 O mesmo arquivo liga o gatilho `note_hide_on_profile_type` à tabela `profile`.
 O gatilho corre após o UPDATE de `type`.
-O gatilho grava `hide` true nas notas desse perfil quando `type` entra em `READER`.
-O gatilho grava `hide` false nas notas com `hide` true quando `type` sai de `READER`.
+O gatilho grava `hide` true nas notas e nas subnotas desse perfil quando `type` entra em `READER`.
+O gatilho grava `hide` false nas linhas com `hide` true quando `type` sai de `READER`.
 Uma troca entre `MASTER` e `WRITER` não altera `note.hide`.
 
 `util/uniques.sql` cria a unicidade do e-mail do perfil.
@@ -84,7 +89,9 @@ Os seis perfis mantêm a inicialização por script.
 `util/indexes.sql` cria índices para perfil, checker, nota, vínculo e termo de uso.
 `profile_type_name_purified_trgm_index` e `profile_type_nick_trgm_index` exigem `btree_gin`.
 Quatro índices de perfil usam o predicado `type <> CAST('READER' AS profile_type)`.
-`INCLUDE` guarda a coluna fora da chave em quatro índices de nota.
+`INCLUDE` guarda a coluna fora da chave nos índices de nota com `id` na chave.
+Três índices de nota raiz usam o predicado `note_id IS NULL`.
+O índice `note_sub_id_index` usa o predicado `note_id IS NOT NULL`.
 Os quatro índices de vínculo usam `INCLUDE`.
 
 | Índice | Definição |
@@ -99,10 +106,14 @@ Os quatro índices de vínculo usam `INCLUDE`.
 | `checker_profile_id_type_index` | (`profile_id`, `type`) |
 | `note_type_index` | (`type`) |
 | `note_profile_id_index` | (`profile_id`) |
-| `note_profile_id_id_index` | (`profile_id`, `id`) `INCLUDE` (`type`, `hide`) |
-| `note_profile_id_type_id_index` | (`profile_id`, `type`, `id`) `INCLUDE` (`hide`) |
-| `note_type_id_index` | (`type`, `id`) `INCLUDE` (`profile_id`, `hide`) |
-| `note_id_profile_type_hide_index` | (`id`) `INCLUDE` (`profile_id`, `type`, `hide`) |
+| `note_profile_id_id_index` | (`profile_id`, `id`) `INCLUDE` (`type`, `hide`, `edited`) com `note_id IS NULL` |
+| `note_profile_id_type_id_index` | (`profile_id`, `type`, `id`) `INCLUDE` (`hide`, `edited`) com `note_id IS NULL` |
+| `note_type_id_index` | (`type`, `id`) `INCLUDE` (`profile_id`, `hide`, `edited`) com `note_id IS NULL` |
+| `note_id_profile_type_hide_index` | (`id`) `INCLUDE` (`profile_id`, `note_id`, `type`, `hide`, `edited`) |
+| `note_note_id_id_index` | (`note_id`, `id`) `INCLUDE` (`profile_id`, `type`, `hide`, `edited`) |
+| `note_note_id_type_id_index` | (`note_id`, `type`, `id`) `INCLUDE` (`profile_id`, `hide`, `edited`) |
+| `note_note_id_profile_id_id_index` | (`note_id`, `profile_id`, `id`) `INCLUDE` (`type`, `hide`, `edited`) |
+| `note_sub_id_index` | (`id`) `INCLUDE` (`profile_id`, `note_id`, `type`, `hide`, `edited`) com `note_id IS NOT NULL` |
 | `profile_listed_name_purified_index` | GIN (`name_purified` `gin_trgm_ops`) com `type <> CAST('READER' AS profile_type)` |
 | `profile_type_name_purified_trgm_index` | GIN (`type`, `name_purified` `gin_trgm_ops`) |
 | `profile_listed_name_purified_id_index` | (`name_purified`, `id`) com `type <> CAST('READER' AS profile_type)` |

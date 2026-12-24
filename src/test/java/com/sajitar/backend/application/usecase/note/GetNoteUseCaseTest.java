@@ -60,6 +60,17 @@ class GetNoteUseCaseTest {
     }
 
     @Test
+    @DisplayName("Subnota responde vazio em /notes")
+    void subnoteReturnsEmpty() {
+        final var existing = NoteUseCaseFixture.persistedSubnote();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        assertThat(useCase.execute(existing.id(), existing.profileId())).isEmpty();
+        verify(profiles, never()).findById(any());
+        verify(relationships, never()).findByPair(any(), any());
+    }
+
+    @Test
     @DisplayName("O autor vê a própria nota com hide e bloqueio")
     void authorSeesOwnHiddenBlockedNote() {
         final var existing = NoteUseCaseFixture.persisted(Note.Type.PRIVATE, true);

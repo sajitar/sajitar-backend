@@ -40,6 +40,8 @@ public class NoteJpaEntity implements Serializable {
     @Column(nullable = false)
     private UUID profileId;
 
+    private UUID noteId;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "note_type")
@@ -47,6 +49,9 @@ public class NoteJpaEntity implements Serializable {
 
     @Column(nullable = false, length = 1000)
     private String content;
+
+    @Column(nullable = false)
+    private boolean edited;
 
     @Column(nullable = false)
     private boolean hide;

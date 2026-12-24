@@ -456,4 +456,4 @@ Filtros, página, visibilidade e erros repetem a rota `/origin`.
 O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `ProfileControllerIntegrationTest`.
 
-Ver também [relationships](relationships.md), [tokens](tokens.md), [notes](notes.md), [terms](terms.md) e [comandos](../development/commands.md).
+Ver também [relationships](relationships.md), [tokens](tokens.md), [notes](notes.md), [subnotes](subnotes.md), [terms](terms.md) e [comandos](../development/commands.md).

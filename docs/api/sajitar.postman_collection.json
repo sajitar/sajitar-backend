@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "a7c4e2b1-5d9f-4a18-8c3e-0b6f1d2a9e70",
 		"name": "Sajitar API",
-		"description": "Contrato HTTP de `/tokens`, `/profiles`, `/relationships`, `/notes` e `/terms`. Importe o arquivo no Postman (Import). Ajuste `baseUrl` e `lang` (`en` | `pt` | `es`) nas variáveis da collection. **Criar profile** gera internamente um checker VERIFY_EMAIL e envia o código ao e-mail (visível no Mailpit em LOCAL); twoFactor extra é ignorado (WRITER/READER nascem sem 2FA; MASTER nasce com twoFactor true). **Reenviar código** (`POST /tokens/sessions/email/verification`) pede e-mail e senha, gira o código e manda outro e-mail. **Pedir código de 2FA** (`POST /tokens/sessions/two-factor`) pede e-mail e senha e, se twoFactor e já sem VERIFY_EMAIL, cria ou gira SESSIONS. **Sign in** no primeiro acesso leva `code` no corpo (VERIFY_EMAIL); depois, twoFactor exige o código de SESSIONS no mesmo campo; sem código responde 403 `{email:[…]}`; código conferindo consome o checker e abre a sessão. Use o mesmo e-mail/senha (p.ex. `zaida.nova@example.com` / `senhaSegura1`) para gravar `accessToken` e `refreshToken` a partir de `access.bearer` e `refresh.bearer`; **Listar sessões** grava `sessionId`; **Refresh** rotaciona o par na mesma sessão e não pede SESSIONS. As rotas de profile (exceto POST criar, `/profiles/password/recovery` e `/profiles/password/recovery/confirm`) e note enviam Bearer de access. **Trocar senha** (`POST /profiles/password/change`) pede `currentPassword` e `newPassword`; `signoutAllSessions: true` encerra todas as sessões daquele perfil, omitido ou false mantém. **Esqueci a senha**: `POST /profiles/password/recovery` (só e-mail, 204) envia o código de CHANGE_PASSWORD; `POST /profiles/password/recovery/confirm` (e-mail, código e senha nova) troca a senha e encerra as sessões. **Troca de e-mail** (Bearer, sem senha): `POST /profiles/email/change/current` (corpo vazio) envia o código ao e-mail vigente; `POST /profiles/email/change/confirm` (`code` + `newEmail`) grava o payload e envia ao e-mail novo; `POST /profiles/email/change` (`code`) conclui a troca e encerra as sessões. **Exclusão** (Bearer): `POST /profiles/deletion` (corpo vazio) envia o código de DELETE_PROFILE ao e-mail vigente; `DELETE /profiles/{id}` (`code`) só o próprio perfil, encerra as sessões e apaga a conta. PUT/PATCH ignoram `email` extra; POST e PUT exigem `nick` (até 30, `^[a-z0-9._]+$`); PATCH omitido mantém campos, `nick` null responde 400; PUT exige `twoFactor`; twoFactor só o próprio perfil grava. `GET /profiles` aceita `nick`, `exact` e `lastSeenNick` na busca por trecho ou igualdade. `GET /profiles/{id}/relationships/origin` lista os perfis-alvo e `GET /profiles/{id}/relationships/target` lista os perfis-origem. A query repete `name`, `nick`, `exact`, `limit`, `reverse` e os cursores e acrescenta `profileType` (só MASTER; não-MASTER responde 403 `{profileType}` antes do 404 de contexto oculto) e `relationshipType` (`PENDING`, `ACCEPTED` ou `BLOCKED`; omitido ou em branco não filtra). `exact=true` devolve o resumo. Contexto oculto, id ausente ou página vazia responde 404 sem corpo. A lista inclui o caller quando ele é o perfil ligado e o contexto não entra nela. Um terceiro que não é MASTER e pede `BLOCKED` não recebe o par. `/tokens/sessions`, `/tokens/sessions/refresh`, `/tokens/sessions/email/verification` e `/tokens/sessions/two-factor` permanecem públicos. O POST feliz de profile grava o `id` em `profileId`; o de note grava em `noteId`. Alice do settlement já tem VERIFY_EMAIL (e CHANGE_EMAIL/CHANGE_PASSWORD internos), tipo MASTER e várias notes. Notes aceitam várias do mesmo tipo. hide fica de fora do corpo e só quem inclui MASTER o recebe. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. GET e a lista devolvem o conjunto visível. Nota ausente ou invisível responde 404 sem corpo. PUT, PATCH e DELETE de nota visível e alheia respondem 403 {id}, inclusive MASTER. Redis indisponível na validação do Bearer responde 503 sem corpo. **Terms** (`/terms`) exigem Bearer de perfil MASTER, exceto `GET /terms/current` (pública); `lang` escolhe a língua da linha (en, pt, es) e inválida responde 400 `{lang}`; o POST feliz de term grava o `id` em `termId`, e term é independente de profile. **Relationships** (`/relationships`) exigem Bearer. A origem do POST é o perfil da sessão. `targetId` e `originId` vão na query. `hide` nasce falso e só MASTER o recebe. Execute os DELETE por último (note antes do profile).",
+		"description": "Contrato HTTP de `/tokens`, `/profiles`, `/relationships`, `/notes`, `/subnotes` e `/terms`. Importe o arquivo no Postman (Import). Ajuste `baseUrl` e `lang` (`en` | `pt` | `es`) nas variáveis da collection. **Criar profile** gera internamente um checker VERIFY_EMAIL e envia o código ao e-mail (visível no Mailpit em LOCAL); twoFactor extra é ignorado (WRITER/READER nascem sem 2FA; MASTER nasce com twoFactor true). **Reenviar código** (`POST /tokens/sessions/email/verification`) pede e-mail e senha, gira o código e manda outro e-mail. **Pedir código de 2FA** (`POST /tokens/sessions/two-factor`) pede e-mail e senha e, se twoFactor e já sem VERIFY_EMAIL, cria ou gira SESSIONS. **Sign in** no primeiro acesso leva `code` no corpo (VERIFY_EMAIL); depois, twoFactor exige o código de SESSIONS no mesmo campo; sem código responde 403 `{email:[…]}`; código conferindo consome o checker e abre a sessão. Use o mesmo e-mail/senha (p.ex. `zaida.nova@example.com` / `senhaSegura1`) para gravar `accessToken` e `refreshToken` a partir de `access.bearer` e `refresh.bearer`; **Listar sessões** grava `sessionId`; **Refresh** rotaciona o par na mesma sessão e não pede SESSIONS. As rotas de profile (exceto POST criar, `/profiles/password/recovery` e `/profiles/password/recovery/confirm`), note e subnote enviam Bearer de access. **Trocar senha** (`POST /profiles/password/change`) pede `currentPassword` e `newPassword`; `signoutAllSessions: true` encerra todas as sessões daquele perfil, omitido ou false mantém. **Esqueci a senha**: `POST /profiles/password/recovery` (só e-mail, 204) envia o código de CHANGE_PASSWORD; `POST /profiles/password/recovery/confirm` (e-mail, código e senha nova) troca a senha e encerra as sessões. **Troca de e-mail** (Bearer, sem senha): `POST /profiles/email/change/current` (corpo vazio) envia o código ao e-mail vigente; `POST /profiles/email/change/confirm` (`code` + `newEmail`) grava o payload e envia ao e-mail novo; `POST /profiles/email/change` (`code`) conclui a troca e encerra as sessões. **Exclusão** (Bearer): `POST /profiles/deletion` (corpo vazio) envia o código de DELETE_PROFILE ao e-mail vigente; `DELETE /profiles/{id}` (`code`) só o próprio perfil, encerra as sessões e apaga a conta. PUT/PATCH ignoram `email` extra; POST e PUT exigem `nick` (até 30, `^[a-z0-9._]+$`); PATCH omitido mantém campos, `nick` null responde 400; PUT exige `twoFactor`; twoFactor só o próprio perfil grava. `GET /profiles` aceita `nick`, `exact` e `lastSeenNick` na busca por trecho ou igualdade. `GET /profiles/{id}/relationships/origin` lista os perfis-alvo e `GET /profiles/{id}/relationships/target` lista os perfis-origem. A query repete `name`, `nick`, `exact`, `limit`, `reverse` e os cursores e acrescenta `profileType` (só MASTER; não-MASTER responde 403 `{profileType}` antes do 404 de contexto oculto) e `relationshipType` (`PENDING`, `ACCEPTED` ou `BLOCKED`; omitido ou em branco não filtra). `exact=true` devolve o resumo. Contexto oculto, id ausente ou página vazia responde 404 sem corpo. A lista inclui o caller quando ele é o perfil ligado e o contexto não entra nela. Um terceiro que não é MASTER e pede `BLOCKED` não recebe o par. `/tokens/sessions`, `/tokens/sessions/refresh`, `/tokens/sessions/email/verification` e `/tokens/sessions/two-factor` permanecem públicos. O POST feliz de profile grava o `id` em `profileId`; o de note grava em `noteId`; o de subnote grava em `subnoteId`. Alice do settlement já tem VERIFY_EMAIL (e CHANGE_EMAIL/CHANGE_PASSWORD internos), tipo MASTER e várias notes. Notes aceitam várias do mesmo tipo. `/notes` opera só a nota raiz. hide e edited ficam de fora do corpo. Só quem inclui MASTER recebe hide. edited vai em toda resposta visível. POST grava edited falso. PUT e PATCH com mudança real marcam edited verdadeiro. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. GET e a lista devolvem o conjunto visível de raízes. Nota ausente, invisível ou id de subnota responde 404 sem corpo. PUT, PATCH e DELETE de nota visível e alheia respondem 403 {id}, inclusive MASTER. DELETE da raiz apaga as subnotas. **Subnotes** (`/subnotes`) exigem Bearer. O POST prende a subnota à query `noteId` da nota raiz visível. O autor da subnota, o autor da nota pai e MASTER veem sempre. O terceiro vê só pela interseção. Só o autor da subnota edita, e só com o pai visível. DELETE cabe ao autor da subnota, ao autor do pai ou a MASTER. Redis indisponível na validação do Bearer responde 503 sem corpo. **Terms** (`/terms`) exigem Bearer de perfil MASTER, exceto `GET /terms/current` (pública); `lang` escolhe a língua da linha (en, pt, es) e inválida responde 400 `{lang}`; o POST feliz de term grava o `id` em `termId`, e term é independente de profile. **Relationships** (`/relationships`) exigem Bearer. A origem do POST é o perfil da sessão. `targetId` e `originId` vão na query. `hide` nasce falso e só MASTER o recebe. Execute os DELETE por último (subnote e note antes do profile).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -33,6 +33,10 @@
 		{
 			"key": "noteId",
 			"value": "019c3000-a111-7000-8000-111111111111"
+		},
+		{
+			"key": "subnoteId",
+			"value": "019c3000-a211-7000-8000-aaaaaaaaaaaa"
 		},
 		{
 			"key": "termId",
@@ -1538,7 +1542,7 @@
 								}
 							]
 						},
-						"description": "Cria a nota no perfil da sessão. Corpo: `type` e `content`. hide extra é ignorado. A query `profileId` fica sem efeito. Tipos: PUBLIC, PROTECTED e PRIVATE. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. Quem inclui MASTER recebe hide. Um perfil pode ter várias notas do mesmo tipo. Perfil da sessão ausente: 404 {profileId}."
+						"description": "Cria a nota raiz no perfil da sessão. Corpo: `type` e `content`. hide e edited extras são ignorados. A query `profileId` fica sem efeito. Tipos: PUBLIC, PROTECTED e PRIVATE. POST grava edited falso. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. Quem inclui MASTER recebe hide. Um perfil pode ter várias notas do mesmo tipo. Perfil da sessão ausente: 404 {profileId}."
 					},
 					"response": []
 				},
@@ -1568,7 +1572,7 @@
 								}
 							]
 						},
-						"description": "Nota visível: id, profileId, type e content. hide só para quem inclui MASTER. 404 sem corpo se ausente ou invisível. Padrão: Alice PUBLIC one do settlement."
+						"description": "Nota raiz visível: id, profileId, type, content e edited. hide só para quem inclui MASTER. 404 sem corpo se ausente, invisível ou id de subnota. Padrão: Alice PUBLIC one do settlement."
 					},
 					"response": []
 				},
@@ -1612,7 +1616,7 @@
 								}
 							]
 						},
-						"description": "Lista o conjunto visível do profile ordenado por id (sem cursor). JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados. `type` opcional restringe esse conjunto."
+						"description": "Lista o conjunto visível de notas raiz do profile ordenado por id (sem cursor). A subnota fica de fora. JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados. `type` opcional restringe esse conjunto."
 					},
 					"response": []
 				},
@@ -1651,7 +1655,7 @@
 								}
 							]
 						},
-						"description": "Lista o conjunto visível de todos os perfis, ordenado por id (sem cursor), pois profileId foi omitido. JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados. `type` opcional restringe esse conjunto."
+						"description": "Lista o conjunto visível de notas raiz de todos os perfis, ordenado por id (sem cursor), pois profileId foi omitido. A subnota fica de fora. JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados. `type` opcional restringe esse conjunto."
 					},
 					"response": []
 				},
@@ -1699,7 +1703,7 @@
 								}
 							]
 						},
-						"description": "Continua a listagem do conjunto visível após o cursor (`id` posterior a `lastSeenId` em ASC; anterior em DESC). As contagens usam o mesmo corte. JSON `{content, precedingElements, followingElements, reverse}`."
+						"description": "Continua a listagem do conjunto visível de notas raiz após o cursor (`id` posterior a `lastSeenId` em ASC; anterior em DESC). As contagens usam o mesmo corte. JSON `{content, precedingElements, followingElements, reverse}`."
 					},
 					"response": []
 				},
@@ -1738,7 +1742,7 @@
 								}
 							]
 						},
-						"description": "Lista o conjunto visível do profile filtrado por `type`. A resposta continua sendo página. 404 se não houver resultados. Tipo desconhecido → 400."
+						"description": "Lista o conjunto visível de notas raiz do profile filtrado por `type`. A subnota fica de fora. A resposta continua sendo página. 404 se não houver resultados. Tipo desconhecido → 400."
 					},
 					"response": []
 				},
@@ -1781,7 +1785,7 @@
 								}
 							]
 						},
-						"description": "Substitui `type` e `content`. O id vai só na URL. Ambos são obrigatórios. A validação do corpo corre antes da leitura. Nota ausente ou invisível: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Preserva hide. Sem mudança o registro permanece igual."
+						"description": "Substitui `type` e `content`. O id vai só na URL. Ambos são obrigatórios. A validação do corpo corre antes da leitura. Nota ausente, invisível ou subnota: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Preserva hide. A mudança real marca edited. Sem mudança o registro permanece igual."
 					},
 					"response": []
 				},
@@ -1824,7 +1828,7 @@
 								}
 							]
 						},
-						"description": "Atualiza `type` e/ou `content`. Omitir `content` mantém o valor persistido. `content` nulo, vazio ou acima de 1000 → 400. `type` omitido ou null mantém. Corpo vazio não altera o registro. Nota ausente ou invisível: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Preserva hide."
+						"description": "Atualiza `type` e/ou `content`. Omitir `content` mantém o valor persistido. `content` nulo, vazio ou acima de 1000 → 400. `type` omitido ou null mantém. Corpo vazio não altera o registro. Nota ausente, invisível ou subnota: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Preserva hide. A mudança real marca edited."
 					},
 					"response": []
 				},
@@ -1854,7 +1858,391 @@
 								}
 							]
 						},
-						"description": "Remove a nota visível do autor. 204 sem corpo. Nota ausente ou invisível: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Não é idempotente."
+						"description": "Remove a nota raiz visível do autor. 204 sem corpo. A exclusão apaga as subnotas da raiz. Nota ausente, invisível ou subnota: 404 sem corpo. Nota visível de outro autor: 403 {id}, inclusive MASTER. Não é idempotente."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "subnote",
+			"item": [
+				{
+					"name": "Criar subnote",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const json = pm.response.json();",
+									"    if (json && json.id) {",
+									"        pm.collectionVariables.set('subnoteId', json.id);",
+									"    }",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"type\": \"PUBLIC\",\n  \"content\": \"Uma subnota pública.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/subnotes?noteId={{noteId}}&lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "noteId",
+									"value": "{{noteId}}",
+									"description": "Identificador da nota raiz visível"
+								}
+							]
+						},
+						"description": "Cria a subnota no perfil da sessão e a prende à query `noteId`. Corpo: `type` e `content`. noteId e edited extras no corpo são ignorados. noteId ausente ou malformado: 400 {noteId}. Pai ausente, pai que já é subnota ou pai invisível: 404 sem corpo. POST grava edited falso. READER grava hide verdadeiro. MASTER e WRITER gravam hide falso. Quem inclui MASTER recebe hide. Perfil da sessão ausente: 404 {profileId}."
+					},
+					"response": []
+				},
+				{
+					"name": "Obter subnote",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes/{{subnoteId}}?lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes",
+								"{{subnoteId}}"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								}
+							]
+						},
+						"description": "Subnota visível: id, profileId, noteId, type, content e edited. hide só para quem inclui MASTER. O autor da subnota, o autor da nota pai e MASTER veem sempre. O terceiro vê só pela interseção. 404 sem corpo se ausente, invisível ou id de nota raiz. Padrão: Alice subnote on public one do settlement."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (primeira página)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes?noteId={{noteId}}&lang={{lang}}&limit=20&reverse=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "noteId",
+									"value": "{{noteId}}",
+									"description": "Identificador da nota raiz; filtro opcional"
+								},
+								{
+									"key": "limit",
+									"value": "20",
+									"description": "Tamanho da página (1–100)"
+								},
+								{
+									"key": "reverse",
+									"value": "false",
+									"description": "true = ordenação descendente"
+								}
+							]
+						},
+						"description": "Lista o conjunto visível de subnotas da nota raiz ordenado por id (sem cursor). A nota raiz fica de fora. JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados. `type` e `profileId` opcionais restringem esse conjunto."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (todos os perfis)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes?lang={{lang}}&limit=20&reverse=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "limit",
+									"value": "20",
+									"description": "Tamanho da página (1–100)"
+								},
+								{
+									"key": "reverse",
+									"value": "false",
+									"description": "true = ordenação descendente"
+								}
+							]
+						},
+						"description": "Lista o conjunto visível de subnotas de todos os perfis, ordenado por id (sem cursor), pois noteId e profileId foram omitidos. JSON `{content, precedingElements, followingElements, reverse}`. hide só para quem inclui MASTER. 404 se não houver resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar (cursor)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes?noteId={{noteId}}&lastSeenId={{subnoteId}}&limit=20&reverse=false&lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "noteId",
+									"value": "{{noteId}}",
+									"description": "Identificador da nota raiz; filtro opcional"
+								},
+								{
+									"key": "lastSeenId",
+									"value": "{{subnoteId}}",
+									"description": "Id do último item da página anterior"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "reverse",
+									"value": "false",
+									"description": "true = ids anteriores a `lastSeenId`"
+								}
+							]
+						},
+						"description": "Continua a listagem do conjunto visível de subnotas após o cursor (`id` posterior a `lastSeenId` em ASC; anterior em DESC). As contagens usam o mesmo corte. JSON `{content, precedingElements, followingElements, reverse}`."
+					},
+					"response": []
+				},
+				{
+					"name": "Listar filtrando type",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes?noteId={{noteId}}&type=PUBLIC&lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								},
+								{
+									"key": "noteId",
+									"value": "{{noteId}}",
+									"description": "Identificador da nota raiz; filtro opcional"
+								},
+								{
+									"key": "type",
+									"value": "PUBLIC",
+									"description": "Nome do enum: PUBLIC, PROTECTED ou PRIVATE. Valor desconhecido responde 400."
+								}
+							]
+						},
+						"description": "Lista o conjunto visível de subnotas filtrado por `type`. A resposta continua sendo página. 404 se não houver resultados. Tipo desconhecido → 400."
+					},
+					"response": []
+				},
+				{
+					"name": "Atualizar subnote",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"type\": \"PROTECTED\",\n  \"content\": \"Texto atualizado.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/subnotes/{{subnoteId}}?lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes",
+								"{{subnoteId}}"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								}
+							]
+						},
+						"description": "Substitui `type` e `content`. O id vai só na URL. Ambos são obrigatórios. A validação do corpo corre antes da leitura. Subnota ausente, invisível ou nota raiz: 404 sem corpo. Só o autor da subnota grava, e só com o pai visível. Outro autor: 403 {id}, inclusive o autor do pai e MASTER. Preserva noteId e hide. A mudança real marca edited. Sem mudança o registro permanece igual."
+					},
+					"response": []
+				},
+				{
+					"name": "Atualizar parcialmente",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"content\": \"Texto parcial.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/subnotes/{{subnoteId}}?lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes",
+								"{{subnoteId}}"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								}
+							]
+						},
+						"description": "Atualiza `type` e/ou `content`. Omitir `content` mantém o valor persistido. `content` nulo, vazio ou acima de 1000 → 400. `type` omitido ou null mantém. Corpo vazio não altera o registro. Subnota ausente, invisível ou nota raiz: 404 sem corpo. Só o autor da subnota grava, e só com o pai visível. Outro autor: 403 {id}. Preserva noteId e hide. A mudança real marca edited."
+					},
+					"response": []
+				},
+				{
+					"name": "Excluir subnote",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/subnotes/{{subnoteId}}?lang={{lang}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"subnotes",
+								"{{subnoteId}}"
+							],
+							"query": [
+								{
+									"key": "lang",
+									"value": "{{lang}}"
+								}
+							]
+						},
+						"description": "Remove a subnota visível. 204 sem corpo. Cabe ao autor da subnota, ao autor da nota pai ou a quem inclui MASTER. Subnota ausente, invisível ou nota raiz: 404 sem corpo. Subnota visível sem autorização: 403 {id}. Não é idempotente."
 					},
 					"response": []
 				}

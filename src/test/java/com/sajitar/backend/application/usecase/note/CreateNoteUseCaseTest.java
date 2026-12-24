@@ -59,6 +59,8 @@ class CreateNoteUseCaseTest {
         assertThat(created.note().profileId()).isEqualTo(command.profileId());
         assertThat(created.note().content()).isEqualTo(command.content());
         assertThat(created.note().hide()).isTrue();
+        assertThat(created.note().noteId()).isNull();
+        assertThat(created.note().edited()).isFalse();
         final var captor = ArgumentCaptor.forClass(Note.class);
         verify(notes).save(captor.capture());
         assertThat(captor.getValue().profileId()).isEqualTo(command.profileId());

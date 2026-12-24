@@ -195,7 +195,7 @@ class ListNotesUseCaseTest {
 
         assertThat(listed.master()).isTrue();
         verify(notes).findPage(new NotePageCriteria(
-                null, null, null, 10, false, NoteUseCaseFixture.VIEWER_ID, true));
+                null, null, null, null, 10, false, NoteUseCaseFixture.VIEWER_ID, true, false));
     }
 
     @Test
@@ -255,7 +255,7 @@ class ListNotesUseCaseTest {
             final int limit,
             final boolean reverse) {
         return new NotePageCriteria(
-                profileId, type, lastSeenId, limit, reverse, NoteUseCaseFixture.PROFILE_ID, false);
+                profileId, null, type, lastSeenId, limit, reverse, NoteUseCaseFixture.PROFILE_ID, false, false);
     }
 
 }

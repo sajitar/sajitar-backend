@@ -138,4 +138,132 @@ class NotePersistenceAdapter implements NoteRepository {
                 : jpa.countByIdAfter(criteria.lastSeenId(), criteria.viewerId(), criteria.master());
     }
 
+    @Override
+    public List<Note> findSubnotePage(final NotePageCriteria criteria) {
+        return findSubnoteEntities(criteria).stream().map(NotePersistenceMapper::toDomain).toList();
+    }
+
+    private List<NoteJpaEntity> findSubnoteEntities(final NotePageCriteria criteria) {
+        return criteria.hasProfileFilter()
+                ? findSubnoteEntitiesForProfile(criteria)
+                : findSubnoteEntitiesGlobal(criteria);
+    }
+
+    private List<NoteJpaEntity> findSubnoteEntitiesForProfile(final NotePageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
+            if (criteria.reverse()) {
+                return criteria.hasCursor()
+                        ? jpa.findSubnotePageByProfileIdAndTypeDescendingAfter(
+                                criteria.profileId(), criteria.noteId(), type, criteria.lastSeenId(),
+                                criteria.viewerId(), criteria.master(), criteria.limit())
+                        : jpa.findSubnotePageByProfileIdAndTypeDescending(
+                                criteria.profileId(), criteria.noteId(), type,
+                                criteria.viewerId(), criteria.master(), criteria.limit());
+            }
+            return criteria.hasCursor()
+                    ? jpa.findSubnotePageByProfileIdAndTypeAfter(
+                            criteria.profileId(), criteria.noteId(), type, criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findSubnotePageByProfileIdAndType(
+                            criteria.profileId(), criteria.noteId(), type,
+                            criteria.viewerId(), criteria.master(), criteria.limit());
+        }
+        if (criteria.reverse()) {
+            return criteria.hasCursor()
+                    ? jpa.findSubnotePageByProfileIdDescendingAfter(
+                            criteria.profileId(), criteria.noteId(), criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findSubnotePageByProfileIdDescending(
+                            criteria.profileId(), criteria.noteId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit());
+        }
+        return criteria.hasCursor()
+                ? jpa.findSubnotePageByProfileIdAfter(
+                        criteria.profileId(), criteria.noteId(), criteria.lastSeenId(),
+                        criteria.viewerId(), criteria.master(), criteria.limit())
+                : jpa.findSubnotePageByProfileId(
+                        criteria.profileId(), criteria.noteId(),
+                        criteria.viewerId(), criteria.master(), criteria.limit());
+    }
+
+    private List<NoteJpaEntity> findSubnoteEntitiesGlobal(final NotePageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
+            if (criteria.reverse()) {
+                return criteria.hasCursor()
+                        ? jpa.findSubnotePageByTypeDescendingAfter(
+                                criteria.noteId(), type, criteria.lastSeenId(),
+                                criteria.viewerId(), criteria.master(), criteria.limit())
+                        : jpa.findSubnotePageByTypeDescending(
+                                criteria.noteId(), type, criteria.viewerId(), criteria.master(), criteria.limit());
+            }
+            return criteria.hasCursor()
+                    ? jpa.findSubnotePageByTypeAfter(
+                            criteria.noteId(), type, criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findSubnotePageByType(
+                            criteria.noteId(), type, criteria.viewerId(), criteria.master(), criteria.limit());
+        }
+        if (criteria.reverse()) {
+            return criteria.hasCursor()
+                    ? jpa.findSubnotePageDescendingAfter(
+                            criteria.noteId(), criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master(), criteria.limit())
+                    : jpa.findSubnotePageDescending(
+                            criteria.noteId(), criteria.viewerId(), criteria.master(), criteria.limit());
+        }
+        return criteria.hasCursor()
+                ? jpa.findSubnotePageAfter(
+                        criteria.noteId(), criteria.lastSeenId(),
+                        criteria.viewerId(), criteria.master(), criteria.limit())
+                : jpa.findSubnotePage(criteria.noteId(), criteria.viewerId(), criteria.master(), criteria.limit());
+    }
+
+    @Override
+    public long countSubnotesAfterCursor(final NotePageCriteria criteria) {
+        if (!criteria.hasCursor()) {
+            return 0L;
+        }
+        return criteria.hasProfileFilter()
+                ? countSubnotesAfterCursorForProfile(criteria)
+                : countSubnotesAfterCursorGlobal(criteria);
+    }
+
+    private long countSubnotesAfterCursorForProfile(final NotePageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
+            return criteria.reverse()
+                    ? jpa.countSubnotesByProfileIdAndTypeAndIdBefore(
+                            criteria.profileId(), criteria.noteId(), type, criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master())
+                    : jpa.countSubnotesByProfileIdAndTypeAndIdAfter(
+                            criteria.profileId(), criteria.noteId(), type, criteria.lastSeenId(),
+                            criteria.viewerId(), criteria.master());
+        }
+        return criteria.reverse()
+                ? jpa.countSubnotesByProfileIdAndIdBefore(
+                        criteria.profileId(), criteria.noteId(), criteria.lastSeenId(),
+                        criteria.viewerId(), criteria.master())
+                : jpa.countSubnotesByProfileIdAndIdAfter(
+                        criteria.profileId(), criteria.noteId(), criteria.lastSeenId(),
+                        criteria.viewerId(), criteria.master());
+    }
+
+    private long countSubnotesAfterCursorGlobal(final NotePageCriteria criteria) {
+        if (criteria.hasTypeFilter()) {
+            final var type = criteria.type().name();
+            return criteria.reverse()
+                    ? jpa.countSubnotesByTypeAndIdBefore(
+                            criteria.noteId(), type, criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                    : jpa.countSubnotesByTypeAndIdAfter(
+                            criteria.noteId(), type, criteria.lastSeenId(), criteria.viewerId(), criteria.master());
+        }
+        return criteria.reverse()
+                ? jpa.countSubnotesByIdBefore(
+                        criteria.noteId(), criteria.lastSeenId(), criteria.viewerId(), criteria.master())
+                : jpa.countSubnotesByIdAfter(
+                        criteria.noteId(), criteria.lastSeenId(), criteria.viewerId(), criteria.master());
+    }
+
 }

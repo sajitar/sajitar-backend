@@ -196,4 +196,4 @@ Ids iguais respondem 400 `{originId}` e `{targetId}`.
 O OpenAPI e a collection Postman repetem estes contratos.
 Os exemplos HTTP estão em `RelationshipControllerIntegrationTest`.
 
-Ver também [profiles](profiles.md), [tokens](tokens.md), [notes](notes.md), [terms](terms.md) e [comandos](../development/commands.md).
+Ver também [profiles](profiles.md), [tokens](tokens.md), [notes](notes.md), [subnotes](subnotes.md), [terms](terms.md) e [comandos](../development/commands.md).

@@ -33,6 +33,9 @@ public class GetNoteUseCase {
             return Optional.empty();
         }
         final var note = found.get();
+        if (note.subnote()) {
+            return Optional.empty();
+        }
         final var master = NoteVisibility.master(profiles, viewerId);
         if (!NoteVisibility.visible(relationships, note, viewerId, master)) {
             return Optional.empty();

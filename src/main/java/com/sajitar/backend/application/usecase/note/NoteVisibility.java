@@ -31,6 +31,22 @@ final class NoteVisibility {
                 blocked(relationships, viewerId, note.profileId()));
     }
 
+    static boolean subnoteVisible(
+            final RelationshipRepository relationships,
+            final Note subnote,
+            final Note parent,
+            final UUID viewerId,
+            final boolean master) {
+        return subnote.subnoteVisibleTo(
+                viewerId,
+                master,
+                parent,
+                accepted(relationships, viewerId, subnote.profileId()),
+                blocked(relationships, viewerId, subnote.profileId()),
+                accepted(relationships, viewerId, parent.profileId()),
+                blocked(relationships, viewerId, parent.profileId()));
+    }
+
     private static boolean accepted(
             final RelationshipRepository relationships,
             final UUID viewerId,
