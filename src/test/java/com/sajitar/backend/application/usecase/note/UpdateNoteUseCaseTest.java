@@ -67,10 +67,12 @@ class UpdateNoteUseCaseTest {
         assertThat(saved.note().type()).isEqualTo(Note.Type.PRIVATE);
         assertThat(saved.note().content()).isEqualTo(existing.content());
         assertThat(saved.note().hide()).isFalse();
+        assertThat(saved.note().edited()).isTrue();
         final var captor = ArgumentCaptor.forClass(Note.class);
         verify(notes).save(captor.capture());
         assertThat(captor.getValue().id()).isEqualTo(existing.id());
         assertThat(captor.getValue().hide()).isFalse();
+        assertThat(captor.getValue().edited()).isTrue();
     }
 
     @Test
@@ -119,7 +121,23 @@ class UpdateNoteUseCaseTest {
                 NoteUseCaseFixture.identicalUpdateCommand(), NoteUseCaseFixture.PROFILE_ID);
 
         assertThat(saved.note()).isEqualTo(existing);
+        assertThat(saved.note().edited()).isFalse();
         verify(notes, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Subnota responde 404 em /notes")
+    void subnoteIsNotFound() {
+        final var existing = NoteUseCaseFixture.persistedSubnote();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new UpdateNoteCommand(existing.id(), Note.Type.PRIVATE, "x"),
+                NoteUseCaseFixture.PROFILE_ID));
+
+        assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
+        verify(notes, never()).save(any());
+        verify(profiles, never()).findById(any());
     }
 
     @Test

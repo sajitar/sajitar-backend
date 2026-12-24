@@ -45,15 +45,27 @@ class NotePageCriteriaTest {
         final var profileId = UUID.randomUUID();
         final var originalId = UUID.randomUUID();
         final var nextId = UUID.randomUUID();
-        final var original = new NotePageCriteria(profileId, Note.Type.PUBLIC, originalId, 5, false, VIEWER_ID, true);
+        final var original = new NotePageCriteria(
+                profileId, null, Note.Type.PUBLIC, originalId, 5, false, VIEWER_ID, true, false);
         final var next = original.withCursor(nextId, true);
         assertThat(next.profileId()).isEqualTo(profileId);
+        assertThat(next.noteId()).isNull();
         assertThat(next.type()).isEqualTo(Note.Type.PUBLIC);
         assertThat(next.limit()).isEqualTo(5);
         assertThat(next.lastSeenId()).isEqualTo(nextId);
         assertThat(next.reverse()).isTrue();
         assertThat(next.viewerId()).isEqualTo(VIEWER_ID);
         assertThat(next.master()).isTrue();
+        assertThat(next.subnote()).isFalse();
+    }
+
+    @Test
+    @DisplayName("hasNoteFilter é verdadeiro somente quando noteId está preenchido")
+    void hasNoteFilterWhenNoteIdIsPresent() {
+        final var noteId = UUID.randomUUID();
+        assertThat(criteria(null, null, null, 10, false).hasNoteFilter()).isFalse();
+        assertThat(new NotePageCriteria(null, noteId, null, null, 10, false, VIEWER_ID, false, true).hasNoteFilter())
+                .isTrue();
     }
 
     private static NotePageCriteria criteria(
@@ -62,7 +74,7 @@ class NotePageCriteriaTest {
             final UUID lastSeenId,
             final int limit,
             final boolean reverse) {
-        return new NotePageCriteria(profileId, type, lastSeenId, limit, reverse, VIEWER_ID, false);
+        return new NotePageCriteria(profileId, null, type, lastSeenId, limit, reverse, VIEWER_ID, false, false);
     }
 
 }

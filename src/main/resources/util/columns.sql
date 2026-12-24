@@ -32,6 +32,13 @@ ALTER TABLE note DROP CONSTRAINT IF EXISTS note_content_length_check;
 ALTER TABLE note ADD CONSTRAINT note_content_length_check CHECK (char_length(content) <= 1000);
 ALTER TABLE note ADD COLUMN IF NOT EXISTS hide BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE note ALTER COLUMN hide SET DEFAULT FALSE;
+ALTER TABLE note ADD COLUMN IF NOT EXISTS note_id UUID;
+ALTER TABLE note ADD COLUMN IF NOT EXISTS edited BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE note ALTER COLUMN edited SET DEFAULT FALSE;
+ALTER TABLE note DROP CONSTRAINT IF EXISTS note_note_id_fkey;
+ALTER TABLE note ADD CONSTRAINT note_note_id_fkey FOREIGN KEY (note_id) REFERENCES note (id) ON DELETE CASCADE;
+ALTER TABLE note DROP CONSTRAINT IF EXISTS note_parent_not_self_check;
+ALTER TABLE note ADD CONSTRAINT note_parent_not_self_check CHECK (note_id IS NULL OR note_id <> id);
 
 DROP TRIGGER IF EXISTS term_draft_requires_all_types ON term;
 DROP TRIGGER IF EXISTS term_draft_requires_all_types ON term_detail;

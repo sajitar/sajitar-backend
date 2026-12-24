@@ -8,7 +8,7 @@ import com.sajitar.backend.domain.model.note.Note;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(name = "Note", description = "Nota visível ao perfil da sessão. Quem inclui MASTER recebe hide. Quem não inclui MASTER omite hide.")
+@Schema(name = "Note", description = "Nota visível ao perfil da sessão. Quem inclui MASTER recebe hide. Quem não inclui MASTER omite hide. edited fica presente para todo viewer que vê a linha.")
 public record NoteResponse(
         @Schema(description = "Identificador único da nota", example = "019c3000-a111-7000-8000-111111111111")
         UUID id,
@@ -18,6 +18,8 @@ public record NoteResponse(
         Note.Type type,
         @Schema(description = "Texto da nota", example = "Alice public one")
         String content,
+        @Schema(description = "Marca da edição real", example = "false")
+        boolean edited,
         @Schema(description = "Ocultação sistêmica. Presente só para quem inclui MASTER.", example = "false")
         Boolean hide) {
 
@@ -27,6 +29,7 @@ public record NoteResponse(
                 note.profileId(),
                 note.type(),
                 note.content(),
+                note.edited(),
                 master ? note.hide() : null);
     }
 

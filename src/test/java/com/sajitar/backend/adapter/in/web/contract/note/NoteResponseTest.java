@@ -32,6 +32,7 @@ class NoteResponseTest {
         assertThat(hiddenResponse.profileId()).isEqualTo(hidden.profileId());
         assertThat(hiddenResponse.type()).isEqualTo(Note.Type.PUBLIC);
         assertThat(hiddenResponse.content()).isEqualTo("Uma nota.");
+        assertThat(hiddenResponse.edited()).isFalse();
         assertThat(mapper.readTree(mapper.writeValueAsString(hiddenResponse)).get("hide").booleanValue()).isTrue();
         assertThat(mapper.readTree(mapper.writeValueAsString(shownResponse)).get("hide").booleanValue()).isFalse();
     }
@@ -75,8 +76,10 @@ class NoteResponseTest {
         return new Note(
                 UUID.fromString("550e8400-e29b-41d4-a716-446655440000"),
                 UUID.fromString("01989bad-6161-7000-0ae9-f440b10578ec"),
+                null,
                 Note.Type.PUBLIC,
                 "Uma nota.",
+                false,
                 hide);
     }
 

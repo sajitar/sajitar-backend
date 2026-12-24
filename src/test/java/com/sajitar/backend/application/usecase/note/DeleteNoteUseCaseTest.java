@@ -61,6 +61,20 @@ class DeleteNoteUseCaseTest {
     }
 
     @Test
+    @DisplayName("Subnota responde 404 em /notes")
+    void subnoteIsNotFound() {
+        final var existing = NoteUseCaseFixture.persistedSubnote();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.PROFILE_ID));
+
+        assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
+        verify(notes, never()).deleteById(any());
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
     @DisplayName("Autor remove a própria nota com hide verdadeiro")
     void authorDeletesHiddenNote() {
         final var existing = NoteUseCaseFixture.persisted(Note.Type.PRIVATE, true);

@@ -8,6 +8,8 @@ public interface Routes {
 
     String NOTE = "/notes";
 
+    String SUBNOTE = "/subnotes";
+
     String TERM = "/terms";
 
     String RELATIONSHIP = "/relationships";

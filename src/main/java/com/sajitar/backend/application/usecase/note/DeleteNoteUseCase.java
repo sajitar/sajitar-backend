@@ -30,6 +30,9 @@ public class DeleteNoteUseCase {
     public void execute(final DeleteNoteCommand command, final UUID viewerProfileId) {
         Constraints.requireValid(validator, command);
         final var existing = notes.findById(command.id()).orElseThrow(NoteNotFoundException::new);
+        if (existing.subnote()) {
+            throw new NoteNotFoundException();
+        }
         final var master = NoteVisibility.master(profiles, viewerProfileId);
         if (!NoteVisibility.visible(relationships, existing, viewerProfileId, master)) {
             throw new NoteNotFoundException();

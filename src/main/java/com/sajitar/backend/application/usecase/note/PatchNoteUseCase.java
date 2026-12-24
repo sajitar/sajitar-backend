@@ -35,6 +35,9 @@ public class PatchNoteUseCase {
             Content.Validation.validate(validator, command.content().orElse(null));
         }
         final var existing = notes.findById(command.id()).orElseThrow(NoteNotFoundException::new);
+        if (existing.subnote()) {
+            throw new NoteNotFoundException();
+        }
         final var master = NoteVisibility.master(profiles, viewerProfileId);
         if (!NoteVisibility.visible(relationships, existing, viewerProfileId, master)) {
             throw new NoteNotFoundException();
@@ -50,7 +53,7 @@ public class PatchNoteUseCase {
         if (existing.type() == nextType && Objects.equals(existing.content(), nextContent)) {
             return new VisibleNote(existing, master);
         }
-        return new VisibleNote(notes.save(existing.withType(nextType).withContent(nextContent)), master);
+        return new VisibleNote(notes.save(existing.withType(nextType).withContent(nextContent).markEdited()), master);
     }
 
 }

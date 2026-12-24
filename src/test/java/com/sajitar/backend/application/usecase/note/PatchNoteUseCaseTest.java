@@ -68,6 +68,7 @@ class PatchNoteUseCaseTest {
         assertThat(saved.note().type()).isEqualTo(Note.Type.PROTECTED);
         assertThat(saved.note().content()).isEqualTo(existing.content());
         assertThat(saved.note().hide()).isFalse();
+        assertThat(saved.note().edited()).isTrue();
     }
 
     @Test
@@ -185,6 +186,20 @@ class PatchNoteUseCaseTest {
         assertThat(thrown).isInstanceOf(ConstraintViolationException.class);
         verify(notes, never()).findById(any());
         verify(notes, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Subnota responde 404 em /notes")
+    void subnoteIsNotFound() {
+        final var existing = NoteUseCaseFixture.persistedSubnote();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+
+        final var thrown = catchThrowable(() -> useCase.execute(
+                new PatchNoteCommand(existing.id(), null, null), NoteUseCaseFixture.PROFILE_ID));
+
+        assertThat(thrown).isInstanceOf(NoteNotFoundException.class);
+        verify(notes, never()).save(any());
+        verify(profiles, never()).findById(any());
     }
 
     @Test

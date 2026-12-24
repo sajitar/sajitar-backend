@@ -16,6 +16,10 @@ public interface NoteRepository {
 
     long countAfterCursor(NotePageCriteria criteria);
 
+    List<Note> findSubnotePage(NotePageCriteria criteria);
+
+    long countSubnotesAfterCursor(NotePageCriteria criteria);
+
     void deleteById(UUID id);
 
 }
