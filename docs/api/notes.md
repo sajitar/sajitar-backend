@@ -174,12 +174,14 @@ Sem mudança real o servidor não grava.
 
 ### DELETE `/notes/{id}`
 
-A rota remove a nota visível do autor.
+A rota remove a nota raiz visível.
+O autor exclui a própria nota raiz.
+Quem inclui `MASTER` exclui qualquer nota raiz.
 Uma nota ausente responde 404 sem corpo.
 Uma nota invisível responde 404 sem corpo.
 Um `id` de subnota responde 404 sem corpo.
 Uma nota visível de outro autor responde 403 `{id}`.
-Quem inclui `MASTER` recebe esse 403 na nota alheia.
+Esse 403 vale quando o perfil da sessão não inclui `MASTER`.
 A exclusão ausente não devolve 204.
 A exclusão da nota raiz apaga as subnotas dela.
 
@@ -189,7 +191,7 @@ A exclusão da nota raiz apaga as subnotas dela.
 | --- | --- |
 | 400 | Validação, tipo desconhecido ou UUID inválido. O corpo é um mapa de campo para mensagens. |
 | 401 | Bearer ausente ou inválido. O corpo é `{token}`. |
-| 403 | PUT, PATCH e DELETE de nota visível e alheia. O corpo é `{id}`. |
+| 403 | PUT e PATCH de nota visível e alheia, inclusive quem inclui `MASTER`. DELETE de nota visível e alheia sem `MASTER`. O corpo é `{id}`. |
 | 404 | Nota ausente, nota invisível, `id` de subnota ou página vazia. O POST ausente traz `{profileId}`. Os outros 404 não trazem corpo. |
 | 503 | Redis indisponível na validação do Bearer. Sem corpo. |
 

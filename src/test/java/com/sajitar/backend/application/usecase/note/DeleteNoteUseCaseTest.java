@@ -136,18 +136,29 @@ class DeleteNoteUseCaseTest {
     }
 
     @Test
-    @DisplayName("MASTER vê a nota alheia e recebe 403")
-    void masterReceivesForbiddenOnForeignNote() {
+    @DisplayName("MASTER remove a nota alheia")
+    void masterDeletesForeignNote() {
+        final var existing = NoteUseCaseFixture.persistedPublic();
+        when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
+        when(profiles.findById(NoteUseCaseFixture.VIEWER_ID))
+                .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.MASTER)));
+
+        useCase.execute(new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.VIEWER_ID);
+
+        verify(notes).deleteById(existing.id());
+    }
+
+    @Test
+    @DisplayName("MASTER remove a nota alheia com hide verdadeiro")
+    void masterDeletesHiddenForeignNote() {
         final var existing = NoteUseCaseFixture.persisted(Note.Type.PUBLIC, true);
         when(notes.findById(existing.id())).thenReturn(Optional.of(existing));
         when(profiles.findById(NoteUseCaseFixture.VIEWER_ID))
                 .thenReturn(Optional.of(NoteUseCaseFixture.profile(Profile.Type.MASTER)));
 
-        final var thrown = catchThrowable(() -> useCase.execute(
-                new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.VIEWER_ID));
+        useCase.execute(new DeleteNoteCommand(existing.id()), NoteUseCaseFixture.VIEWER_ID);
 
-        assertThat(thrown).isInstanceOf(ForbiddenNoteException.class);
-        verify(notes, never()).deleteById(any());
+        verify(notes).deleteById(existing.id());
     }
 
     @Test

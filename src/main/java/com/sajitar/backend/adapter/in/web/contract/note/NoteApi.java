@@ -103,13 +103,14 @@ public interface NoteApi {
     @Operation(
             summary = "Excluir nota",
             description = """
-                    Remove a nota raiz visível do autor. A exclusão apaga as subnotas dela. \
+                    Remove a nota raiz visível. O autor e quem inclui MASTER excluem a nota. \
+                    A exclusão apaga as subnotas dela. \
                     Nota ausente, invisível ou subnota responde 404 sem corpo. \
-                    Nota visível de outro autor responde 403 {id}, inclusive MASTER.""")
+                    Nota visível de outro autor responde 403 {id} quando o perfil da sessão não inclui MASTER.""")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Nota excluída com sucesso"),
             @ApiResponse(responseCode = "400", description = "Id na URL não é um UUID válido"),
-            @ApiResponse(responseCode = "403", description = "A nota é visível e o perfil da sessão não é o autor",
+            @ApiResponse(responseCode = "403", description = "A nota é visível, o perfil da sessão não é o autor e não inclui MASTER",
                     content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Nota ausente, invisível ou subnota")
     })
