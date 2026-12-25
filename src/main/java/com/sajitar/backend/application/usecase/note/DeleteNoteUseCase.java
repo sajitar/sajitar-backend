@@ -37,7 +37,7 @@ public class DeleteNoteUseCase {
         if (!NoteVisibility.visible(relationships, existing, viewerProfileId, master)) {
             throw new NoteNotFoundException();
         }
-        if (!existing.profileId().equals(viewerProfileId)) {
+        if (!existing.profileId().equals(viewerProfileId) && !master) {
             throw new ForbiddenNoteException();
         }
         notes.deleteById(command.id());

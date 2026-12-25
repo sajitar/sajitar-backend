@@ -4,10 +4,13 @@ import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PR
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PROTECTED_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PUBLIC_ONE_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_PUBLIC_TWO_ID;
+import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_SUBNOTE_BRUNO_PUBLIC_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.ALICE_SUBNOTE_PUBLIC_ONE_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.BRUNO_PUBLIC_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.BRUNO_SUBNOTE_ALICE_PUBLIC_ID;
 import static com.sajitar.backend.settlement.note.NoteSettlementFixture.CARLA_ID;
+import static com.sajitar.backend.settlement.note.NoteSettlementFixture.NATALIA_ID;
+import static com.sajitar.backend.settlement.note.NoteSettlementFixture.NATALIA_SUBNOTE_BRUNO_PROTECTED_ID;
 import static com.sajitar.backend.settlement.profile.ProfileSettlementFixture.ALICE_ID;
 import static com.sajitar.backend.settlement.profile.ProfileSettlementFixture.UNKNOWN_ID;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -766,7 +769,8 @@ class NoteControllerIntegrationTest {
 		@Test
 		@DisplayName("DELETE de nota de outro perfil retorna 403")
 		void deleteForeignNoteReturns403() throws Exception {
-			final var result = mockMvc.perform(delete(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+			final var natalia = IntegrationAuth.withSecurityAndBearer(webApplicationContext, NATALIA_ID);
+			final var result = natalia.perform(delete(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
 					.accept(MediaType.APPLICATION_JSON))
 					.andExpect(status().isForbidden())
 					.andReturn();
@@ -774,6 +778,21 @@ class NoteControllerIntegrationTest {
 			assertThat(jsonObjectKeys(n)).containsExactly("id");
 			assertThat(n.get("id").get(0).asText()).contains("authenticated profile");
 			assertThat(noteRepository.findById(BRUNO_PUBLIC_ID)).isPresent();
+		}
+
+		@Test
+		@DisplayName("DELETE de nota alheia por quem inclui MASTER retorna 204")
+		void deleteForeignNoteByMasterReturns204() throws Exception {
+			final var result = mockMvc.perform(delete(Routes.NOTE + "/" + BRUNO_PUBLIC_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNoContent())
+					.andReturn();
+			assertThat(result.getResponse().getContentAsByteArray()).as("corpo 204").isEmpty();
+			entityManager.flush();
+			entityManager.clear();
+			assertThat(noteRepository.findById(BRUNO_PUBLIC_ID)).isEmpty();
+			assertThat(noteRepository.findById(ALICE_SUBNOTE_BRUNO_PUBLIC_ID)).isEmpty();
+			assertThat(noteRepository.findById(NATALIA_SUBNOTE_BRUNO_PROTECTED_ID)).isEmpty();
 		}
 
 		@Test
@@ -791,6 +810,17 @@ class NoteControllerIntegrationTest {
 					.andExpect(status().isNotFound())
 					.andReturn();
 			assertNoContentBody(result);
+		}
+
+		@Test
+		@DisplayName("DELETE de subnota em /notes retorna 404")
+		void deleteSubnoteOnNotesReturns404() throws Exception {
+			final var result = mockMvc.perform(delete(Routes.NOTE + "/" + ALICE_SUBNOTE_PUBLIC_ONE_ID)
+					.accept(MediaType.APPLICATION_JSON))
+					.andExpect(status().isNotFound())
+					.andReturn();
+			assertNoContentBody(result);
+			assertThat(noteRepository.findById(ALICE_SUBNOTE_PUBLIC_ONE_ID)).isPresent();
 		}
 
 		@Test
